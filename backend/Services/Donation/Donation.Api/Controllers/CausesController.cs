@@ -7,19 +7,20 @@ using Microsoft.AspNetCore.Mvc;
 namespace Donation.Api.Controllers;
 
 [ApiController]
-[Route("api/donations/[controller]")]
-public class CausesController : ControllerBase
+[Route("api/donations/campaigns")]
+[Route("api/donations/causes")]
+public class CampaignsController : ControllerBase
 {
     private readonly ICauseService _causeService;
 
-    public CausesController(ICauseService causeService)
+    public CampaignsController(ICauseService causeService)
     {
         _causeService = causeService;
     }
 
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<List<CauseResponse>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllCauses([FromQuery] bool includeInactive = false)
+    public async Task<IActionResult> GetAllCampaigns([FromQuery] bool includeInactive = false)
     {
         var result = await _causeService.GetAllCausesAsync(includeInactive);
         return Ok(result);
@@ -28,7 +29,7 @@ public class CausesController : ControllerBase
     [HttpGet("{idOrSlug}")]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetCause(string idOrSlug)
+    public async Task<IActionResult> GetCampaign(string idOrSlug)
     {
         var result = await _causeService.GetCauseByIdOrSlugAsync(idOrSlug);
         if (!result.Success)
@@ -42,14 +43,14 @@ public class CausesController : ControllerBase
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateCause([FromBody] CreateCauseRequest request)
+    public async Task<IActionResult> CreateCampaign([FromBody] CreateCauseRequest request)
     {
         var result = await _causeService.CreateCauseAsync(request);
         if (!result.Success)
         {
             return BadRequest(result);
         }
-        return CreatedAtAction(nameof(GetCause), new { idOrSlug = result.Data!.Id }, result);
+        return CreatedAtAction(nameof(GetCampaign), new { idOrSlug = result.Data!.Id }, result);
     }
 
     [HttpPut("{id:int}")]
@@ -57,7 +58,7 @@ public class CausesController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCause(int id, [FromBody] UpdateCauseRequest request)
+    public async Task<IActionResult> UpdateCampaign(int id, [FromBody] UpdateCauseRequest request)
     {
         var result = await _causeService.UpdateCauseAsync(id, request);
         if (!result.Success)
@@ -71,7 +72,7 @@ public class CausesController : ControllerBase
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ToggleCauseStatus(int id)
+    public async Task<IActionResult> ToggleCampaignStatus(int id)
     {
         var result = await _causeService.ToggleCauseStatusAsync(id);
         if (!result.Success)

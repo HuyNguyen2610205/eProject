@@ -1,5 +1,4 @@
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 using Content.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -126,12 +125,13 @@ public class ProgrammesController : ControllerBase
     public async Task<IActionResult> GetMyRegistrations()
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var userEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
         if (!Guid.TryParse(userIdClaim, out var userId))
         {
             return Unauthorized(ApiResponse<List<ProgrammeRegistrationResponse>>.Fail("Không thể xác thực thông tin tài khoản."));
         }
 
-        var result = await _programmeService.GetUserRegistrationsAsync(userId);
+        var result = await _programmeService.GetUserRegistrationsAsync(userId, userEmail);
         return Ok(result);
     }
 }

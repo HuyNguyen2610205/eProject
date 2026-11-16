@@ -2,23 +2,67 @@ import { apiClient } from './apiClient'
 import { ApiResponse } from '@/types/api'
 import { Cause, DonateRequest, DonationResponse } from '@/types/donation'
 
+/** Thống kê tổng hợp dòng tiền quyên góp (FR-26, dùng cho Admin Dashboard) */
+export interface CauseStatisticItem {
+  causeId: number
+  causeName: string
+  causeSlug: string
+  totalDonations: number
+  successfulDonations: number
+  totalAmountRaised: number
+}
+
+export interface DonationSummary {
+  totalAmountRaised: number
+  totalDonationsCount: number
+  successfulDonationsCount: number
+  pendingDonationsCount: number
+  failedDonationsCount: number
+  causesStats: CauseStatisticItem[]
+}
+
+/** Body tạo / cập nhật danh mục quyên góp (FR-08) */
+export interface CauseRequest {
+  name: string
+  slug?: string | null
+  description?: string | null
+  iconUrl?: string | null
+  imageUrl?: string | null
+  isActive: boolean
+  displayOrder: number
+}
+
 export const donationService = {
   /**
-   * Lấy danh sách tất cả các danh mục quyên góp (Causes)
+   * Lấy danh sách tất cả các chiến dịch / danh mục quyên góp (Campaigns)
    */
-  async getAllCauses(includeInactive = false): Promise<ApiResponse<Cause[]>> {
-    const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/causes', {
+  async getAllCampaigns(includeInactive = false): Promise<ApiResponse<Cause[]>> {
+    const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/campaigns', {
       params: { includeInactive },
     })
     return response.data
   },
 
   /**
-   * Lấy chi tiết một danh mục quyên góp theo Id hoặc Slug
+   * Lấy chi tiết một chiến dịch theo Id hoặc Slug
+   */
+  async getCampaignByIdOrSlug(idOrSlug: string | number): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.get<ApiResponse<Cause>>(`/donations/campaigns/${idOrSlug}`)
+    return response.data
+  },
+
+  /**
+   * Alias tương thích ngược: Lấy danh sách tất cả các causes
+   */
+  async getAllCauses(includeInactive = false): Promise<ApiResponse<Cause[]>> {
+    return this.getAllCampaigns(includeInactive)
+  },
+
+  /**
+   * Alias tương thích ngược: Lấy chi tiết một cause theo Id hoặc Slug
    */
   async getCauseByIdOrSlug(idOrSlug: string | number): Promise<ApiResponse<Cause>> {
-    const response = await apiClient.get<ApiResponse<Cause>>(`/donations/causes/${idOrSlug}`)
-    return response.data
+    return this.getCampaignByIdOrSlug(idOrSlug)
   },
 
   /**
@@ -45,5 +89,73 @@ export const donationService = {
   async getMyDonationHistory(): Promise<ApiResponse<DonationResponse[]>> {
     const response = await apiClient.get<ApiResponse<DonationResponse[]>>('/donations/my-history')
     return response.data
+  },
+
+  // ==================== Khu vực Quản trị (AdminOnly) ====================
+
+  /**
+   * Thống kê tổng hợp dòng tiền: tổng tiền, số GD theo trạng thái, theo từng cause (FR-26)
+   */
+  async getAdminStats(): Promise<ApiResponse<DonationSummary>> {
+    const response = await apiClient.get<ApiResponse<DonationSummary>>('/donations/admin/stats')
+    return response.data
+  },
+
+  /**
+   * Toàn bộ giao dịch quyên góp, lọc theo trạng thái / cause và phân trang
+   */
+  async getAllDonations(params?: {
+    status?: string
+    causeId?: number
+    page?: number
+    pageSize?: number
+  }): Promise<ApiResponse<DonationResponse[]>> {
+    const response = await apiClient.get<ApiResponse<DonationResponse[]>>('/donations/admin/all', { params })
+    return response.data
+  },
+
+  /**
+   * Tạo mới chiến dịch quyên góp (FR-08)
+   */
+  async createCampaign(data: CauseRequest): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.post<ApiResponse<Cause>>('/donations/campaigns', data)
+    return response.data
+  },
+
+  /**
+   * Cập nhật chiến dịch quyên góp
+   */
+  async updateCampaign(id: number, data: CauseRequest): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.put<ApiResponse<Cause>>(`/donations/campaigns/${id}`, data)
+    return response.data
+  },
+
+  /**
+   * Bật / tắt hiển thị chiến dịch trên trang công khai
+   */
+  async toggleCampaignStatus(id: number): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.patch<ApiResponse<Cause>>(`/donations/campaigns/${id}/toggle-status`)
+    return response.data
+  },
+
+  /**
+   * Tạo mới danh mục quyên góp (FR-08)
+   */
+  async createCause(data: CauseRequest): Promise<ApiResponse<Cause>> {
+    return this.createCampaign(data)
+  },
+
+  /**
+   * Cập nhật danh mục quyên góp
+   */
+  async updateCause(id: number, data: CauseRequest): Promise<ApiResponse<Cause>> {
+    return this.updateCampaign(id, data)
+  },
+
+  /**
+   * Bật / tắt hiển thị danh mục trên trang công khai
+   */
+  async toggleCauseStatus(id: number): Promise<ApiResponse<Cause>> {
+    return this.toggleCampaignStatus(id)
   },
 }

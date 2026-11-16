@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Management | Rooted Together Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#2D7B56',
+            leaf: '#4A9B6F',
+            cream: '#F5F3F0',
+            earth: '#D4A574',
+            ink: '#18352A',
+            sage: '#E3EEE7'
+          },
+          fontFamily: {
+            sans: ['DM Sans', 'sans-serif'],
+            serif: ['Playfair Display', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .serif { font-family: 'Playfair Display', serif; }
+    .sidebar-active { background: #2D7B56; color: white; }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #D4A574; border-radius: 10px; }
+    .volunteer-card:hover { transform: translateY(-2px); transition: all 0.3s ease; }
+    .tab-active { border-bottom: 2px solid #2D7B56; color: #2D7B56; }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-cream flex overflow-hidden" data-sd-id="1">
+    <!-- Sidebar -->
+    <aside class="w-[280px] bg-ink text-white flex-shrink-0 flex flex-col z-50" data-sd-id="2">
+      <div class="p-8 pb-10" data-sd-id="3">
+        <a href="#" class="flex items-center gap-3" data-sd-id="4">
+          <span class="w-10 h-10 rounded-full bg-earth text-white grid place-items-center" data-sd-id="5">
+            <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+          </span>
+          <span class="font-bold tracking-tight text-lg" data-sd-id="6">Rooted<span class="text-leaf" data-sd-id="7">Together</span></span>
+        </a>
+      </div>
+      
+      <nav class="flex-1 px-4 space-y-2 custom-scrollbar overflow-y-auto" data-sd-id="8">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 px-4 mb-4" data-sd-id="9">Management</p>
+        <a id="sidebar-dashboard" href="https://p.superdesign.dev/draft/ac439a2d-7e52-4902-b78b-fa63f8a418f9" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition" data-sd-id="10">
+          <iconify-icon icon="lucide:layout-dashboard" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="11">Dashboard</span>
+        </a>
+        <a id="sidebar-campaigns" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition" data-sd-id="12">
+          <iconify-icon icon="lucide:target" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="13">Campaigns</span>
+        </a>
+        <a id="sidebar-donations" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition" data-sd-id="14">
+          <iconify-icon icon="lucide:heart-handshake" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="15">Donations</span>
+        </a>
+        <a id="sidebar-volunteers" href="#" class="sidebar-active flex items-center gap-3 px-4 py-3 rounded-xl transition" data-sd-id="16">
+          <iconify-icon icon="lucide:users" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="17">Volunteers</span>
+        </a>
+        <a id="sidebar-analytics" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition" data-sd-id="18">
+          <iconify-icon icon="lucide:bar-chart-3" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="19">Analytics</span>
+        </a>
+        
+        <div class="pt-8" data-sd-id="20">
+          <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 px-4 mb-4" data-sd-id="21">Support</p>
+          <a id="sidebar-settings" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition" data-sd-id="22">
+            <iconify-icon icon="lucide:settings" class="text-lg"></iconify-icon>
+            <span class="font-medium" data-sd-id="23">Settings</span>
+          </a>
+        </div>
+      </nav>
+      
+      <div class="p-6 mt-auto border-t border-white/5" data-sd-id="24">
+        <a id="sidebar-logout" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-400/10 transition" data-sd-id="25">
+          <iconify-icon icon="lucide:log-out" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="26">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Body -->
+    <div class="flex-1 flex flex-col overflow-hidden" data-sd-id="27">
+      <!-- Top Header -->
+      <header class="h-20 bg-white border-b border-ink/5 flex items-center justify-between px-10 flex-shrink-0" data-sd-id="28">
+        <div data-sd-id="29">
+          <h1 class="serif text-2xl text-ink" data-sd-id="30">Volunteer Management</h1>
+          <nav class="flex items-center gap-2 text-xs text-ink/40 mt-1" data-sd-id="31">
+            <a href="#" class="hover:text-forest transition" data-sd-id="32">Rooted Together</a>
+            <span data-sd-id="33">/</span>
+            <span class="text-ink/70 font-medium" data-sd-id="34">Volunteers</span>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-8" data-sd-id="35">
+          <div class="flex items-center gap-4" data-sd-id="36">
+            <button id="export-list-btn" class="hidden lg:flex items-center gap-2 rounded-full border border-ink/10 px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-cream transition" data-sd-id="37">
+              <iconify-icon icon="lucide:download"></iconify-icon>
+              Export List
+            </button>
+            <button id="add-volunteer-btn" class="hidden lg:flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-white text-xs font-bold uppercase tracking-widest hover:bg-ink transition shadow-lg shadow-forest/20" data-sd-id="38">
+              <iconify-icon icon="lucide:user-plus"></iconify-icon>
+              Add Volunteer
+            </button>
+          </div>
+          
+          <div class="flex items-center gap-5 border-l border-ink/5 pl-8" data-sd-id="39">
+            <button class="relative p-2 text-ink/60 hover:text-forest transition" data-sd-id="40">
+              <iconify-icon icon="lucide:bell" class="text-xl"></iconify-icon>
+              <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-earth text-white text-[9px] grid place-items-center border-2 border-white" data-sd-id="41">3</span>
+            </button>
+            <button class="flex items-center gap-3 p-1 rounded-full hover:bg-cream transition" data-sd-id="42">
+              <img src="https://i.pravatar.cc/100?img=52" alt="Admin Profile" class="w-9 h-9 rounded-full object-cover" data-sd-id="43">
+              <div class="hidden md:block text-left pr-2" data-sd-id="44">
+                <p class="text-sm font-bold leading-none" data-sd-id="45">Sarah Jenkins</p>
+                <p class="text-[10px] text-ink/40 mt-1 uppercase tracking-wider" data-sd-id="46">Program Director</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <div class="flex-1 flex overflow-hidden" data-sd-id="47">
+        <!-- Volunteer List Section -->
+        <main class="flex-1 overflow-y-auto p-10 custom-scrollbar" data-sd-id="48">
+          <!-- Search & Filters -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-ink/5 mb-8" data-sd-id="49">
+            <div class="flex flex-wrap items-center justify-between gap-6" data-sd-id="50">
+              <div class="flex-1 min-w-[300px] relative" data-sd-id="51">
+                <iconify-icon icon="lucide:search" class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/30 text-lg"></iconify-icon>
+                <input type="text" placeholder="Search volunteers by name, email, or skills..." class="w-full pl-12 pr-4 py-3 bg-cream/50 rounded-2xl text-sm border border-transparent focus:border-forest/30 outline-none transition" data-sd-id="52">
+              </div>
+              <div class="flex items-center gap-3" data-sd-id="53">
+                <div class="flex bg-cream/50 rounded-2xl p-1" data-sd-id="54">
+                  <button class="px-4 py-2 text-xs font-bold uppercase tracking-widest bg-white text-forest shadow-sm rounded-xl" data-sd-id="55">List View</button>
+                  <button class="px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-ink transition" data-sd-id="56">Grid View</button>
+                </div>
+                <button class="p-3 bg-cream/50 rounded-2xl text-ink/60 hover:text-forest transition" data-sd-id="57">
+                  <iconify-icon icon="lucide:filter" class="text-xl"></iconify-icon>
+                </button>
+                <select class="bg-cream/50 rounded-2xl px-4 py-3 text-xs font-bold uppercase tracking-widest text-ink/70 outline-none border-none cursor-pointer" data-sd-id="58">
+                  <option data-sd-id="59">Sort by Name</option>
+                  <option data-sd-id="60">Recent Joined</option>
+                  <option data-sd-id="61">Most Hours</option>
+                </select>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center gap-2" data-sd-id="62">
+              <span class="text-[10px] uppercase tracking-widest text-ink/40 font-bold" data-sd-id="63">Active Filters:</span>
+              <span class="px-3 py-1 rounded-full bg-sage text-forest text-[10px] font-bold flex items-center gap-1.5" data-sd-id="64">Status: Active <iconify-icon icon="lucide:x" class="cursor-pointer"></iconify-icon></span>
+              <span class="px-3 py-1 rounded-full bg-earth/10 text-earth text-[10px] font-bold flex items-center gap-1.5" data-sd-id="65">Skill: Education <iconify-icon icon="lucide:x" class="cursor-pointer"></iconify-icon></span>
+              <button class="text-[10px] text-red-500 font-bold uppercase tracking-widest ml-2" data-sd-id="66">Clear All</button>
+            </div>
+          </div>
+
+          <!-- Volunteer Table -->
+          <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-ink/5" data-sd-id="67">
+            <div class="p-8 border-b border-ink/5" data-sd-id="68">
+              <h2 class="serif text-xl" data-sd-id="69">Showing 4 of 247 volunteers</h2>
+            </div>
+            <div class="overflow-x-auto" data-sd-id="70">
+              <table class="w-full text-left border-collapse" data-sd-id="71">
+                <thead data-sd-id="72">
+                  <tr class="text-[10px] uppercase tracking-widest text-ink/30 bg-cream/20" data-sd-id="73">
+                    <th class="px-8 py-5" data-sd-id="74">Profile</th>
+                    <th class="px-6 py-5" data-sd-id="75">Current Assignment</th>
+                    <th class="px-6 py-5" data-sd-id="76">Monthly Hours</th>
+                    <th class="px-6 py-5" data-sd-id="77">Availability</th>
+                    <th class="px-6 py-5" data-sd-id="78">Status</th>
+                    <th class="px-8 py-5" data-sd-id="79">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="text-sm" data-sd-id="80">
+                  <!-- Row 1: Alice Johnson -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition-all cursor-pointer group bg-sage/5" data-sd-id="81">
+                    <td class="px-8 py-6" data-sd-id="82">
+                      <div class="flex items-center gap-4" data-sd-id="83">
+                        <img src="https://i.pravatar.cc/80?img=11" class="w-10 h-10 rounded-2xl object-cover border border-ink/10" data-sd-id="84">
+                        <div data-sd-id="85">
+                          <p class="font-bold text-ink group-hover:text-forest transition" data-sd-id="86">Alice Johnson</p>
+                          <p class="text-[11px] text-ink/40" data-sd-id="87">alice.j@example.com</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="88">
+                      <span class="text-xs font-medium text-ink/70" data-sd-id="89">Teaching Assistant</span>
+                      <p class="text-[10px] text-forest font-bold uppercase tracking-wider mt-1" data-sd-id="90">Kenya Project</p>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="91">
+                      <div class="flex items-center gap-2" data-sd-id="92">
+                        <span class="font-bold" data-sd-id="93">24h</span>
+                        <div class="w-16 h-1 bg-sage rounded-full overflow-hidden" data-sd-id="94">
+                          <div class="h-full bg-forest w-[60%]" data-sd-id="95"></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="96">
+                      <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-50 text-green-700 text-[10px] font-bold uppercase" data-sd-id="97">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-500" data-sd-id="98"></span> Available
+                      </span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="99">
+                      <span class="text-[10px] font-bold uppercase tracking-widest bg-forest text-white px-3 py-1 rounded-full" data-sd-id="100">Active</span>
+                    </td>
+                    <td class="px-8 py-6" data-sd-id="101">
+                      <div class="flex items-center justify-end gap-2" data-sd-id="102">
+                        <button title="Message" class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-forest hover:bg-sage transition" data-sd-id="103"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                        <button title="Assign" class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-earth hover:bg-earth/10 transition" data-sd-id="104"><iconify-icon icon="lucide:clipboard-list"></iconify-icon></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- Row 2: Linda Zhang -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition-all cursor-pointer group" data-sd-id="105">
+                    <td class="px-8 py-6" data-sd-id="106">
+                      <div class="flex items-center gap-4" data-sd-id="107">
+                        <img src="https://i.pravatar.cc/80?img=4" class="w-10 h-10 rounded-2xl object-cover border border-ink/10" data-sd-id="108">
+                        <div data-sd-id="109">
+                          <p class="font-bold text-ink group-hover:text-forest" data-sd-id="110">Linda Zhang</p>
+                          <p class="text-[11px] text-ink/40" data-sd-id="111">lzhang@service.com</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="112">
+                      <span class="text-xs font-medium text-ink/70" data-sd-id="113">Comm. Coordinator</span>
+                      <p class="text-[10px] text-earth font-bold uppercase tracking-wider mt-1" data-sd-id="114">East Africa</p>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="115">
+                      <div class="flex items-center gap-2" data-sd-id="116">
+                        <span class="font-bold" data-sd-id="117">32h</span>
+                        <div class="w-16 h-1 bg-sage rounded-full overflow-hidden" data-sd-id="118">
+                          <div class="h-full bg-forest w-[80%]" data-sd-id="119"></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="120">
+                      <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-orange-50 text-orange-700 text-[10px] font-bold uppercase" data-sd-id="121">
+                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500" data-sd-id="122"></span> Limited
+                      </span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="123">
+                      <span class="text-[10px] font-bold uppercase tracking-widest bg-forest text-white px-3 py-1 rounded-full" data-sd-id="124">Active</span>
+                    </td>
+                    <td class="px-8 py-6" data-sd-id="125">
+                      <div class="flex items-center justify-end gap-2" data-sd-id="126">
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-forest hover:bg-sage transition" data-sd-id="127"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-earth hover:bg-earth/10 transition" data-sd-id="128"><iconify-icon icon="lucide:clipboard-list"></iconify-icon></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- Row 3: Robert Miller -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition-all cursor-pointer group" data-sd-id="129">
+                    <td class="px-8 py-6" data-sd-id="130">
+                      <div class="flex items-center gap-4" data-sd-id="131">
+                        <img src="https://i.pravatar.cc/80?img=15" class="w-10 h-10 rounded-2xl object-cover border border-ink/10" data-sd-id="132">
+                        <div data-sd-id="133">
+                          <p class="font-bold text-ink" data-sd-id="134">Robert Miller</p>
+                          <p class="text-[11px] text-ink/40" data-sd-id="135">r.miller@webmail.org</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="136">
+                      <span class="text-xs italic text-ink/30" data-sd-id="137">No current task</span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="138">
+                      <span class="font-bold" data-sd-id="139">8h</span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="140">
+                      <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-50 text-green-700 text-[10px] font-bold uppercase" data-sd-id="141">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-500" data-sd-id="142"></span> Available
+                      </span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="143">
+                      <span class="text-[10px] font-bold uppercase tracking-widest bg-earth/20 text-earth px-3 py-1 rounded-full" data-sd-id="144">Pending</span>
+                    </td>
+                    <td class="px-8 py-6" data-sd-id="145">
+                      <div class="flex items-center justify-end gap-2" data-sd-id="146">
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-forest transition" data-sd-id="147"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-earth transition" data-sd-id="148"><iconify-icon icon="lucide:clipboard-list"></iconify-icon></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- Row 4: James Omondi -->
+                  <tr class="hover:bg-cream/20 transition-all cursor-pointer group" data-sd-id="149">
+                    <td class="px-8 py-6" data-sd-id="150">
+                      <div class="flex items-center gap-4" data-sd-id="151">
+                        <img src="https://i.pravatar.cc/80?img=61" class="w-10 h-10 rounded-2xl object-cover border border-ink/10" data-sd-id="152">
+                        <div data-sd-id="153">
+                          <p class="font-bold text-ink" data-sd-id="154">James Omondi</p>
+                          <p class="text-[11px] text-ink/40" data-sd-id="155">j.omondi@africa-net.org</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="156">
+                      <span class="text-xs italic text-ink/30" data-sd-id="157">None</span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="158">
+                      <span class="font-bold" data-sd-id="159">0h</span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="160">
+                      <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold uppercase" data-sd-id="161">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gray-400" data-sd-id="162"></span> Away
+                      </span>
+                    </td>
+                    <td class="px-6 py-6" data-sd-id="163">
+                      <span class="text-[10px] font-bold uppercase tracking-widest bg-ink/5 text-ink/40 px-3 py-1 rounded-full" data-sd-id="164">Inactive</span>
+                    </td>
+                    <td class="px-8 py-6" data-sd-id="165">
+                      <div class="flex items-center justify-end gap-2" data-sd-id="166">
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-forest transition" data-sd-id="167"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                        <button class="w-9 h-9 rounded-xl border border-ink/5 flex items-center justify-center text-ink/30 hover:text-earth transition" data-sd-id="168"><iconify-icon icon="lucide:clipboard-list"></iconify-icon></button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+
+        <!-- Detail Panel -->
+        <aside class="w-[480px] bg-white border-l border-ink/5 flex flex-col z-40" data-sd-id="169">
+          <div class="flex-1 overflow-y-auto custom-scrollbar" data-sd-id="170">
+            <!-- Profile Header -->
+            <div class="p-8 bg-sage/30 relative" data-sd-id="171">
+              <button class="absolute top-6 right-6 w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-ink/30 hover:text-ink transition" data-sd-id="172">
+                <iconify-icon icon="lucide:x"></iconify-icon>
+              </button>
+              <div class="flex flex-col items-center" data-sd-id="173">
+                <div class="relative" data-sd-id="174">
+                  <img src="https://i.pravatar.cc/150?img=11" class="w-24 h-24 rounded-3xl object-cover border-4 border-white shadow-lg" data-sd-id="175">
+                  <span class="absolute -bottom-2 -right-2 w-7 h-7 bg-forest text-white border-4 border-white rounded-full grid place-items-center text-[10px] font-bold" data-sd-id="176">A</span>
+                </div>
+                <h2 class="serif text-3xl text-ink mt-5" data-sd-id="177">Alice Johnson</h2>
+                <p class="text-xs font-bold uppercase tracking-widest text-earth mt-1" data-sd-id="178">Active Volunteer • Kenya, East Africa</p>
+                <div class="flex items-center gap-6 mt-6" data-sd-id="179">
+                  <div class="text-center" data-sd-id="180">
+                    <p class="font-bold text-ink" data-sd-id="181">24h</p>
+                    <p class="text-[10px] uppercase text-ink/40 tracking-wider" data-sd-id="182">Monthly</p>
+                  </div>
+                  <div class="w-px h-6 bg-ink/10" data-sd-id="183"></div>
+                  <div class="text-center" data-sd-id="184">
+                    <p class="font-bold text-ink" data-sd-id="185">186h</p>
+                    <p class="text-[10px] uppercase text-ink/40 tracking-wider" data-sd-id="186">Total</p>
+                  </div>
+                  <div class="w-px h-6 bg-ink/10" data-sd-id="187"></div>
+                  <div class="text-center" data-sd-id="188">
+                    <p class="font-bold text-ink" data-sd-id="189">98%</p>
+                    <p class="text-[10px] uppercase text-ink/40 tracking-wider" data-sd-id="190">Reliability</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="px-8 border-b border-ink/5 flex items-center gap-8 sticky top-0 bg-white z-10" data-sd-id="191">
+              <button class="tab-active py-4 text-xs font-bold uppercase tracking-widest" data-sd-id="192">Profile</button>
+              <button class="py-4 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-ink transition" data-sd-id="193">Activity</button>
+              <button class="py-4 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-ink transition" data-sd-id="194">Schedule</button>
+              <button class="py-4 text-xs font-bold uppercase tracking-widest text-ink/40 hover:text-ink transition" data-sd-id="195">Notes</button>
+            </div>
+
+            <!-- Tab Content: Profile -->
+            <div class="p-8 space-y-8" data-sd-id="196">
+              <div data-sd-id="197">
+                <h3 class="text-xs font-bold uppercase tracking-[0.2em] text-earth mb-4" data-sd-id="198">About</h3>
+                <p class="text-sm text-ink/70 leading-relaxed" data-sd-id="199">Passionate educator with 5 years of experience in early childhood development. Alice has been instrumental in the Kenya School Project, assisting local teachers with curriculum design and student engagement.</p>
+              </div>
+
+              <div data-sd-id="200">
+                <h3 class="text-xs font-bold uppercase tracking-[0.2em] text-earth mb-4" data-sd-id="201">Skills &amp; Languages</h3>
+                <div class="flex flex-wrap gap-2" data-sd-id="202">
+                  <span class="px-3 py-1.5 rounded-xl bg-sage text-forest text-[11px] font-bold" data-sd-id="203">Education (Pro)</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-sage text-forest text-[11px] font-bold" data-sd-id="204">Event Planning</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-sage text-forest text-[11px] font-bold" data-sd-id="205">Administrative</span>
+                  <span class="px-3 py-1.5 rounded-xl border border-ink/10 text-ink/70 text-[11px] font-bold" data-sd-id="206">English (Native)</span>
+                  <span class="px-3 py-1.5 rounded-xl border border-ink/10 text-ink/70 text-[11px] font-bold" data-sd-id="207">Spanish (Fluent)</span>
+                </div>
+              </div>
+
+              <div data-sd-id="208">
+                <h3 class="text-xs font-bold uppercase tracking-[0.2em] text-earth mb-4" data-sd-id="209">Availability Calendar</h3>
+                <div class="bg-cream/40 rounded-3xl p-5 border border-ink/5" data-sd-id="210">
+                  <div class="flex items-center justify-between mb-4" data-sd-id="211">
+                    <span class="text-xs font-bold" data-sd-id="212">November 2024</span>
+                    <div class="flex gap-2" data-sd-id="213">
+                      <button class="p-1 text-ink/40 hover:text-ink" data-sd-id="214"><iconify-icon icon="lucide:chevron-left"></iconify-icon></button>
+                      <button class="p-1 text-ink/40 hover:text-ink" data-sd-id="215"><iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-7 gap-2 text-center text-[10px] mb-2 font-bold text-ink/40" data-sd-id="216">
+                    <span data-sd-id="217">M</span><span data-sd-id="218">T</span><span data-sd-id="219">W</span><span data-sd-id="220">T</span><span data-sd-id="221">F</span><span class="text-earth" data-sd-id="222">S</span><span class="text-earth" data-sd-id="223">S</span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-2 text-center" data-sd-id="224">
+                    <span class="p-2 text-ink/20" data-sd-id="225">28</span><span class="p-2 text-ink/20" data-sd-id="226">29</span><span class="p-2 text-ink/20" data-sd-id="227">30</span><span class="p-2 text-ink/20" data-sd-id="228">31</span><span class="p-2 bg-forest text-white rounded-lg shadow-sm" data-sd-id="229">1</span><span class="p-2 bg-sage rounded-lg" data-sd-id="230">2</span><span class="p-2 bg-sage rounded-lg" data-sd-id="231">3</span>
+                    <span class="p-2 bg-forest/10 rounded-lg" data-sd-id="232">4</span><span class="p-2 bg-forest/10 rounded-lg" data-sd-id="233">5</span><span class="p-2 bg-forest text-white rounded-lg" data-sd-id="234">6</span><span class="p-2 bg-forest/10 rounded-lg" data-sd-id="235">7</span><span class="p-2 bg-forest text-white rounded-lg" data-sd-id="236">8</span><span class="p-2 bg-sage rounded-lg" data-sd-id="237">9</span><span class="p-2 bg-sage rounded-lg" data-sd-id="238">10</span>
+                  </div>
+                  <div class="mt-4 flex flex-wrap gap-4 text-[9px] font-bold uppercase tracking-widest border-t border-ink/5 pt-4" data-sd-id="239">
+                    <div class="flex items-center gap-1.5" data-sd-id="240"><span class="w-2 h-2 rounded-full bg-forest" data-sd-id="241"></span> Scheduled</div>
+                    <div class="flex items-center gap-1.5" data-sd-id="242"><span class="w-2 h-2 rounded-full bg-sage" data-sd-id="243"></span> Available</div>
+                    <div class="flex items-center gap-1.5" data-sd-id="244"><span class="w-2 h-2 rounded-full bg-cream" data-sd-id="245"></span> N/A</div>
+                  </div>
+                </div>
+              </div>
+
+              <div data-sd-id="246">
+                <h3 class="text-xs font-bold uppercase tracking-[0.2em] text-earth mb-4" data-sd-id="247">Direct Message</h3>
+                <div class="relative" data-sd-id="248">
+                  <textarea placeholder="Write a message to Alice..." class="w-full bg-cream/50 border border-ink/5 rounded-2xl p-4 text-sm min-h-[100px] outline-none focus:border-forest/30 transition resize-none" data-sd-id="249"></textarea>
+                  <button class="absolute bottom-3 right-3 w-9 h-9 bg-forest text-white rounded-xl shadow-md grid place-items-center hover:bg-ink transition" data-sd-id="250">
+                    <iconify-icon icon="lucide:send" class="text-lg"></iconify-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Footer -->
+          <div class="p-6 border-t border-ink/5 bg-white" data-sd-id="251">
+            <div class="flex items-center gap-3" data-sd-id="252">
+              <button class="flex-1 bg-forest text-white py-3 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-ink transition shadow-lg shadow-forest/20" data-sd-id="253">Assign New Task</button>
+              <button class="w-12 h-12 rounded-2xl border border-ink/10 text-ink/40 flex items-center justify-center hover:text-forest hover:bg-sage transition" data-sd-id="254">
+                <iconify-icon icon="lucide:edit-3" class="text-xl"></iconify-icon>
+              </button>
+              <button class="w-12 h-12 rounded-2xl border border-ink/10 text-red-400 flex items-center justify-center hover:bg-red-50 transition" data-sd-id="255">
+                <iconify-icon icon="lucide:user-minus" class="text-xl"></iconify-icon>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+</body></html>

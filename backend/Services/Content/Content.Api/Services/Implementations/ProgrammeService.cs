@@ -1,21 +1,26 @@
 using Content.Api.Data;
 using Content.Api.Data.Entities;
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 using Content.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Content.Api.Services.Implementations;
 
 public class ProgrammeService : IProgrammeService
 {
+    private const string ProgrammesCacheKey = "programmes:list:default";
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(3);
+
     private readonly ContentDbContext _dbContext;
     private readonly ILogger<ProgrammeService> _logger;
+    private readonly IMemoryCache _cache;
 
-    public ProgrammeService(ContentDbContext dbContext, ILogger<ProgrammeService> logger)
+    public ProgrammeService(ContentDbContext dbContext, ILogger<ProgrammeService> logger, IMemoryCache cache)
     {
         _dbContext = dbContext;
         _logger = logger;
+        _cache = cache;
     }
 
     public async Task<ApiResponse<List<ProgrammeResponse>>> GetAllProgrammesAsync(
@@ -24,10 +29,19 @@ public class ProgrammeService : IProgrammeService
         int? ngoId = null,
         bool? isFeatured = null)
     {
+        // Chỉ cache truy vấn mặc định (không filter) — path truy vấn nhiều nhất của trang chủ
+        var useCache = string.IsNullOrWhiteSpace(status)
+            && string.IsNullOrWhiteSpace(category)
+            && !ngoId.HasValue
+            && !isFeatured.HasValue;
+
+        if (useCache && _cache.TryGetValue(ProgrammesCacheKey, out List<ProgrammeResponse>? cached))
+        {
+            return ApiResponse<List<ProgrammeResponse>>.Ok(cached);
+        }
+
         var query = _dbContext.Programmes
             .AsNoTracking()
-            .Include(p => p.Ngo)
-            .Include(p => p.Registrations)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
@@ -73,6 +87,11 @@ public class ProgrammeService : IProgrammeService
             })
             .ToListAsync();
 
+        if (useCache)
+        {
+            _cache.Set(ProgrammesCacheKey, programmes, CacheDuration);
+        }
+
         return ApiResponse<List<ProgrammeResponse>>.Ok(programmes);
     }
 
@@ -80,8 +99,6 @@ public class ProgrammeService : IProgrammeService
     {
         var programme = await _dbContext.Programmes
             .AsNoTracking()
-            .Include(p => p.Ngo)
-            .Include(p => p.Registrations)
             .Where(p => p.Id == id)
             .Select(p => new ProgrammeResponse
             {
@@ -139,6 +156,7 @@ public class ProgrammeService : IProgrammeService
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Đã tạo chương trình mới: {Title} (ID: {Id})", programme.Title, programme.Id);
+        _cache.Remove(ProgrammesCacheKey);
         return await GetProgrammeByIdAsync(programme.Id);
     }
 
@@ -171,6 +189,7 @@ public class ProgrammeService : IProgrammeService
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Đã cập nhật chương trình: {Title} (ID: {Id})", programme.Title, programme.Id);
+        _cache.Remove(ProgrammesCacheKey);
         return await GetProgrammeByIdAsync(programme.Id);
     }
 
@@ -186,6 +205,7 @@ public class ProgrammeService : IProgrammeService
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Đã xóa chương trình: {Title} (ID: {Id})", programme.Title, programme.Id);
+        _cache.Remove(ProgrammesCacheKey);
         return ApiResponse<bool>.Ok(true, "Xóa chương trình thành công.");
     }
 
@@ -287,12 +307,13 @@ public class ProgrammeService : IProgrammeService
         return ApiResponse<List<ProgrammeRegistrationResponse>>.Ok(registrations);
     }
 
-    public async Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId)
+    public async Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId, string? email = null)
     {
+        var cleanEmail = email?.Trim().ToLowerInvariant();
         var registrations = await _dbContext.ProgrammeRegistrations
             .AsNoTracking()
             .Include(r => r.Programme)
-            .Where(r => r.UserId == userId)
+            .Where(r => r.UserId == userId || (!string.IsNullOrEmpty(cleanEmail) && r.Email.ToLower() == cleanEmail))
             .OrderByDescending(r => r.RegisteredAt)
             .Select(r => new ProgrammeRegistrationResponse
             {

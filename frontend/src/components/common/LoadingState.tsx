@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/utils/cn'
 
@@ -9,11 +10,14 @@ export interface LoadingStateProps {
 }
 
 export function LoadingState({
-  message = 'Đang tải...',
+  message,
   fullScreen = false,
   className,
   size = 'md',
 }: LoadingStateProps) {
+  const { t } = useTranslation('errors')
+  const displayMessage = message ?? t('general.loadingDefault')
+
   return (
     <div
       role="status"
@@ -24,9 +28,9 @@ export function LoadingState({
       )}
     >
       <Spinner size={size} className="mb-3" />
-      {message && (
+      {displayMessage && (
         <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 animate-pulse">
-          {message}
+          {displayMessage}
         </p>
       )}
     </div>

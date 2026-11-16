@@ -10,7 +10,8 @@ public class InternalSecretMiddleware
     public InternalSecretMiddleware(RequestDelegate next, IConfiguration configuration)
     {
         _next = next;
-        _expectedSecret = configuration["InternalSecret"] ?? "eProject_Internal_Secret_Key_2026_Secure!";
+        _expectedSecret = configuration["InternalSecret"]
+            ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
     }
 
     public async Task InvokeAsync(HttpContext context)

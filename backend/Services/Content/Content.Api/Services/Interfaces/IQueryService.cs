@@ -1,5 +1,4 @@
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 
 namespace Content.Api.Services.Interfaces;
 

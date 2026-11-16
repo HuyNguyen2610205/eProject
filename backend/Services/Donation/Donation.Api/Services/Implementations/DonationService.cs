@@ -3,6 +3,7 @@ using Donation.Api.Data.Entities;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.DTOs.Responses;
 using Donation.Api.Services.Interfaces;
+using Donation.Api.Background;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 
@@ -13,14 +14,17 @@ public class DonationService : IDonationService
     private readonly DonationDbContext _dbContext;
     private readonly INotificationClient _notificationClient;
     private readonly ILogger<DonationService> _logger;
+    private readonly BackgroundMailQueue _mailQueue;
 
     public DonationService(
         DonationDbContext dbContext,
         INotificationClient notificationClient,
+        BackgroundMailQueue mailQueue,
         ILogger<DonationService> logger)
     {
         _dbContext = dbContext;
         _notificationClient = notificationClient;
+        _mailQueue = mailQueue;
         _logger = logger;
     }
 
@@ -33,10 +37,10 @@ public class DonationService : IDonationService
             return ApiResponse<DonationResponse>.Fail("Danh mục quyên góp không tồn tại hoặc đã tạm dừng nhận đóng góp.");
         }
 
-        // 2. Kiểm tra số tiền hợp lệ theo quy tắc Q-08 (10.000 VNĐ -> 100.000.000 VNĐ)
-        if (request.Amount < 10000m || request.Amount > 100000000m)
+        // 2. Kiểm tra số tiền hợp lệ theo quy tắc USD ($1 -> $100,000 USD)
+        if (request.Amount < 1m || request.Amount > 100000m)
         {
-            return ApiResponse<DonationResponse>.Fail("Số tiền quyên góp phải nằm trong khoảng từ 10.000 VNĐ đến 100.000.000 VNĐ.");
+            return ApiResponse<DonationResponse>.Fail("Số tiền quyên góp phải nằm trong khoảng từ $1 đến $100.000 USD.");
         }
 
         // 3. Kiểm tra định dạng thẻ giả lập
@@ -77,29 +81,20 @@ public class DonationService : IDonationService
         _dbContext.Donations.Add(donation);
         await _dbContext.SaveChangesAsync();
 
-        _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: {Amount:N0} VNĐ, Người gửi: {Email}",
+        _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD, Người gửi: {Email}",
             donation.Status, donation.TransactionCode, donation.Amount, donation.DonorEmail);
 
         // 6. Gửi email xác nhận nếu giao dịch thành công (S2S qua NotificationService)
+        // Xử lý background qua BackgroundMailQueue thay vì Task.Run fire-and-forget
+        // để email không bị mất khi ứng dụng shutdown giữa request.
         if (isPaymentSuccess)
         {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await _notificationClient.SendDonationThankYouEmailAsync(
-                        donation.DonorEmail,
-                        donation.DonorName,
-                        donation.TransactionCode,
-                        donation.Amount,
-                        cause.Name
-                    );
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Lỗi ngầm khi gửi email cảm ơn quyên góp cho {Email}", donation.DonorEmail);
-                }
-            });
+            _mailQueue.Enqueue(new ThankYouEmailJob(
+                donation.DonorEmail,
+                donation.DonorName,
+                donation.TransactionCode,
+                donation.Amount,
+                cause.Name));
         }
 
         var response = MapToResponse(donation, cause);
@@ -129,13 +124,17 @@ public class DonationService : IDonationService
         return ApiResponse<DonationResponse>.Ok(MapToResponse(donation, donation.Cause));
     }
 
-    public async Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId)
+    public async Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
     {
+        (page, pageSize) = NormalizePaging(page, pageSize);
+
         var donations = await _dbContext.Donations
             .AsNoTracking()
             .Include(d => d.Cause)
             .Where(d => d.UserId == userId)
             .OrderByDescending(d => d.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(d => MapToResponse(d, d.Cause))
             .ToListAsync();
 
@@ -146,19 +145,25 @@ public class DonationService : IDonationService
     {
         var statsView = await _dbContext.DonationStatistics.AsNoTracking().ToListAsync();
 
-        var totalRaised = statsView.Sum(s => s.TotalAmountRaised);
-        var totalCount = await _dbContext.Donations.CountAsync();
-        var successCount = statsView.Sum(s => s.SuccessfulDonations);
-        var failedCount = await _dbContext.Donations.CountAsync(d => d.Status == "Failed");
-        var pendingCount = await _dbContext.Donations.CountAsync(d => d.Status == "Pending");
+        // Gom toàn bộ đếm về 1 query thay vì 3 lượt CountAsync riêng biệt
+        var counts = await _dbContext.Donations
+            .AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Failed = g.Count(d => d.Status == "Failed"),
+                Pending = g.Count(d => d.Status == "Pending")
+            })
+            .FirstOrDefaultAsync();
 
         var summary = new DonationSummaryResponse
         {
-            TotalAmountRaised = totalRaised,
-            TotalDonationsCount = totalCount,
-            SuccessfulDonationsCount = successCount,
-            PendingDonationsCount = pendingCount,
-            FailedDonationsCount = failedCount,
+            TotalAmountRaised = statsView.Sum(s => s.TotalAmountRaised),
+            TotalDonationsCount = counts?.Total ?? 0,
+            SuccessfulDonationsCount = statsView.Sum(s => s.SuccessfulDonations),
+            PendingDonationsCount = counts?.Pending ?? 0,
+            FailedDonationsCount = counts?.Failed ?? 0,
             CausesStats = statsView.Select(s => new CauseStatisticItemResponse
             {
                 CauseId = s.CauseId,
@@ -175,6 +180,8 @@ public class DonationService : IDonationService
 
     public async Task<ApiResponse<List<DonationResponse>>> GetAllDonationsAsync(string? status = null, int? causeId = null, int page = 1, int pageSize = 20)
     {
+        (page, pageSize) = NormalizePaging(page, pageSize);
+
         var query = _dbContext.Donations.AsNoTracking().Include(d => d.Cause).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
@@ -199,18 +206,19 @@ public class DonationService : IDonationService
 
     private async Task<string> GenerateUniqueTransactionCodeAsync()
     {
-        string code;
-        bool exists;
+        // 6 chữ số ngẫu nhiên + unique index ở DB (đã thêm trong Database script)
+        // là lớp bảo vệ cuối cùng chống trùng mã khi insert đồng thời.
         var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
+        var randomNum = RandomNumberGenerator.GetInt32(100000, 999999);
+        return $"GD-{datePart}-{randomNum}";
+    }
 
-        do
-        {
-            var randomNum = RandomNumberGenerator.GetInt32(1000, 9999);
-            code = $"GD-{datePart}-{randomNum}";
-            exists = await _dbContext.Donations.AnyAsync(d => d.TransactionCode == code);
-        } while (exists);
-
-        return code;
+    private static (int page, int pageSize) NormalizePaging(int page, int pageSize)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 100) pageSize = 100;
+        return (page, pageSize);
     }
 
     private static DonationResponse MapToResponse(Data.Entities.Donation d, Cause? cause)
@@ -231,8 +239,8 @@ public class DonationService : IDonationService
             CardLastFour = d.CardLastFour,
             Status = d.Status,
             Notes = d.Notes,
-            CreatedAt = d.CreatedAt,
-            CompletedAt = d.CompletedAt
+            CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
         };
     }
 }

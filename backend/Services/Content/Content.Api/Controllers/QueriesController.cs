@@ -1,5 +1,4 @@
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 using Content.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

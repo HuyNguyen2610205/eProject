@@ -1,11 +1,9 @@
-using System.Text;
-using Donation.Api.Configurations;
+using Donation.Api.Background;
 using Donation.Api.Data;
 using Donation.Api.Services.Implementations;
 using Donation.Api.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Http.Resilience;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -26,52 +24,35 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<DonationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Cấu hình JWT Bearer Authentication
-var jwtOptions = builder.Configuration.GetSection("JwtOptions").Get<JwtOptions>() ?? new JwtOptions();
-var secretKey = Encoding.UTF8.GetBytes(jwtOptions.Secret);
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(secretKey),
-        ValidateIssuer = true,
-        ValidIssuer = jwtOptions.Issuer,
-        ValidateAudience = true,
-        ValidAudience = jwtOptions.Audience,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+// 2. Cấu hình JWT Bearer Authentication (dùng chung từ GiveAid.Shared)
+builder.Services.AddStandardJwtBearer(builder.Configuration);
 
 builder.Services.AddAuthorization();
 
 // 3. Đăng ký Domain Services & Typed HttpClient
+builder.Services.AddSingleton<BackgroundMailQueue>();
+builder.Services.AddHostedService<ThankYouEmailWorker>();
 builder.Services.AddScoped<ICauseService, CauseService>();
 builder.Services.AddScoped<IDonationService, DonationService>();
 
 var notificationServiceUrl = builder.Configuration["ServiceUrls:NotificationService"] ?? "http://localhost:5121";
+var internalSecret = builder.Configuration["InternalSecret"]
+    ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
 builder.Services.AddHttpClient<INotificationClient, NotificationClient>(client =>
 {
     client.BaseAddress = new Uri(notificationServiceUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(5);
-    client.DefaultRequestHeaders.Add("X-Internal-Secret", "eProject_Internal_Secret_Key_2026_Secure!");
-});
+    client.DefaultRequestHeaders.Add("X-Internal-Secret", internalSecret);
+})
+.AddStandardResilienceHandler();
 
-// 4. Cấu hình CORS
+// 4. Cấu hình CORS — chỉ cho phép frontend origin, không mở AllowAnyOrigin
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("Frontend", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -84,6 +65,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // 6. Cấu hình HTTP Pipeline
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -94,7 +77,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseCors("AllowAll");
+app.UseCors("Frontend");
 app.UseRouting();
 
 app.UseAuthentication();

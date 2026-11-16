@@ -1,28 +1,16 @@
-using System.Net.Http.Json;
-
 namespace Content.Api.Services.Implementations;
 
-public class NotificationClient : Interfaces.INotificationClient
+public class NotificationClient(HttpClient httpClient, ILogger<NotificationClient> logger)
+    : NotificationClientBase(httpClient, logger), Interfaces.INotificationClient
 {
-    private readonly HttpClient _httpClient;
-    private readonly ILogger<NotificationClient> _logger;
-
-    public NotificationClient(HttpClient httpClient, ILogger<NotificationClient> logger)
-    {
-        _httpClient = httpClient;
-        _logger = logger;
-    }
-
-    public async Task<bool> SendQueryReplyEmailAsync(
+    public Task<bool> SendQueryReplyEmailAsync(
         string toEmail,
         string fullName,
         string querySubject,
         string replyMessage,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var htmlBody = $@"
+        var htmlBody = $@"
 <div style=""font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;"">
     <div style=""text-align: center; margin-bottom: 24px;"">
         <h1 style=""color: #0d9488; margin: 0;"">Give-AID Help Centre</h1>
@@ -43,37 +31,28 @@ public class NotificationClient : Interfaces.INotificationClient
     </p>
 </div>";
 
-            var payload = new
-            {
-                ToEmail = toEmail,
-                Subject = $"[Give-AID] Phản hồi thắc mắc: {querySubject}",
-                Body = htmlBody,
-                IsHtml = true
-            };
-
-            var response = await _httpClient.PostAsJsonAsync("api/notifications/emails/send", payload, cancellationToken);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
+        var payload = new
         {
-            _logger.LogError(ex, "Không thể kết nối NotificationService khi gửi phản hồi câu hỏi cho {Email}", toEmail);
-            return false;
-        }
+            ToEmail = toEmail,
+            Subject = $"[Give-AID] Phản hồi thắc mắc: {querySubject}",
+            Body = htmlBody,
+            IsHtml = true
+        };
+
+        return PostEmailRequestAsync("api/notifications/emails/send", payload, toEmail, "gửi phản hồi câu hỏi", cancellationToken);
     }
 
-    public async Task<bool> SendFriendInvitationEmailAsync(
+    public Task<bool> SendFriendInvitationEmailAsync(
         string toEmail,
         string senderName,
         string? message,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var customMsg = string.IsNullOrWhiteSpace(message) 
-                ? "Hãy cùng tôi tham gia vào các hoạt động thiện nguyện ý nghĩa trên Give-AID nhé!" 
-                : message;
+        var customMsg = string.IsNullOrWhiteSpace(message)
+            ? "Hãy cùng tôi tham gia vào các hoạt động thiện nguyện ý nghĩa trên Give-AID nhé!"
+            : message;
 
-            var htmlBody = $@"
+        var htmlBody = $@"
 <div style=""font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;"">
     <div style=""text-align: center; margin-bottom: 24px;"">
         <h1 style=""color: #0d9488; margin: 0;"">Give-AID</h1>
@@ -92,21 +71,14 @@ public class NotificationClient : Interfaces.INotificationClient
     </p>
 </div>";
 
-            var payload = new
-            {
-                ToEmail = toEmail,
-                Subject = $"[Give-AID] {senderName} mời bạn cùng tham gia hoạt động thiện nguyện",
-                Body = htmlBody,
-                IsHtml = true
-            };
-
-            var response = await _httpClient.PostAsJsonAsync("api/notifications/emails/send", payload, cancellationToken);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
+        var payload = new
         {
-            _logger.LogError(ex, "Không thể kết nối NotificationService khi gửi email mời bạn bè tới {Email}", toEmail);
-            return false;
-        }
+            ToEmail = toEmail,
+            Subject = $"[Give-AID] {senderName} mời bạn cùng tham gia hoạt động thiện nguyện",
+            Body = htmlBody,
+            IsHtml = true
+        };
+
+        return PostEmailRequestAsync("api/notifications/emails/send", payload, toEmail, "gửi email mời bạn bè", cancellationToken);
     }
 }

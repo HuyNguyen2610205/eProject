@@ -5,8 +5,11 @@ public class DonationResponse
     public Guid Id { get; set; }
     public string TransactionCode { get; set; } = string.Empty;
     public int CauseId { get; set; }
+    public int CampaignId => CauseId;
     public string CauseName { get; set; } = string.Empty;
+    public string CampaignTitle => CauseName;
     public string CauseSlug { get; set; } = string.Empty;
+    public string CampaignSlug => CauseSlug;
     public Guid? UserId { get; set; }
     public string DonorName { get; set; } = string.Empty;
     public string DonorEmail { get; set; } = string.Empty;
@@ -33,8 +36,11 @@ public class DonationSummaryResponse
 public class CauseStatisticItemResponse
 {
     public int CauseId { get; set; }
+    public int CampaignId => CauseId;
     public string CauseName { get; set; } = string.Empty;
+    public string CampaignTitle => CauseName;
     public string CauseSlug { get; set; } = string.Empty;
+    public string CampaignSlug => CauseSlug;
     public int TotalDonations { get; set; }
     public int SuccessfulDonations { get; set; }
     public decimal TotalAmountRaised { get; set; }

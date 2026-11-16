@@ -44,8 +44,10 @@ coverage/
 Thumbs.db
 
 # =========================
-# Logs
+# Superdesign
 # =========================
+.superdesign/tmp/
+
 *.log
 logs/
 
@@ -74,5 +76,7 @@ docker-data/
 .agents/
 skills-lock.json
 
-# Bỏ qua codegraph
+# Bỏ qua codegraph và zcode
 .codegraph/
+.zcode/
+

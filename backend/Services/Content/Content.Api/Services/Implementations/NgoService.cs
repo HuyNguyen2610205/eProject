@@ -1,30 +1,38 @@
 using Content.Api.Data;
 using Content.Api.Data.Entities;
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 using Content.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Content.Api.Services.Implementations;
 
 public class NgoService : INgoService
 {
+    private const string NgosCacheKey = "ngos:list:default";
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(3);
+
     private readonly ContentDbContext _dbContext;
     private readonly ILogger<NgoService> _logger;
+    private readonly IMemoryCache _cache;
 
-    public NgoService(ContentDbContext dbContext, ILogger<NgoService> logger)
+    public NgoService(ContentDbContext dbContext, ILogger<NgoService> logger, IMemoryCache cache)
     {
         _dbContext = dbContext;
         _logger = logger;
+        _cache = cache;
     }
 
     public async Task<ApiResponse<List<NgoResponse>>> GetAllNgosAsync(int? causeId = null, bool includeInactive = false)
     {
+        var useCache = !causeId.HasValue && !includeInactive;
+        if (useCache && _cache.TryGetValue(NgosCacheKey, out List<NgoResponse>? cached))
+        {
+            return ApiResponse<List<NgoResponse>>.Ok(cached);
+        }
+
         var query = _dbContext.Ngos
             .AsNoTracking()
-            .Include(n => n.NgoCauses)
-                .ThenInclude(nc => nc.Cause)
-            .Include(n => n.Programmes)
             .AsQueryable();
 
         if (!includeInactive)
@@ -66,6 +74,11 @@ public class NgoService : INgoService
             })
             .ToListAsync();
 
+        if (useCache)
+        {
+            _cache.Set(NgosCacheKey, ngos, CacheDuration);
+        }
+
         return ApiResponse<List<NgoResponse>>.Ok(ngos);
     }
 
@@ -73,9 +86,6 @@ public class NgoService : INgoService
     {
         var ngo = await _dbContext.Ngos
             .AsNoTracking()
-            .Include(n => n.NgoCauses)
-                .ThenInclude(nc => nc.Cause)
-            .Include(n => n.Programmes)
             .Where(n => n.Id == id)
             .Select(n => new NgoResponse
             {
@@ -144,6 +154,7 @@ public class NgoService : INgoService
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Đã thêm mới tổ chức NGO: {Name} (ID: {Id})", ngo.Name, ngo.Id);
+        _cache.Remove(NgosCacheKey);
         return await GetNgoByIdAsync(ngo.Id);
     }
 
@@ -186,6 +197,7 @@ public class NgoService : INgoService
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Đã cập nhật tổ chức NGO: {Name} (ID: {Id})", ngo.Name, ngo.Id);
+        _cache.Remove(NgosCacheKey);
         return await GetNgoByIdAsync(ngo.Id);
     }
 
@@ -200,6 +212,7 @@ public class NgoService : INgoService
         ngo.IsActive = !ngo.IsActive;
         ngo.UpdatedAt = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync();
+        _cache.Remove(NgosCacheKey);
 
         return ApiResponse<bool>.Ok(ngo.IsActive, $"Đã {(ngo.IsActive ? "kích hoạt" : "ẩn")} tổ chức NGO.");
     }

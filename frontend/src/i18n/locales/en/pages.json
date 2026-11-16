@@ -1,0 +1,116 @@
+{
+  "about": {
+    "manifestoBadge": "Heritage Manifesto & Vision",
+    "manifestoTitle": "Cultivating Enduring Hope Across Borders",
+    "manifestoDesc": "Rooted Together unites grassroots initiatives with accountable governance. We deploy essential capital directly into underserved rural environments, safeguarding the dignity and potential of vulnerable communities.",
+    "quote": "“Compassion is not merely a sentiment, it is a disciplined duty.”",
+    "quoteAuthor": "Executive Directorate",
+    "quoteRole": "Rooted Together Board",
+    "publicLedger": "Public Ledger",
+    "directFieldRate": "Direct Field Rate",
+    "threePillarsBadge": "Three Core Pillars",
+    "threePillarsTitle": "Uncompromising Governance Standards",
+    "threePillarsDesc": "How we guarantee that every dollar entrusted to us creates verifiable, lasting change.",
+    "pillar1Title": "Independent Fiduciary Accountability",
+    "pillar1Desc": "All financial disbursements undergo strict milestone reviews by third-party accounting authorities.",
+    "pillar2Title": "3-Stage Pre-Deployment Verification",
+    "pillar2Desc": "Grassroots projects are validated on-site before a single dollar leaves our custodial reserve.",
+    "pillar3Title": "Sustainable Self-Reliance",
+    "pillar3Desc": "We invest exclusively in solutions that local communities can own, operate, and sustain long after completion.",
+    "boardBadge": "Governance & Advisory Board",
+    "boardTitle": "Stewards of Integrity & Field Impact",
+    "boardDesc": "Experienced leaders in public health, education, disaster logistics, and international philanthropy.",
+    "ctaTitle": "Join Our Legacy of Purpose",
+    "ctaDesc": "Partner with Rooted Together to build enduring schools, clean water pipelines, and crisis resilient communities.",
+    "ctaDonate": "Donate Now",
+    "ctaCauses": "Explore Causes"
+  },
+  "transparency": {
+    "heroBadge": "Fiduciary Transparency & Audit Center",
+    "heroTitle": "Public Ledger & Independent Audits",
+    "heroDesc": "We publish real-time disbursement records, milestone evidence, and external CPA audit opinions to uphold absolute institutional trust.",
+    "ledgerBadge": "Tranche Milestone Ledger",
+    "ledgerTitle": "Recent Cleared Disbursements",
+    "ledgerRealtime": "Live Real-time Ledger • 2026",
+    "table": {
+      "tranche": "Tranche Code",
+      "campaign": "Campaign & Partner",
+      "milestone": "Milestone Verification",
+      "amount": "Disbursed",
+      "date": "Date",
+      "status": "Status"
+    },
+    "auditsBadge": "Public Audit Records",
+    "auditsTitle": "Download Verified Financial Disclosures",
+    "auditsDesc": "Independently audited statements by accredited public accountancy firms.",
+    "issuedDate": "Issued",
+    "opinion": "Opinion",
+    "downloadPdf": "Download PDF",
+    "ctaTitle": "Donate With Total Confidence",
+    "ctaDesc": "Every transaction is publicly accounted for and linked to photographic proof on the ground.",
+    "ctaDonate": "Make a Verified Donation",
+    "ctaCauses": "View Campaigns"
+  },
+  "programmes": {
+    "heroBadge": "Active Field Operations & Volunteer Mobilization",
+    "heroTitle": "Ground-Level Missions That Shape Lives",
+    "heroDesc": "From emergency food supply drops to sustained community literacy programs, explore our direct interventions and join as a volunteer.",
+    "searchPlaceholder": "Search missions by title, region or specialty...",
+    "activeCount": "Active Field Missions",
+    "volunteersEnrolled": "Volunteers Enrolled",
+    "joinMission": "Apply as Volunteer",
+    "applicationModal": {
+      "title": "Volunteer Application",
+      "desc": "Join our field cohort for this initiative. Our volunteer coordinator will reach out within 48 hours.",
+      "name": "Full Name",
+      "email": "Email Address",
+      "phone": "Phone Number",
+      "skills": "Relevant Skills & Availability",
+      "skillsPlaceholder": "Share your logistics, language, medical, or education background...",
+      "submit": "Submit Application",
+      "submitting": "Submitting...",
+      "success": "Your volunteer application has been received! Thank you for standing with us."
+    }
+  },
+  "partners": {
+    "heroBadge": "Verified NGO Network & Alliances",
+    "heroTitle": "Coalition for Direct Human Impact",
+    "heroDesc": "We partner with accredited grassroots organizations that demonstrate proven field efficacy and unwavering ethical standards.",
+    "criteriaBadge": "Vetting & Accreditation Standards",
+    "criteriaTitle": "How We Choose NGO Partners",
+    "criteriaDesc": "Every NGO is subjected to legal verification, financial audits, and on-site project reviews before inclusion.",
+    "joinCtaTitle": "Are You an Established NGO?",
+    "joinCtaDesc": "Apply to join our vetted partner network to amplify your fundraising reach and access verified donor networks.",
+    "joinCtaButton": "Submit NGO Application"
+  },
+  "contact": {
+    "heroBadge": "Inquiries & Institutional Dialogue",
+    "heroTitle": "We Are Here to Listen & Assist",
+    "heroDesc": "Whether you are a donor with questions about fund allocation or an organization seeking partnership, get in touch with our team.",
+    "form": {
+      "title": "Send Us a Message",
+      "fullName": "Your Name",
+      "fullNamePlaceholder": "John Doe",
+      "email": "Email Address",
+      "emailPlaceholder": "john@example.com",
+      "subject": "Inquiry Subject",
+      "subjectPlaceholder": "e.g., Corporate Partnership Inquiry",
+      "message": "Message Details",
+      "messagePlaceholder": "Tell us how we can assist you...",
+      "submit": "Send Message",
+      "sending": "Transmitting...",
+      "success": "Message delivered successfully! Our liaison officer will respond shortly."
+    },
+    "office": {
+      "headquarters": "Headquarters",
+      "address": "Floor 12, Bitexco Financial Tower, District 1, Ho Chi Minh City, Vietnam",
+      "operatingHours": "Monday – Friday: 08:30 AM – 05:30 PM (ICT)",
+      "hotline": "Hotline: +84 (28) 3822 0000",
+      "email": "inquiries@rootedtogether.org"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Clear answers on governance, tax deductibility, and field tracking."
+    }
+  }
+}

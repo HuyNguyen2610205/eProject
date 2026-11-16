@@ -1,50 +1,36 @@
 import { Link } from 'react-router-dom'
 import { ROUTES } from '@/routes/route-paths'
-import {
-  Gift,
-  Users,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export function CallToActionSection() {
+  const { t } = useTranslation('home')
+
   return (
-    <section className="py-20 bg-[#1E3F2F] text-[#FAF7F2] border-t-4 border-b-4 border-double border-[#C5A059]">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="w-14 h-14 mx-auto border-2 border-[#C5A059] bg-[#142E22] flex items-center justify-center text-[#C5A059] shadow-lg">
-          <span className="text-3xl">⚜</span>
+    <section id="involved" className="mx-6 lg:mx-10 rounded-3xl overflow-hidden bg-[#dbe9dc] dark:bg-[#18281F] relative font-sans my-12 border border-sage/60 dark:border-white/10 shadow-sm">
+      <div className="max-w-7xl mx-auto px-8 lg:px-16 py-16 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+        <div>
+          <p className="uppercase tracking-[.2em] text-xs font-bold text-earth">
+            {t('involved.eyebrow', { defaultValue: 'Your time matters' })}
+          </p>
+          <h2 className="serif text-3xl sm:text-4xl mt-3 text-ink dark:text-cream leading-tight">
+            {t('involved.titlePart1', { defaultValue: 'Bring your best self' })}<br className="hidden sm:inline" /> {t('involved.titlePart2', { defaultValue: 'to the work.' })}
+          </h2>
+          <p className="text-ink/70 dark:text-cream/70 mt-4 max-w-lg text-base">
+            {t('involved.description', {
+              defaultValue: 'Whether you have an hour, a skill, or a story to share, there’s a place for you here.',
+            })}
+          </p>
         </div>
 
-        <h2 className="font-poppins text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-[#FAF7F2]">
-          Be the Reason Someone Smiles Today.
-        </h2>
-
-        {/* Chỉ báo hoa văn di sản */}
-        <div className="flex items-center justify-center gap-4 text-[#C5A059]">
-          <div className="h-[1px] w-20 bg-gradient-to-r from-transparent to-[#C5A059]" />
-          <span className="text-xs font-serif select-none">❧ ❖ ☙</span>
-          <div className="h-[1px] w-20 bg-gradient-to-l from-transparent to-[#C5A059]" />
-        </div>
-
-        <p className="font-inter text-lg text-[#E5DDCF] max-w-2xl mx-auto leading-relaxed italic font-normal">
-          &ldquo;Your support can help create new opportunities and bring hope to communities in need. Hãy cùng Give-AID nối dài những nhịp cầu nhân ái và thắp sáng tương lai cho những mảnh đời kém may mắn.&rdquo;
-        </p>
-
-        <div className="pt-4 flex flex-wrap items-center justify-center gap-4 font-poppins">
-          <Link
-            to={ROUTES.DONATE}
-            className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#C5A059] hover:bg-[#B08B3E] text-[#1F1D1A] font-bold text-xs tracking-wider uppercase shadow-2xl transition-all focus:outline-none focus:ring-2 focus:ring-amber-300"
-          >
-            <Gift className="h-4 w-4" />
-            <span>Donate Now</span>
-          </Link>
-
-          <Link
-            to={ROUTES.REGISTER}
-            className="inline-flex items-center gap-2 px-8 py-3.5 bg-transparent hover:bg-[#142E22] text-[#FAF7F2] font-semibold text-xs tracking-wider uppercase border-2 border-[#C5A059] transition-all focus:outline-none focus:ring-2 focus:ring-[#C5A059]"
-          >
-            <Users className="h-4 w-4 text-[#C5A059]" />
-            <span>Become a Volunteer</span>
-          </Link>
-        </div>
+        <Link
+          id="join-team-btn"
+          to={ROUTES.PROGRAMMES}
+          className="shrink-0 rounded-full bg-forest text-white px-7 py-4 font-semibold hover:bg-ink transition inline-flex items-center gap-2 shadow-lg shadow-forest/20"
+        >
+          <span>{t('involved.button', { defaultValue: 'Join our team' })}</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     </section>
   )

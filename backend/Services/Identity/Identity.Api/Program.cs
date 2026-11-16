@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
@@ -53,7 +54,9 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 // 3. Cấu hình JwtOptions & Authentication Middleware
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 builder.Services.Configure<JwtOptions>(jwtSection);
-var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+var jwtOptions = jwtSection.Get<JwtOptions>() ?? throw new InvalidOperationException("JwtOptions chưa được cấu hình.");
+if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
+    throw new InvalidOperationException("JwtOptions:Secret chưa được cấu hình (user-secrets/env).");
 var secretKey = Encoding.UTF8.GetBytes(jwtOptions.Secret);
 
 builder.Services.AddAuthentication(options =>
@@ -109,15 +112,19 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 // Đăng ký Typed HttpClient giao tiếp liên microservice với Notification.Api
 var notificationServiceUrl = builder.Configuration["ServiceUrls:NotificationService"] ?? "http://localhost:5121";
+var internalSecret = builder.Configuration["InternalSecret"]
+    ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
 builder.Services.AddHttpClient<INotificationClient, NotificationClient>(client =>
 {
     client.BaseAddress = new Uri(notificationServiceUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(10);
-    client.DefaultRequestHeaders.Add("X-Internal-Secret", "eProject_Internal_Secret_Key_2026_Secure!");
-});
+    client.DefaultRequestHeaders.Add("X-Internal-Secret", internalSecret);
+})
+.AddStandardResilienceHandler();
 
 // 5. Cấu hình Controllers & OpenAPI & Chuẩn hóa lỗi Validation
 builder.Services.AddControllers()

@@ -1,85 +1,84 @@
+import { useTranslation } from 'react-i18next'
 import {
   Heart,
   Compass,
   Users2,
   Share2,
+  Sparkles,
 } from 'lucide-react'
 
 export function WhyChooseUsSection() {
+  const { t } = useTranslation('home')
+
   const features = [
     {
-      numeral: 'I',
+      index: '01',
       icon: Heart,
-      title: 'Support Meaningful Causes',
-      desc: 'Bảo trợ xã hội thiết thực theo 6 danh mục trọng điểm: Trẻ em, Giáo dục, Người khuyết tật, Phụ nữ, Thanh niên và Người cao tuổi.',
+      title: t('whyChooseUs.reason1Title'),
+      desc: t('whyChooseUs.reason1Desc'),
     },
     {
-      numeral: 'II',
+      index: '02',
       icon: Compass,
-      title: 'Discover NGO Programmes',
-      desc: 'Khám phá và đồng hành cùng các chiến dịch cứu trợ thực địa, chương trình học bổng do các tổ chức thiện nguyện uy tín chủ trì.',
+      title: t('whyChooseUs.reason2Title'),
+      desc: t('whyChooseUs.reason2Desc'),
     },
     {
-      numeral: 'III',
+      index: '03',
       icon: Users2,
-      title: 'Connect with Communities',
-      desc: 'Gắn kết nhà hảo tâm, tình nguyện viên và các cộng đồng địa phương cùng chia sẻ một mục tiêu chung vì một tương lai ấm no, tươi sáng.',
+      title: t('whyChooseUs.reason3Title'),
+      desc: t('whyChooseUs.reason3Desc'),
     },
     {
-      numeral: 'IV',
+      index: '04',
       icon: Share2,
-      title: 'Encourage Collective Giving',
-      desc: 'Mỗi đóng góp dù nhỏ bé đều được trân trọng và góp phần tạo nên nguồn sức mạnh to lớn khi toàn xã hội cùng chung tay hành động.',
+      title: t('whyChooseUs.reason4Title'),
+      desc: t('whyChooseUs.reason4Desc'),
     },
   ]
 
   return (
-    <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 font-inter">
       <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-        <div className="inline-flex items-center gap-2 px-3 py-1 border border-[#C5A059] bg-[#F7F2E8] dark:bg-[#1E1B17] text-[#8C6D37] dark:text-[#C5A059] text-xs font-poppins font-semibold tracking-wider uppercase">
-          <span>⚜</span>
-          <span>NGUYÊN TẮC PHỤNG SỰ CỘNG ĐỒNG</span>
-          <span>⚜</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#BCEECF] text-[#224F39] text-xs font-bold tracking-wide">
+          <Sparkles className="w-3.5 h-3.5 text-[#224F39]" />
+          <span>{t('whyChooseUs.badge')}</span>
         </div>
 
-        <h2 className="font-poppins text-3xl sm:text-4xl font-bold tracking-tight text-[#1F1D1A] dark:text-[#F5F2EB]">
-          Why Choose Give-AID?
+        <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#171D18] dark:text-[#ECF2EA]">
+          {t('whyChooseUs.title')}
         </h2>
 
-        <div className="flex items-center justify-center gap-4 my-2 text-[#C5A059]">
-          <div className="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#C5A059]" />
-          <span className="text-xs font-serif select-none">❧ ❖ ☙</span>
-          <div className="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#C5A059]" />
-        </div>
+        <div className="w-16 h-0.5 bg-[#DEC0B7] dark:bg-[#3A453C] mx-auto my-3" />
 
-        <p className="font-inter text-base text-[#524B42] dark:text-[#AAA295]">
-          Chúng tôi nỗ lực gìn giữ các giá trị nhân văn cốt lõi, kiến tạo nền tảng thiện nguyện an toàn, chính trực và thuận tiện nhất.
+        <p className="text-base text-[#57423B] dark:text-[#A1B0A4] max-w-2xl mx-auto leading-relaxed">
+          {t('whyChooseUs.description')}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {features.map((f, idx) => {
           const Icon = f.icon
           return (
             <div
               key={idx}
-              className="p-7 border border-[#DCD1BA] dark:border-[#383126] bg-[#FAF7F2] dark:bg-[#181614] hover:border-[#C5A059] transition-all flex flex-col justify-between group shadow-sm"
+              className="p-7 rounded-2xl border border-[#DEC0B7] dark:border-[#2C362F] bg-white dark:bg-[#1A221C] hover:border-[#9F3C16] hover:shadow-md transition-all flex flex-col justify-between group shadow-xs"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 border border-[#C5A059] bg-[#F4EFE6] dark:bg-[#201D1A] flex items-center justify-center text-[#8C6D37] dark:text-[#C5A059]">
+                  <div className="w-12 h-12 rounded-xl bg-[#EFF5ED] dark:bg-[#202821] flex items-center justify-center text-[#3A674F] dark:text-[#BCEECF] group-hover:scale-105 transition-transform">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <span className="font-poppins text-xs font-bold text-[#8C6D37] dark:text-[#C5A059] tracking-wider">
-                    — {f.numeral} —
+                  <span className="text-xs font-bold text-[#3A674F] dark:text-[#BCEECF] px-2 py-0.5 rounded-full bg-[#BCEECF]/50 dark:bg-[#224F39]">
+                    {f.index}
                   </span>
                 </div>
 
-                <h3 className="font-poppins text-sm font-bold text-[#1F1D1A] dark:text-[#F5F2EB] uppercase tracking-wider group-hover:text-[#8C6D37] dark:group-hover:text-[#C5A059] transition-colors">
+                <h3 className="font-serif text-base font-bold text-[#171D18] dark:text-[#ECF2EA] group-hover:text-[#9F3C16] dark:group-hover:text-[#FFB59C] transition-colors">
                   {f.title}
                 </h3>
 
-                <p className="font-inter text-sm text-[#524B42] dark:text-[#AAA295] leading-relaxed font-normal">
+                <p className="text-sm text-[#57423B] dark:text-[#A1B0A4] leading-relaxed font-normal">
                   {f.desc}
                 </p>
               </div>

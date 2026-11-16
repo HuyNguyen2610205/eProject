@@ -1,23 +1,22 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
-  User,
+  HeartHandshake,
   LogOut,
+  User,
   ChevronDown,
   Menu,
   X,
-  HeartHandshake,
+  ShieldCheck,
   Gift,
-  Calendar,
-  Info,
-  Building2,
-  HelpCircle,
-  Home,
+  Leaf,
+  ArrowUpRight,
 } from 'lucide-react'
-import { Container } from '@/components/ui/container'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { ROUTES } from '@/routes/route-paths'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 function getInitials(name?: string): string {
   if (!name) return 'U'
@@ -27,6 +26,7 @@ function getInitials(name?: string): string {
 }
 
 export function AppHeader() {
+  const { t } = useTranslation('common')
   const location = useLocation()
   const navigate = useNavigate()
   const { user, isAuthenticated, logout } = useAuth()
@@ -36,12 +36,13 @@ export function AppHeader() {
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const navItems = [
-    { title: 'Home', href: ROUTES.HOME, icon: Home },
-    { title: 'Causes', href: ROUTES.CAUSES, icon: HeartHandshake },
-    { title: 'Programmes', href: '/#programmes', icon: Calendar },
-    { title: 'About Us', href: '/#about', icon: Info },
-    { title: 'Our Partners', href: '/#partners', icon: Building2 },
-    { title: 'Help Centre', href: '/#contact', icon: HelpCircle },
+    { title: t('nav.home', { defaultValue: 'Home' }), href: ROUTES.HOME },
+    { title: t('nav.campaigns', { defaultValue: 'Campaigns' }), href: ROUTES.CAMPAIGNS },
+    { title: t('nav.aboutUs', { defaultValue: 'About' }), href: ROUTES.ABOUT },
+    { title: t('nav.programmes', { defaultValue: 'Get Involved' }), href: ROUTES.PROGRAMMES },
+    { title: t('nav.transparency', { defaultValue: 'Transparency' }), href: ROUTES.TRANSPARENCY },
+    { title: t('nav.ourPartners', { defaultValue: 'Partners' }), href: ROUTES.PARTNERS },
+    { title: t('nav.helpCentre', { defaultValue: 'Contact' }), href: ROUTES.CONTACT },
   ]
 
   // Đóng dropdown khi click ra ngoài
@@ -62,58 +63,62 @@ export function AppHeader() {
   }
 
   const initials = getInitials(user?.fullName)
+  const isHome = location.pathname === ROUTES.HOME || location.pathname === '/'
 
   return (
-    <header className="border-b border-[#E2D9C8] bg-[#FAF7F2]/95 backdrop-blur dark:border-[#2D2720] dark:bg-[#141210]/95 sticky top-0 z-50 transition-colors">
-      <Container className="flex h-20 items-center justify-between">
+    <header
+      className={cn(
+        'font-sans transition-all duration-300',
+        isHome
+          ? 'absolute top-0 left-0 right-0 z-30 bg-gradient-to-b from-[#dfeae1]/60 via-[#dfeae1]/30 to-transparent backdrop-blur-[1px] border-b border-transparent'
+          : 'sticky top-0 z-50 border-b border-sage/70 bg-cream/95 backdrop-blur dark:border-[#2C362F] dark:bg-[#18352A]/95'
+      )}
+    >
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 flex h-20 items-center justify-between">
         
-        {/* Bên trái: Logo GIVE-AID & Slogan */}
-        <Link to={ROUTES.HOME} className="flex items-center gap-3 group">
-          <div className="flex h-11 w-11 items-center justify-center border-2 border-[#C5A059] bg-[#1E3F2F] text-[#C5A059] shadow-sm group-hover:scale-105 transition-transform">
-            <span className="text-xl">⚜</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-poppins text-xl font-black tracking-wider text-[#1F1D1A] dark:text-[#F5F2EB] flex items-center gap-1.5">
-              GIVE-AID
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C5A059] inline-block" />
+        {/* 1. Bên trái: Logo Rooted Together & Tên trang web */}
+        <div className="flex-1 flex items-center justify-start">
+          <Link to={ROUTES.HOME} className="flex items-center gap-3 group shrink-0">
+            <span className="w-10 h-10 rounded-full bg-earth text-white grid place-items-center shadow-sm group-hover:scale-105 transition-transform">
+              <Leaf className="w-5 h-5" />
             </span>
-            <span className="font-poppins text-[9px] tracking-widest uppercase text-[#8C6D37] dark:text-[#C5A059] hidden sm:inline -mt-0.5 font-semibold">
-              ANNO MMXXVI • TOGETHER, WE MAKE A DIFFERENCE
+            <span className="font-bold tracking-tight text-lg text-ink dark:text-cream whitespace-nowrap">
+              Rooted<span className="text-forest">Together</span>
             </span>
-          </div>
-        </Link>
+          </Link>
+        </div>
 
-        {/* Giữa: Desktop Navigation Menu */}
-        <nav className="hidden lg:flex items-center gap-1.5 font-poppins text-xs font-semibold">
+        {/* 2. Ở giữa: Các nút chức năng điều hướng */}
+        <nav className="hidden lg:flex items-center justify-center shrink-0 gap-4 xl:gap-7 text-xs xl:text-sm font-medium text-ink/75 dark:text-cream/80 px-2">
           {navItems.map((item) => {
             const isExactActive = location.pathname === item.href
             return (
-              <a
-                key={item.title}
-                href={item.href}
+              <Link
+                key={item.href}
+                to={item.href}
                 className={cn(
-                  'px-3.5 py-2 tracking-wider uppercase transition-colors',
+                  'transition-colors py-1 whitespace-nowrap',
                   isExactActive
-                    ? 'text-[#8C6D37] dark:text-[#C5A059] border-b-2 border-[#C5A059] font-bold'
-                    : 'text-[#524B42] hover:text-[#8C6D37] hover:bg-[#F0EAE1]/60 dark:text-[#AAA295] dark:hover:text-[#F5F2EB] dark:hover:bg-[#1C1A17]'
+                    ? 'text-forest dark:text-leaf font-semibold border-b-2 border-forest'
+                    : 'hover:text-forest dark:hover:text-leaf'
                 )}
               >
                 {item.title}
-              </a>
+              </Link>
             )
           })}
         </nav>
 
-        {/* Bên phải: Nút Donate Now & Tài khoản */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* 3. Bên phải: Nút user & Quyên góp & Bộ chuyển đổi ngôn ngữ */}
+        <div className="flex-1 flex items-center justify-end gap-2 sm:gap-3">
           
-          {/* Nút Donate Now nổi bật */}
+          {/* Nút Donate now nổi bật */}
           <Link
             to={ROUTES.DONATE}
-            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#1E3F2F] hover:bg-[#142E22] text-[#FAF7F2] font-poppins text-xs font-bold tracking-wider uppercase border border-[#C5A059] shadow-md hover:shadow-lg transition-all"
+            className="rounded-full bg-forest text-white px-5 py-2.5 sm:py-3 text-sm font-semibold hover:bg-ink transition shadow-sm inline-flex items-center gap-1.5"
           >
-            <Gift className="h-3.5 w-3.5 text-[#C5A059]" />
-            <span>Donate Now</span>
+            <span>{t('nav.donateNow', { defaultValue: 'Donate now' })}</span>
+            <ArrowUpRight className="h-4 w-4" />
           </Link>
 
           {/* User profile hoặc Login button */}
@@ -122,119 +127,169 @@ export function AppHeader() {
               <button
                 type="button"
                 onClick={() => setDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2 border border-[#E2D9C8] dark:border-[#2D2720] bg-white dark:bg-[#181614] p-1.5 text-xs text-[#221F1C] dark:text-[#EAE5D9] hover:border-[#C5A059] focus:outline-none"
+                className="flex items-center gap-2 border border-sage/80 dark:border-[#2C362F] bg-white dark:bg-[#1A231E] p-1.5 rounded-full text-xs text-ink dark:text-cream hover:border-forest focus:outline-none min-h-[40px] pr-3"
                 aria-expanded={dropdownOpen}
               >
-                <div className="flex h-7 w-7 items-center justify-center bg-[#F4EFE6] dark:bg-[#201D1A] text-[#8C6D37] dark:text-[#C5A059] font-poppins font-bold text-xs border border-[#C5A059]/40">
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-sage text-forest font-bold text-xs">
                   {initials}
                 </div>
-                <span className="hidden sm:inline font-poppins text-xs font-semibold max-w-[120px] truncate">
+                <span className="hidden sm:inline text-xs font-semibold max-w-[120px] truncate">
                   {user.fullName || user.email}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-ink/40 dark:text-cream/50" aria-hidden="true" />
               </button>
 
               {/* User Dropdown */}
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-60 border-2 border-double border-[#C5A059] bg-[#FAF7F2] dark:bg-[#181614] py-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 font-poppins">
-                  <div className="px-4 py-2.5 border-b border-[#E2D9C8] dark:border-[#2D2720]">
-                    <p className="font-bold text-xs text-[#1F1D1A] dark:text-[#F5F2EB] truncate">
-                      {user.fullName || 'Tài khoản Thiện Nguyện'}
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-sage bg-white dark:bg-[#1A231E] py-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="px-4 py-2.5 border-b border-sage/60 dark:border-[#2C362F]">
+                    <p className="font-bold text-xs text-ink dark:text-cream truncate">
+                      {user.fullName || t('nav.accountFallback', { defaultValue: 'Account' })}
                     </p>
-                    <p className="text-[11px] text-[#6B6256] dark:text-[#A69D8F] font-inter truncate">{user.email}</p>
+                    <p className="text-[11px] text-ink/60 dark:text-cream/60 truncate">{user.email}</p>
                   </div>
 
                   <Link
                     to={ROUTES.PROFILE}
                     onClick={() => setDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#221F1C] dark:text-[#EAE5D9] hover:bg-[#F0EAE1] dark:hover:bg-[#201D1A]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink dark:text-cream hover:bg-sage/40 dark:hover:bg-white/5 transition-colors"
                   >
-                    <User className="h-3.5 w-3.5 text-[#C5A059]" />
-                    <span>Hồ sơ & Mật khẩu</span>
+                    <User className="h-3.5 w-3.5 text-forest" />
+                    <span>{t('nav.profileAndPassword', { defaultValue: 'Profile & Security' })}</span>
+                  </Link>
+
+                  <Link
+                    to={ROUTES.DONATE}
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink dark:text-cream hover:bg-sage/40 dark:hover:bg-white/5 transition-colors"
+                  >
+                    <Gift className="h-3.5 w-3.5 text-forest" />
+                    <span>{t('nav.donateNow', { defaultValue: 'Donate' })}</span>
                   </Link>
 
                   <Link
                     to={ROUTES.CAUSES}
                     onClick={() => setDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-[#221F1C] dark:text-[#EAE5D9] hover:bg-[#F0EAE1] dark:hover:bg-[#201D1A]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-ink dark:text-cream hover:bg-sage/40 dark:hover:bg-white/5 transition-colors"
                   >
-                    <HeartHandshake className="h-3.5 w-3.5 text-[#C5A059]" />
-                    <span>Mục tiêu quyên góp</span>
+                    <HeartHandshake className="h-3.5 w-3.5 text-forest" />
+                    <span>{t('nav.donationGoals', { defaultValue: 'Campaigns' })}</span>
                   </Link>
 
-                  <div className="border-t border-[#E2D9C8] dark:border-[#2D2720] mt-1 pt-1">
+                  {user.roles?.some((r) => r.toLowerCase() === 'admin') && (
+                    <Link
+                      to={ROUTES.ADMIN_DASHBOARD}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-forest dark:text-leaf font-bold hover:bg-sage/40 dark:hover:bg-white/5 border-t border-sage/60 dark:border-[#2C362F] transition-colors"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 text-forest" />
+                      <span>{t('nav.adminConsole', { defaultValue: 'Admin Workspace' })}</span>
+                    </Link>
+                  )}
+
+                  <div className="border-t border-sage/60 dark:border-[#2C362F] mt-1 pt-1">
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2.5 px-4 py-2 text-xs text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/20"
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-xs text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/20 transition-colors"
                     >
                       <LogOut className="h-3.5 w-3.5" />
-                      <span>Đăng xuất</span>
+                      <span>{t('nav.logout', { defaultValue: 'Logout' })}</span>
                     </button>
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2 font-poppins">
+            <div className="hidden sm:flex items-center gap-3">
               <Link
                 to={ROUTES.LOGIN}
-                className="px-3.5 py-2 text-xs font-semibold tracking-wider text-[#524B42] hover:text-[#8C6D37] dark:text-[#AAA295] dark:hover:text-[#F5F2EB] transition-colors"
+                className="text-xs font-semibold text-ink/75 hover:text-forest dark:text-cream/80 dark:hover:text-leaf transition-colors"
               >
-                Login
+                {t('nav.login', { defaultValue: 'Login' })}
               </Link>
               <Link
                 to={ROUTES.REGISTER}
-                className="px-3.5 py-2 text-xs font-semibold tracking-wider border border-[#C5A059] text-[#8C6D37] dark:text-[#C5A059] hover:bg-[#C5A059] hover:text-[#1F1D1A] transition-colors"
+                className="rounded-full border border-forest px-4 py-2 text-xs font-semibold text-forest hover:bg-forest hover:text-white transition shadow-2xs"
               >
-                Register
+                {t('nav.register', { defaultValue: 'Register' })}
               </Link>
             </div>
           )}
+
+          {/* Bộ chuyển đổi ngôn ngữ Desktop */}
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
 
           {/* Hamburger Menu Toggle (Mobile) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 text-[#524B42] dark:text-[#AAA295] hover:text-[#1F1D1A] focus:outline-none"
+            className="lg:hidden p-2 text-ink/70 hover:text-ink dark:text-cream/70 dark:hover:text-cream focus:outline-none"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-      </Container>
+      </div>
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#E2D9C8] bg-[#FAF7F2] px-4 py-4 dark:border-[#2D2720] dark:bg-[#141210] animate-in slide-in-from-top-2 duration-150 shadow-xl font-poppins">
+        <div className="lg:hidden border-b border-sage/80 bg-cream px-5 py-4 dark:border-[#2C362F] dark:bg-[#18352A] animate-in slide-in-from-top-2 duration-150 shadow-xl">
+          <div className="pb-3 mb-3 border-b border-sage/60 dark:border-[#2C362F] flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wider text-ink/60 dark:text-cream/60 font-bold">
+              {t('language.switchTitle', { defaultValue: 'Ngôn ngữ' })}
+            </span>
+            <LanguageSwitcher />
+          </div>
+
           <nav className="flex flex-col space-y-1">
-            {navItems.map((item) => (
-              <a
-                key={item.title}
-                href={item.href}
+            {navItems.map((item) => {
+              const isActive = location.pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-colors',
+                    isActive
+                      ? 'bg-forest text-white font-bold'
+                      : 'text-ink/80 hover:bg-sage/50 dark:text-cream/80'
+                  )}
+                >
+                  <span>{item.title}</span>
+                </Link>
+              )
+            })}
+
+            {isAuthenticated && user?.roles?.some((r) => r.toLowerCase() === 'admin') && (
+              <Link
+                to={ROUTES.ADMIN_DASHBOARD}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#221F1C] hover:bg-[#F0EAE1] hover:text-[#8C6D37] dark:text-[#EAE5D9] dark:hover:bg-[#1E1B17]"
+                className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold text-forest dark:text-leaf hover:bg-sage/50 rounded-xl border border-forest/30 mt-2"
               >
-                <item.icon className="h-4 w-4 text-[#C5A059]" />
-                <span>{item.title}</span>
-              </a>
-            ))}
+                <ShieldCheck className="h-4 w-4 text-forest" />
+                <span>{t('nav.adminConsole', { defaultValue: 'Admin Workspace' })}</span>
+              </Link>
+            )}
 
             {!isAuthenticated && (
-              <div className="pt-3 border-t border-[#E2D9C8] dark:border-[#2D2720] flex flex-col gap-2">
+              <div className="pt-3 border-t border-sage/60 dark:border-[#2C362F] flex flex-col gap-2">
                 <Link
                   to={ROUTES.LOGIN}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 text-xs font-semibold tracking-wider rounded-sm bg-[#F0EAE1] dark:bg-[#1E1B17] text-[#221F1C] dark:text-[#EAE5D9]"
+                  className="w-full text-center py-2.5 text-xs font-semibold rounded-full bg-white dark:bg-[#1A231E] text-ink dark:text-cream border border-sage"
                 >
-                  Login
+                  {t('nav.login', { defaultValue: 'Login' })}
                 </Link>
                 <Link
                   to={ROUTES.REGISTER}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 text-xs font-semibold tracking-wider border border-[#C5A059] text-[#8C6D37] dark:text-[#C5A059]"
+                  className="w-full text-center py-2.5 text-xs font-semibold rounded-full bg-forest text-white"
                 >
-                  Register
+                  {t('nav.register', { defaultValue: 'Register' })}
                 </Link>
               </div>
             )}

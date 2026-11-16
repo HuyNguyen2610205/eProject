@@ -61,7 +61,7 @@ public class DonationsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<List<DonationResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyDonationHistory()
+    public async Task<IActionResult> GetMyDonationHistory([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (!Guid.TryParse(userIdClaim, out var userId))
@@ -69,7 +69,7 @@ public class DonationsController : ControllerBase
             return Unauthorized(ApiResponse<List<DonationResponse>>.Fail("Không thể xác thực thông tin định danh người dùng."));
         }
 
-        var result = await _donationService.GetUserDonationHistoryAsync(userId);
+        var result = await _donationService.GetUserDonationHistoryAsync(userId, page, pageSize);
         return Ok(result);
     }
 

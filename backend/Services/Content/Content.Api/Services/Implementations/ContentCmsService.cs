@@ -1,7 +1,6 @@
 using Content.Api.Data;
 using Content.Api.Data.Entities;
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 using Content.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 

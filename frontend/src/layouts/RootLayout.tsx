@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { Container } from '@/components/Container'
+import { Container } from '@/components/ui/container'
 
 export function RootLayout() {
   return (

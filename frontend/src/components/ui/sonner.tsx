@@ -4,6 +4,8 @@ export function Toaster() {
   return (
     <Sonner
       className="toaster group"
+      closeButton
+      duration={4500}
       toastOptions={{
         classNames: {
           toast:

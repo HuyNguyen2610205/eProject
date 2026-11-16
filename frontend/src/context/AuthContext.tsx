@@ -23,13 +23,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await authService.getProfile()
       if (response.success && response.data) {
         const profile = response.data
+        const uid = profile.userId || (profile as unknown as { id?: string }).id || ''
         setUser({
-          userId: profile.userId,
-          id: profile.userId,
+          ...profile,
+          userId: uid,
+          id: uid,
           email: profile.email,
           fullName: profile.fullName,
+          phoneNumber: profile.phoneNumber ?? null,
+          avatarUrl: profile.avatarUrl ?? null,
+          occupation: profile.occupation ?? null,
+          emailConfirmed: Boolean(profile.emailConfirmed),
           roles: profile.roles || [],
           permissions: profile.permissions || [],
+          createdAt: profile.createdAt ? String(profile.createdAt) : undefined,
+          updatedAt: profile.updatedAt ? String(profile.updatedAt) : undefined,
         })
         setIsAuthenticated(true)
       } else {
@@ -72,6 +80,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
         permissions: permissions || [],
       })
       setIsAuthenticated(true)
+
+      // 5. Tự động tải thông tin hồ sơ đầy đủ (số điện thoại, nghề nghiệp, ngày tham gia...)
+      try {
+        const profileRes = await authService.getProfile()
+        if (profileRes.success && profileRes.data) {
+          const profile = profileRes.data
+          const uid = profile.userId || (profile as unknown as { id?: string }).id || userId
+          setUser({
+            ...profile,
+            userId: uid,
+            id: uid,
+            email: profile.email,
+            fullName: profile.fullName,
+            phoneNumber: profile.phoneNumber ?? null,
+            avatarUrl: profile.avatarUrl ?? null,
+            occupation: profile.occupation ?? null,
+            emailConfirmed: Boolean(profile.emailConfirmed),
+            roles: profile.roles || [],
+            permissions: profile.permissions || [],
+            createdAt: profile.createdAt ? String(profile.createdAt) : undefined,
+            updatedAt: profile.updatedAt ? String(profile.updatedAt) : undefined,
+          })
+        }
+      } catch (err) {
+        console.warn('Lỗi tải thông tin chi tiết hồ sơ sau khi đăng nhập:', err)
+      }
     },
     []
   )
@@ -106,6 +140,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(null)
       setIsAuthenticated(false)
     }
+  }, [])
+
+  // Cập nhật tức thời thông tin người dùng trong state
+  const updateUser = useCallback((updated: Partial<UserProfile>) => {
+    setUser((prev) => (prev ? { ...prev, ...updated } : null))
   }, [])
 
   // Khởi tạo và lắng nghe phiên làm việc khi load trang
@@ -144,6 +183,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         register,
         logout,
         refreshProfile,
+        updateUser,
       }}
     >
       {children}

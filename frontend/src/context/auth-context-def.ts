@@ -10,6 +10,7 @@ export interface AuthContextType {
   register: (credentials: RegisterCredentials) => Promise<void>
   logout: () => Promise<void>
   refreshProfile: () => Promise<void>
+  updateUser: (updatedUser: Partial<UserProfile>) => void
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined)

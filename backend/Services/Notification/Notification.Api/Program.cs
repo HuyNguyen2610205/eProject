@@ -19,6 +19,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // 4. Cấu hình HTTP Pipeline
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

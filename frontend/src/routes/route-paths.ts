@@ -1,7 +1,15 @@
 export const ROUTES = {
   HOME: '/',
-  CAUSES: '/causes',
+  CAMPAIGNS: '/campaigns',
+  CAMPAIGN_DETAILS: '/campaigns/:idOrSlug',
+  CAUSES: '/campaigns',
+  CAUSE_DETAILS: '/causes/:idOrSlug',
   DONATE: '/donate',
+  ABOUT: '/about',
+  TRANSPARENCY: '/transparency',
+  PROGRAMMES: '/programmes',
+  PARTNERS: '/partners',
+  CONTACT: '/contact',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
@@ -10,7 +18,21 @@ export const ROUTES = {
   PROFILE: '/profile',
   ERROR: '/error',
   NOT_FOUND: '*',
-} as const
 
-export type RouteKey = keyof typeof ROUTES
-export type RoutePath = typeof ROUTES[RouteKey]
+  // Khu vực Quản trị (Admin Portal)
+  ADMIN: '/admin',
+  ADMIN_DASHBOARD: '/admin',
+  ADMIN_USERS: '/admin/users',
+  ADMIN_VOLUNTEERS: '/admin/volunteers',
+  ADMIN_DONATIONS: '/admin/donations',
+  ADMIN_CAMPAIGNS: '/admin/campaigns',
+  ADMIN_CAMPAIGN_CREATE: '/admin/campaigns/new',
+  ADMIN_CAMPAIGN_EDIT: '/admin/campaigns/:id',
+  ADMIN_CAUSES: '/admin/campaigns',
+  ADMIN_PROGRAMMES: '/admin/programmes',
+  ADMIN_NGOS: '/admin/ngos',
+  ADMIN_ABOUT: '/admin/about',
+  ADMIN_GALLERY: '/admin/gallery',
+  ADMIN_PARTNERS: '/admin/partners',
+  ADMIN_QUERIES: '/admin/queries',
+} as const

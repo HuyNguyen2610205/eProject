@@ -7,6 +7,7 @@
 ## 📚 Tài liệu dự án
 
 * 🧭 **[Lộ trình phát triển (ROADMAP.md)](./ROADMAP.md)**: Ma trận tiến độ, các giai đoạn phát triển và kế hoạch hành động.
+* 📋 **[Backlog dự án (BACKLOG.md)](./BACKLOG.md)**: Toàn bộ công việc còn lại theo mức ưu tiên, đối chiếu yêu cầu spec đề bài.
 * 📜 **[Quy tắc làm việc (MASTER_RULE.md)](./MASTER_RULE.md)**: Quy tắc kỹ thuật, phân tầng kiến trúc và chuẩn mực thực hiện.
 * 💻 **[Tài liệu Frontend (frontend/README.md)](./frontend/README.md)**: Cấu trúc Client Web React 19, hệ thống Routing & Component.
 

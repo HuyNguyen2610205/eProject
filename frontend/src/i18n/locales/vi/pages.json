@@ -1,0 +1,116 @@
+{
+  "about": {
+    "manifestoBadge": "Tuyên Ngôn Sứ Mệnh & Tầm Nhìn",
+    "manifestoTitle": "Hành Trình Gieo Mầm Hy Vọng Bền Vững",
+    "manifestoDesc": "Rooted Together kết nối các sáng kiến cộng đồng với cơ chế quản trị chuẩn mực. Chúng tôi đưa nguồn lực thiết yếu trực tiếp đến các vùng sâu vùng xa, bảo vệ nhân phẩm và mở lối tương lai cho những mảnh đời khó khăn.",
+    "quote": "“Từ bi không chỉ là cảm xúc, mà là trách nhiệm phụng sự.”",
+    "quoteAuthor": "Ban Điều Hành",
+    "quoteRole": "Hội Đồng Quản Trị Rooted Together",
+    "publicLedger": "Công Khai Giải Ngân",
+    "directFieldRate": "Ngân Sách Tới Thực Địa",
+    "threePillarsBadge": "3 Trụ Cột Vững Chắc",
+    "threePillarsTitle": "Nguyên Tắc Điều Hành Không Thỏa Hiệp",
+    "threePillarsDesc": "Cách thức chúng tôi bảo chứng mọi đồng đóng góp đều tạo ra giá trị bền vững và có thể kiểm chứng.",
+    "pillar1Title": "Trách Nhiệm Giải Trình Độc Lập",
+    "pillar1Desc": "Mọi khoản giải ngân đều trải qua thẩm định độc lập từ các đơn vị kiểm toán chuyên nghiệp.",
+    "pillar2Title": "Thẩm Định Thực Địa 3 Vòng",
+    "pillar2Desc": "Các dự án cơ sở được xác minh trực tiếp tại địa phương trước khi một đồng ngân sách nào được cấp phát.",
+    "pillar3Title": "Tác Động Tự Chủ Dài Lâu",
+    "pillar3Desc": "Chúng tôi đầu tư vào các giải pháp mà cộng đồng sở tại có thể tự vận hành và duy trì sau khi bàn giao.",
+    "boardBadge": "Hội Đồng Quản Trị & Cố Vấn",
+    "boardTitle": "Những Người Bảo Chứng Cho Sự Chuẩn Mực",
+    "boardDesc": "Các chuyên gia đầu ngành trong y tế cộng đồng, giáo dục, cứu trợ thiên tai và phát triển xã hội.",
+    "ctaTitle": "Đồng Hành Cùng Sứ Mệnh Nhân Ái",
+    "ctaDesc": "Chung tay cùng Rooted Together xây dựng những điểm trường kiên cố, giếng nước sạch và cộng đồng vững vàng.",
+    "ctaDonate": "Quyên Góp Ngay",
+    "ctaCauses": "Xem Các Mục Tiêu"
+  },
+  "transparency": {
+    "heroBadge": "Báo Cáo Minh Bạch & Trách Nhiệm Giải Trình",
+    "heroTitle": "Công Khai 100% Dòng Tiền Thiện Nguyện",
+    "heroDesc": "Chúng tôi công bố nhật ký giải ngân thời gian thực, bằng chứng nghiệm thu thực địa và báo cáo kiểm toán độc lập để giữ trọn niềm tin của cộng đồng.",
+    "ledgerBadge": "Nhật Ký Giải Ngân Thực Địa",
+    "ledgerTitle": "Các Khoản Giải Ngân Đã Nghiệm Thu",
+    "ledgerRealtime": "Cập nhật tự động thời gian thực • 2026",
+    "table": {
+      "tranche": "Mã Đợt",
+      "campaign": "Chiến Dịch & Đối Tác",
+      "milestone": "Giai Đoạn Nghiệm Thu",
+      "amount": "Số Tiền",
+      "date": "Thời Gian",
+      "status": "Tình Trạng"
+    },
+    "auditsBadge": "Hồ Sơ Pháp Lý & Kiểm Toán",
+    "auditsTitle": "Tải Báo Cáo Tài Chính & Kiểm Định Độc Lập",
+    "auditsDesc": "Báo cáo kiểm toán được thực hiện bởi các công ty kiểm toán uy tín có chứng chỉ hành nghề.",
+    "issuedDate": "Ngày công bố",
+    "opinion": "Kết luận",
+    "downloadPdf": "Tải Báo Cáo (PDF)",
+    "ctaTitle": "Quyên Góp Với Sự An Tâm Tuyệt Đối",
+    "ctaDesc": "Mọi khoản tiền đều có hóa đơn, chứng từ minh bạch và hình ảnh thực địa đính kèm.",
+    "ctaDonate": "Ủng Hộ Chiến Dịch Ngay",
+    "ctaCauses": "Xem Các Chiến Dịch"
+  },
+  "programmes": {
+    "heroBadge": "Hoạt Động Thực Địa & Kết Nối Tình Nguyện",
+    "heroTitle": "Những Sứ Mệnh Thay Đổi Cuộc Đời Tại Thực Địa",
+    "heroDesc": "Từ những chuyến xe tiếp tế lương thực khẩn cấp đến lớp học vùng cao, hãy cùng chúng tôi trực tiếp lan tỏa giá trị nhân ái.",
+    "searchPlaceholder": "Tìm kiếm chương trình theo tên, khu vực hoặc chuyên môn...",
+    "activeCount": "Chương Trình Đang Chạy",
+    "volunteersEnrolled": "Tình Nguyện Viên Tham Gia",
+    "joinMission": "Đăng Ký Tham Gia",
+    "applicationModal": {
+      "title": "Đăng Ký Tham Gia Tình Nguyện",
+      "desc": "Gia nhập đội ngũ tình nguyện viên cho chiến dịch này. Điều phối viên sẽ liên hệ với bạn trong vòng 48 giờ.",
+      "name": "Họ và Tên",
+      "email": "Địa Chỉ Email",
+      "phone": "Số Điện Thoại",
+      "skills": "Kỹ Năng & Thời Gian Có Thể Tham Gia",
+      "skillsPlaceholder": "Chia sẻ kinh nghiệm hậu cần, y tế, giáo dục hoặc ngoại ngữ của bạn...",
+      "submit": "Gửi Đơn Đăng Ký",
+      "submitting": "Đang gửi...",
+      "success": "Đăng ký tình nguyện thành công! Cảm ơn tấm lòng phụng sự của bạn."
+    }
+  },
+  "partners": {
+    "heroBadge": "Mạng Lưới Đối Tác NGO Đã Thẩm Định",
+    "heroTitle": "Liên Minh Vì Những Tác Động Nhân Văn Bền Vững",
+    "heroDesc": "Chúng tôi liên kết với các tổ chức phi chính phủ có tư cách pháp nhân rõ ràng và năng lực hành động đã được chứng minh.",
+    "criteriaBadge": "Tiêu Chí Thẩm Định & Đánh Giá",
+    "criteriaTitle": "Quy Trình Lựa Chọn Đối Tác NGO",
+    "criteriaDesc": "Mỗi tổ chức đều phải vượt qua 3 vòng thẩm định pháp lý, kiểm tra năng lực tài chính và khảo sát thực địa.",
+    "joinCtaTitle": "Bạn Là Một Tổ Chức NGO Uy Tín?",
+    "joinCtaDesc": "Gia nhập mạng lưới của chúng tôi để mở rộng phạm vi gây quỹ và kết nối với hàng nghìn nhà hảo tâm uy tín.",
+    "joinCtaButton": "Nộp Hồ Sơ Hợp Tác"
+  },
+  "contact": {
+    "heroBadge": "Kênh Tiếp Nhận Ý Kiến & Hợp Tác",
+    "heroTitle": "Chúng Tôi Luôn Lắng Nghe & Đồng Hành",
+    "heroDesc": "Dù bạn là nhà hảo tâm muốn tìm hiểu về quy trình phân bổ nguồn vốn hay tổ chức muốn đề xuất chương trình mới, chúng tôi luôn sẵn sàng hỗ trợ.",
+    "form": {
+      "title": "Gửi Tin Nhắn Cho Ban Điều Hành",
+      "fullName": "Họ và Tên",
+      "fullNamePlaceholder": "Nguyễn Văn A",
+      "email": "Địa Chỉ Email",
+      "emailPlaceholder": "nguyenvana@example.com",
+      "subject": "Tiêu Đề Thư",
+      "subjectPlaceholder": "Ví dụ: Đề xuất hợp tác tài trợ doanh nghiệp",
+      "message": "Nội Dung Thư",
+      "messagePlaceholder": "Vui lòng cho chúng tôi biết chi tiết yêu cầu của bạn...",
+      "submit": "Gửi Tin Nhắn",
+      "sending": "Đang gửi thư...",
+      "success": "Tin nhắn đã được gửi thành công! Bộ phận tiếp nhận sẽ liên hệ lại với bạn sớm nhất."
+    },
+    "office": {
+      "headquarters": "Trụ Sở Chính",
+      "address": "Tầng 12, Tòa nhà Bitexco Financial Tower, Quận 1, TP. Hồ Chí Minh, Việt Nam",
+      "operatingHours": "Thứ Hai – Thứ Sáu: 08:30 – 17:30 (Giờ Việt Nam)",
+      "hotline": "Đường dây nóng: +84 (28) 3822 0000",
+      "email": "inquiries@rootedtogether.org"
+    },
+    "faq": {
+      "title": "Câu Hỏi Thường Gặp",
+      "subtitle": "Giải đáp tường tận về cơ chế phân bổ nguồn vốn, chứng từ đóng góp và quy trình bảo trợ."
+    }
+  }
+}

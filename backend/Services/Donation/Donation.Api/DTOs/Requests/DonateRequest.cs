@@ -4,8 +4,16 @@ namespace Donation.Api.DTOs.Requests;
 
 public class DonateRequest
 {
+    private int _causeId;
+
     [Required(ErrorMessage = "Vui lòng chọn danh mục quyên góp")]
-    public int CauseId { get; set; }
+    public int CauseId
+    {
+        get => _causeId != 0 ? _causeId : (CampaignId ?? 0);
+        set => _causeId = value;
+    }
+
+    public int? CampaignId { get; set; }
 
     [Required(ErrorMessage = "Họ và tên người quyên góp không được để trống")]
     [MaxLength(150, ErrorMessage = "Họ và tên không vượt quá 150 ký tự")]
@@ -21,7 +29,7 @@ public class DonateRequest
     public string? DonorPhone { get; set; }
 
     [Required(ErrorMessage = "Số tiền quyên góp không được để trống")]
-    [Range(10000.00, 100000000.00, ErrorMessage = "Số tiền quyên góp phải từ 10.000 VNĐ đến 100.000.000 VNĐ")]
+    [Range(1.00, 100000.00, ErrorMessage = "Số tiền quyên góp phải từ $1 đến $100.000 USD")]
     public decimal Amount { get; set; }
 
     [MaxLength(500, ErrorMessage = "Lời nhắn không vượt quá 500 ký tự")]

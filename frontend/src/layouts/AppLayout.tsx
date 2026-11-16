@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { User, Home } from 'lucide-react'
 import { Container } from '@/components/ui/container'
 import { AppHeader } from '@/components/common/AppHeader'
@@ -6,11 +7,12 @@ import { cn } from '@/utils/cn'
 import { ROUTES } from '@/routes/route-paths'
 
 export function AppLayout() {
+  const { t } = useTranslation('common')
   const location = useLocation()
 
   const navItems = [
-    { title: 'Trang chủ', href: ROUTES.HOME, icon: Home },
-    { title: 'Hồ sơ', href: ROUTES.PROFILE, icon: User },
+    { title: t('nav.home'), href: ROUTES.HOME, icon: Home },
+    { title: t('nav.profile'), href: ROUTES.PROFILE, icon: User },
   ]
 
   return (
@@ -53,7 +55,7 @@ export function AppLayout() {
       {/* Footer */}
       <footer className="hidden md:block border-t border-[#E2D9C8] bg-[#F4EFE6] py-4 text-center text-xs font-poppins text-[#8C6D37] dark:border-[#2D2720] dark:bg-[#181614] dark:text-[#C5A059]">
         <Container>
-          <span>⚜ &copy; MMXXVI GIVE-AID NGO • NỀN TẢNG BẢO TRỢ & KẾT NỐI DI SẢN ⚜</span>
+          <span>{t('brand.footerApp')}</span>
         </Container>
       </footer>
     </div>

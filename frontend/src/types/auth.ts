@@ -53,4 +53,11 @@ export interface ChangePasswordRequest {
   confirmNewPassword: string
 }
 
+export interface UpdateProfileRequest {
+  fullName: string
+  phoneNumber?: string
+  occupation?: string
+  avatarUrl?: string
+}
+
 

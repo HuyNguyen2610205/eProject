@@ -1,58 +1,32 @@
-using System.Text;
-using Content.Api.Configurations;
 using Content.Api.Data;
 using Content.Api.Services.Implementations;
 using Content.Api.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using GiveAid.Shared;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 0. Cấu hình Serilog
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Information()
-    .WriteTo.Console()
-    .CreateLogger();
+// User Secrets trong môi trường Development (bảo mật credentials)
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
+}
 
-builder.Host.UseSerilog();
-
-// 1. Cấu hình Database Context (SQL Server)
+// 1. Cấu hình DbContext (ContentDbContext kết nối ContentDb)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Chuỗi kết nối 'DefaultConnection' chưa được cấu hình.");
 
 builder.Services.AddDbContext<ContentDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Cấu hình JWT Bearer Authentication
-var jwtOptions = builder.Configuration.GetSection("JwtOptions").Get<JwtOptions>() ?? new JwtOptions();
-var secretKey = Encoding.UTF8.GetBytes(jwtOptions.Secret);
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(secretKey),
-        ValidateIssuer = true,
-        ValidIssuer = jwtOptions.Issuer,
-        ValidateAudience = true,
-        ValidAudience = jwtOptions.Audience,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+// 2. Cấu hình JWT Bearer Authentication (dùng chung từ GiveAid.Shared)
+builder.Services.AddStandardJwtBearer(builder.Configuration);
 
 builder.Services.AddAuthorization();
+
+// Đăng ký Memory Cache cho NgoService và ProgrammeService
+builder.Services.AddMemoryCache();
 
 // 3. Đăng ký Domain Services & Typed HttpClient
 builder.Services.AddScoped<INgoService, NgoService>();
@@ -61,19 +35,23 @@ builder.Services.AddScoped<IContentCmsService, ContentCmsService>();
 builder.Services.AddScoped<IQueryService, QueryService>();
 
 var notificationServiceUrl = builder.Configuration["ServiceUrls:NotificationService"] ?? "http://localhost:5121";
+var internalSecret = builder.Configuration["InternalSecret"]
+    ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
 builder.Services.AddHttpClient<INotificationClient, NotificationClient>(client =>
 {
     client.BaseAddress = new Uri(notificationServiceUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(5);
-    client.DefaultRequestHeaders.Add("X-Internal-Secret", "eProject_Internal_Secret_Key_2026_Secure!");
-});
+    client.DefaultRequestHeaders.Add("X-Internal-Secret", internalSecret);
+})
+.AddStandardResilienceHandler();
 
-// 4. Cấu hình CORS
+// 4. Cấu hình CORS — chỉ cho phép frontend origin, không mở AllowAnyOrigin
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("Frontend", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -85,19 +63,14 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// 6. Cấu hình HTTP Pipeline
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference(options =>
-    {
-        options.WithTitle("Give-AID Content & NGO API Documentation");
-        options.WithTheme(ScalarTheme.Moon);
-    });
+    app.MapScalarApiReference();
 }
 
-app.UseCors("AllowAll");
-app.UseRouting();
+app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

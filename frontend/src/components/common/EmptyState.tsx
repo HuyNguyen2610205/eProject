@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import { FolderOpen } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -12,11 +13,15 @@ export interface EmptyStateProps {
 
 export function EmptyState({
   icon: Icon = FolderOpen,
-  title = 'Chưa có dữ liệu',
-  description = 'Hiện tại khu vực này chưa có mục nào để hiển thị.',
+  title,
+  description,
   action,
   className,
 }: EmptyStateProps) {
+  const { t } = useTranslation('errors')
+  const displayTitle = title ?? t('empty.title')
+  const displayDescription = description ?? t('empty.description')
+
   return (
     <div
       className={cn(
@@ -27,10 +32,10 @@ export function EmptyState({
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 mb-3">
         <Icon className="h-6 w-6" />
       </div>
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>
-      {description && (
+      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{displayTitle}</h3>
+      {displayDescription && (
         <p className="mt-1 max-w-sm text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          {description}
+          {displayDescription}
         </p>
       )}
       {action && <div className="mt-4">{action}</div>}

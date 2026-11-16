@@ -15,22 +15,22 @@ export function buttonVariants({
   className,
 }: ButtonVariantsOptions = {}): string {
   const baseStyles =
-    'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer'
+    'inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9F3C16] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer'
 
   const variants = {
-    default: 'bg-zinc-900 text-zinc-50 shadow hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200',
-    destructive: 'bg-red-600 text-white shadow-sm hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800',
-    outline: 'border border-zinc-200 bg-transparent shadow-sm hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-50',
-    secondary: 'bg-zinc-100 text-zinc-900 shadow-sm hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-50 dark:hover:bg-zinc-700',
-    ghost: 'hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-50',
-    link: 'text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-50',
+    default: 'bg-[#9F3C16] text-white shadow-xs hover:bg-[#BF542C] active:scale-[0.98]',
+    destructive: 'bg-[#BA1A1A] text-white shadow-xs hover:bg-[#93000A]',
+    outline: 'border border-[#DEC0B7] bg-transparent text-[#171D18] hover:bg-[#EFF5ED] dark:border-[#2C362F] dark:text-[#ECF2EA] dark:hover:bg-[#202821]',
+    secondary: 'bg-[#EFF5ED] text-[#171D18] hover:bg-[#E4EAE2] dark:bg-[#202821] dark:text-[#ECF2EA] dark:hover:bg-[#283229]',
+    ghost: 'hover:bg-[#EFF5ED] text-[#171D18] hover:text-[#9F3C16] dark:hover:bg-[#202821] dark:text-[#ECF2EA]',
+    link: 'text-[#9F3C16] underline-offset-4 hover:underline dark:text-[#FFB59C]',
   }
 
   const sizes = {
-    default: 'h-9 px-4 py-2',
-    sm: 'h-8 rounded-md px-3 text-xs',
-    lg: 'h-10 rounded-md px-8',
-    icon: 'h-9 w-9',
+    default: 'h-10 px-4 py-2',
+    sm: 'h-8 rounded-lg px-3 text-xs',
+    lg: 'h-12 rounded-xl px-8 text-base font-semibold',
+    icon: 'h-9 w-9 rounded-xl',
   }
 
   return cn(baseStyles, variants[variant], sizes[size], className)

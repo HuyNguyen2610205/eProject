@@ -5,6 +5,7 @@ using Identity.Api.Data.Entities;
 using Identity.Api.DTOs.Requests;
 using Identity.Api.DTOs.Responses;
 using Identity.Api.Services.Interfaces;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ public class AuthService : IAuthService
     private readonly AppIdentityDbContext _dbContext;
     private readonly INotificationClient _notificationClient;
     private readonly ILogger<AuthService> _logger;
+    private readonly IWebHostEnvironment _environment;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -25,6 +27,7 @@ public class AuthService : IAuthService
         ITokenService _tokenService,
         AppIdentityDbContext dbContext,
         INotificationClient notificationClient,
+        IWebHostEnvironment environment,
         ILogger<AuthService> logger)
     {
         _userManager = userManager;
@@ -32,6 +35,7 @@ public class AuthService : IAuthService
         this._tokenService = _tokenService;
         _dbContext = dbContext;
         _notificationClient = notificationClient;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -464,7 +468,14 @@ public class AuthService : IAuthService
         // Sinh Reset Password Token an toàn từ ASP.NET Core Identity Data Protection Provider
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
-        _logger.LogInformation("Đã tạo PasswordResetToken thành công cho User {Email} (UserId: {UserId}). Token: {Token}", user.Email, user.Id, token);
+        if (_environment.IsDevelopment())
+        {
+            _logger.LogInformation("Đã tạo PasswordResetToken thành công cho User {Email} (UserId: {UserId}). Token: {Token}", user.Email, user.Id, token);
+        }
+        else
+        {
+            _logger.LogInformation("Đã tạo PasswordResetToken thành công cho User {Email} (UserId: {UserId}).", user.Email, user.Id);
+        }
 
         // Gửi email đặt lại mật khẩu qua microservice Notification.Api
         try
@@ -476,15 +487,13 @@ public class AuthService : IAuthService
             _logger.LogWarning(ex, "Không thể gửi email đặt lại mật khẩu cho {Email} qua NotificationService.", user.Email);
         }
 
-        // Trả về token trong response payload nhằm hỗ trợ kiểm thử và phát triển nhanh (Dev mode khi chưa tích hợp SMTP)
-        return ApiResponse<object>.Ok(
-            new 
-            { 
-                email = user.Email, 
-                resetToken = token,
-                message = "Nếu email này tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi đến hộp thư của bạn."
-            }, 
-            "Yêu cầu đặt lại mật khẩu đã được xử lý thành công.");
+        // Chỉ trả token trong môi trường Development để hỗ trợ kiểm thử khi chưa tích hợp SMTP.
+        // Production không bao giờ lộ token qua HTTP response (nguy cơ account takeover).
+        object payload = _environment.IsDevelopment()
+            ? new { email = user.Email, resetToken = token, message = "Nếu email này tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi đến hộp thư của bạn." }
+            : new { email = user.Email, message = "Nếu email này tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi đến hộp thư của bạn." };
+
+        return ApiResponse<object>.Ok(payload, "Yêu cầu đặt lại mật khẩu đã được xử lý thành công.");
     }
 
     public async Task<ApiResponse<bool>> ResetPasswordAsync(ResetPasswordRequest request)

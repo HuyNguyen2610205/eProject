@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Notification.Api.DTOs.Requests;
-using Notification.Api.DTOs.Responses;
 using Notification.Api.Services.Interfaces;
 
 namespace Notification.Api.Controllers;

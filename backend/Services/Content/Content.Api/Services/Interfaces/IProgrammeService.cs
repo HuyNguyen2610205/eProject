@@ -1,5 +1,4 @@
 using Content.Api.DTOs;
-using Content.Api.DTOs.Responses;
 
 namespace Content.Api.Services.Interfaces;
 
@@ -12,5 +11,5 @@ public interface IProgrammeService
     Task<ApiResponse<bool>> DeleteProgrammeAsync(int id);
     Task<ApiResponse<ProgrammeRegistrationResponse>> RegisterProgrammeAsync(int programmeId, RegisterProgrammeRequest request, Guid? userId = null);
     Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetProgrammeRegistrationsAsync(int programmeId);
-    Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId);
+    Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId, string? email = null);
 }

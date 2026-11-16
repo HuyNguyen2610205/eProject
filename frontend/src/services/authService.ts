@@ -10,6 +10,7 @@ import {
   ForgotPasswordResponseData,
   ResetPasswordRequest,
   ChangePasswordRequest,
+  UpdateProfileRequest,
 } from '@/types/auth'
 import { UserProfile } from '@/types/user'
 
@@ -71,6 +72,14 @@ export const authService = {
    */
   async getProfile(): Promise<ApiResponse<UserProfile>> {
     const response = await apiClient.get<ApiResponse<UserProfile>>('/auth/profile')
+    return response.data
+  },
+
+  /**
+   * Cập nhật thông tin hồ sơ cá nhân (họ tên, nghề nghiệp, số điện thoại)
+   */
+  async updateProfile(data: UpdateProfileRequest): Promise<ApiResponse<UserProfile>> {
+    const response = await apiClient.put<ApiResponse<UserProfile>>('/auth/profile', data)
     return response.data
   },
 
