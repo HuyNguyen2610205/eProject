@@ -19,19 +19,16 @@ public class DonationsController : ControllerBase
     }
 
     [HttpPost]
-    [AllowAnonymous]
+    [Authorize]
     [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Donate([FromBody] DonateRequest request)
     {
-        Guid? userId = null;
-        if (User.Identity?.IsAuthenticated == true)
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!Guid.TryParse(userIdClaim, out var userId))
         {
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-            if (Guid.TryParse(userIdClaim, out var parsedGuid))
-            {
-                userId = parsedGuid;
-            }
+            return Unauthorized(ApiResponse<DonationResponse>.Fail("Vui lòng đăng nhập hoặc tạo tài khoản để thực hiện quyên góp."));
         }
 
         var result = await _donationService.ProcessDonationAsync(request, userId);

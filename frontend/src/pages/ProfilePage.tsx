@@ -255,7 +255,8 @@ export function ProfilePage() {
     )
   }
 
-  const highestRole = (user.roles ?? []).some((r) => r.toLowerCase() === 'admin') ? 'ADMIN' : 'MEMBER'
+  const isUserAdmin = (user.roles ?? []).some((r) => r.toLowerCase() === 'admin')
+  const isUserPhilanthropist = (user.roles ?? []).some((r) => r.toLowerCase() === 'philanthropist')
 
   return (
     <div className="max-w-7xl mx-auto font-sans pb-12">
@@ -400,11 +401,41 @@ export function ProfilePage() {
             </div>
 
             {/* Role Badge */}
-            <div className="flex justify-center gap-2 mt-3.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3EEE7] dark:bg-[#202A24] text-[#2D7B56] dark:text-[#E3EEE7] text-xs font-bold uppercase tracking-wider">
-                <Shield className="w-3.5 h-3.5" />
-                <span>{highestRole === 'ADMIN' ? 'Quản Trị Viên' : t('identity.officialMember')}</span>
-              </span>
+            <div className="flex flex-col items-center justify-center gap-2 mt-3.5">
+              {isUserAdmin ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3EEE7] dark:bg-[#202A24] text-[#2D7B56] dark:text-[#E3EEE7] text-xs font-bold uppercase tracking-wider">
+                  <Shield className="w-3.5 h-3.5 text-[#2D7B56]" />
+                  <span>Quản Trị Viên</span>
+                </span>
+              ) : isUserPhilanthropist ? (
+                <div className="flex flex-col items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-100 to-amber-200 dark:from-amber-950/60 dark:to-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-bold uppercase tracking-wider border border-amber-300 dark:border-amber-700 shadow-xs">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Nhà Từ Thiện Đồng Hành</span>
+                  </span>
+                  <Link
+                    to={ROUTES.PHILANTHROPIST_HUB}
+                    className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
+                  >
+                    <span>Mở Bảng Tác Động & Chứng Nhận</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3EEE7] dark:bg-[#202A24] text-[#2D7B56] dark:text-[#E3EEE7] text-xs font-bold uppercase tracking-wider">
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>{t('identity.officialMember')}</span>
+                  </span>
+                  <Link
+                    to={ROUTES.PHILANTHROPIST_REGISTER}
+                    className="text-[11px] font-semibold text-[#D4A574] hover:text-[#2D7B56] dark:hover:text-[#4A9B6F] hover:underline flex items-center gap-1 transition-colors"
+                  >
+                    <span>Đăng ký trở thành Nhà từ thiện</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Profile Attributes List */}

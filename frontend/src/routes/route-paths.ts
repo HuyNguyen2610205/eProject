@@ -16,6 +16,8 @@ export const ROUTES = {
   RESET_PASSWORD: '/reset-password',
   VERIFY_EMAIL: '/verify-email',
   PROFILE: '/profile',
+  PHILANTHROPIST_HUB: '/philanthropist',
+  PHILANTHROPIST_REGISTER: '/philanthropist/register',
   ERROR: '/error',
   NOT_FOUND: '*',
 
@@ -23,6 +25,7 @@ export const ROUTES = {
   ADMIN: '/admin',
   ADMIN_DASHBOARD: '/admin',
   ADMIN_USERS: '/admin/users',
+  ADMIN_PHILANTHROPIST_REQUESTS: '/admin/philanthropist-requests',
   ADMIN_VOLUNTEERS: '/admin/volunteers',
   ADMIN_DONATIONS: '/admin/donations',
   ADMIN_CAMPAIGNS: '/admin/campaigns',

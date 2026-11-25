@@ -12,6 +12,7 @@ import {
   Gift,
   Leaf,
   ArrowUpRight,
+  Sparkles,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
@@ -142,11 +143,22 @@ export function AppHeader() {
               {/* User Dropdown */}
               {dropdownOpen && (
                 <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-sage bg-white dark:bg-[#1A231E] py-2 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-4 py-2.5 border-b border-sage/60 dark:border-[#2C362F]">
-                    <p className="font-bold text-xs text-ink dark:text-cream truncate">
-                      {user.fullName || t('nav.accountFallback', { defaultValue: 'Account' })}
-                    </p>
-                    <p className="text-[11px] text-ink/60 dark:text-cream/60 truncate">{user.email}</p>
+                  <div className="px-4 py-2.5 border-b border-sage/60 dark:border-[#2C362F] flex items-center justify-between">
+                    <div className="min-w-0 pr-2">
+                      <p className="font-bold text-xs text-ink dark:text-cream truncate">
+                        {user.fullName || t('nav.accountFallback', { defaultValue: 'Account' })}
+                      </p>
+                      <p className="text-[11px] text-ink/60 dark:text-cream/60 truncate">{user.email}</p>
+                    </div>
+                    {user.roles?.some((r) => r.toLowerCase() === 'admin') ? (
+                      <span className="shrink-0 px-2 py-0.5 text-[9px] font-bold rounded-full bg-forest/15 text-forest dark:text-leaf border border-forest/30">
+                        ADMIN
+                      </span>
+                    ) : user.roles?.some((r) => r.toLowerCase() === 'philanthropist') ? (
+                      <span className="shrink-0 px-2 py-0.5 text-[9px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300">
+                        🌟 NHÀ TỪ THIỆN
+                      </span>
+                    ) : null}
                   </div>
 
                   <Link
@@ -157,6 +169,28 @@ export function AppHeader() {
                     <User className="h-3.5 w-3.5 text-forest" />
                     <span>{t('nav.profileAndPassword', { defaultValue: 'Profile & Security' })}</span>
                   </Link>
+
+                  {user.roles?.some((r) => r.toLowerCase() === 'philanthropist' || r.toLowerCase() === 'admin') && (
+                    <Link
+                      to={ROUTES.PHILANTHROPIST_HUB}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300 font-bold hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Không gian Nhà từ thiện</span>
+                    </Link>
+                  )}
+
+                  {!user.roles?.some((r) => r.toLowerCase() === 'philanthropist' || r.toLowerCase() === 'admin') && (
+                    <Link
+                      to={ROUTES.PHILANTHROPIST_REGISTER}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs text-earth dark:text-[#D4A574] font-medium hover:bg-sage/40 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-earth" />
+                      <span>Đăng ký thành Nhà từ thiện</span>
+                    </Link>
+                  )}
 
                   <Link
                     to={ROUTES.DONATE}
@@ -263,6 +297,17 @@ export function AppHeader() {
                 </Link>
               )
             })}
+
+            {isAuthenticated && user?.roles?.some((r) => r.toLowerCase() === 'philanthropist' || r.toLowerCase() === 'admin') && (
+              <Link
+                to={ROUTES.PHILANTHROPIST_HUB}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/20 rounded-xl border border-amber-300/60 mt-2"
+              >
+                <Sparkles className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <span>Không gian Nhà từ thiện</span>
+              </Link>
+            )}
 
             {isAuthenticated && user?.roles?.some((r) => r.toLowerCase() === 'admin') && (
               <Link

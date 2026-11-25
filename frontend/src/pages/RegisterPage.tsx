@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/route-paths'
@@ -38,7 +38,8 @@ interface FieldErrors {
 type FormStatus = 'idle' | 'invalid' | 'loading' | 'success' | 'error'
 
 export function RegisterPage() {
-  const { t: tAuth } = useTranslation('auth')
+  const { t: tAuth, i18n } = useTranslation('auth')
+  const isVi = i18n.language.startsWith('vi')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -58,6 +59,11 @@ export function RegisterPage() {
 
   const { register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  // Kiểm tra nếu người dùng đến từ luồng quyên góp
+  const fromState = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from
+  const isFromDonation = fromState?.pathname === ROUTES.DONATE || fromState?.pathname?.includes('/donate')
 
   // Tính toán độ mạnh mật khẩu (0 -> 3)
   const calculatePasswordStrength = (pass: string) => {
@@ -184,11 +190,12 @@ export function RegisterPage() {
           : 'Registration successful! You may sign in now.')
       toast.success(successMsg, { duration: 5000 })
 
-      // Điều hướng về trang Đăng nhập và truyền thông điệp thành công cùng email đã đăng ký
+      // Điều hướng về trang Đăng nhập và truyền thông điệp thành công cùng email đã đăng ký và fromState
       navigate(ROUTES.LOGIN, {
         state: {
           successMessage: successMsg,
           email: trimmedEmail,
+          from: fromState,
         },
         replace: true,
       })
@@ -252,6 +259,7 @@ export function RegisterPage() {
       <div className="relative z-10 flex items-center p-1.5 bg-[#F0F6F2] dark:bg-[#121713] rounded-2xl mb-8 border border-[#E3EEE7] dark:border-[#2C3830]">
         <Link
           to={ROUTES.LOGIN}
+          state={{ from: fromState }}
           className="flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 text-[#18352A]/60 dark:text-[#A1B0A4] hover:text-[#18352A] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
         >
           <LogIn className="w-4 h-4 text-current" />
@@ -259,6 +267,7 @@ export function RegisterPage() {
         </Link>
         <Link
           to={ROUTES.REGISTER}
+          state={{ from: fromState }}
           className="flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 bg-[#2D7B56] text-white shadow-md shadow-[#2D7B56]/20"
         >
           <UserPlus className="w-4 h-4 text-white" />
@@ -282,6 +291,18 @@ export function RegisterPage() {
 
       {/* Form Area */}
       <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
+        {/* Donation Prompt Alert */}
+        {isFromDonation && (
+          <Alert className="rounded-2xl border-forest/30 bg-forest/10 text-ink dark:text-cream">
+            <HeartHandshake className="w-4 h-4 text-forest dark:text-leaf" />
+            <AlertDescription className="text-xs font-semibold text-forest dark:text-leaf">
+              {isVi
+                ? 'Vui lòng đăng ký tài khoản (hoặc đăng nhập nếu đã có) để hoàn tất quyên góp cho chiến dịch.'
+                : 'Please register an account (or sign in if you already have one) to complete your donation.'}
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* General Error Alert */}
         {fieldErrors.general && (
           <Alert variant="destructive" role="alert" className="rounded-2xl">
@@ -553,7 +574,11 @@ export function RegisterPage() {
       <div className="relative z-10 pt-6 mt-6 border-t border-[#E3EEE7] dark:border-[#2C3830] text-center">
         <p className="text-xs text-[#18352A]/65 dark:text-[#A1B0A4]">
           {tAuth('register.hasAccount')}{' '}
-          <Link to={ROUTES.LOGIN} className="font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:text-[#18352A] dark:hover:text-white hover:underline transition-colors ml-1">
+          <Link
+            to={ROUTES.LOGIN}
+            state={{ from: fromState }}
+            className="font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:text-[#18352A] dark:hover:text-white hover:underline transition-colors ml-1"
+          >
             {tAuth('register.loginNow')}
           </Link>
         </p>

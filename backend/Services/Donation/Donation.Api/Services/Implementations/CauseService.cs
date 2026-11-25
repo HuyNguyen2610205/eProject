@@ -39,6 +39,8 @@ public class CauseService : ICauseService
                 IconUrl = c.IconUrl,
                 ImageUrl = c.ImageUrl,
                 IsActive = c.IsActive,
+                ApprovalStatus = c.ApprovalStatus ?? "Approved",
+                CreatorUserId = c.CreatorUserId,
                 DisplayOrder = c.DisplayOrder,
                 TotalRaised = c.Donations.Where(d => d.Status == "Successful").Sum(d => d.Amount),
                 TotalDonationsCount = c.Donations.Count(d => d.Status == "Successful"),
@@ -66,6 +68,8 @@ public class CauseService : ICauseService
                 IconUrl = c.IconUrl,
                 ImageUrl = c.ImageUrl,
                 IsActive = c.IsActive,
+                ApprovalStatus = c.ApprovalStatus ?? "Approved",
+                CreatorUserId = c.CreatorUserId,
                 DisplayOrder = c.DisplayOrder,
                 TotalRaised = c.Donations.Where(d => d.Status == "Successful").Sum(d => d.Amount),
                 TotalDonationsCount = c.Donations.Count(d => d.Status == "Successful"),
@@ -82,7 +86,7 @@ public class CauseService : ICauseService
         return ApiResponse<CauseResponse>.Ok(cause);
     }
 
-    public async Task<ApiResponse<CauseResponse>> CreateCauseAsync(CreateCauseRequest request)
+    public async Task<ApiResponse<CauseResponse>> CreateCauseAsync(CreateCauseRequest request, Guid? creatorUserId = null, string approvalStatus = "Approved", bool? forceIsActive = null)
     {
         var slug = string.IsNullOrWhiteSpace(request.Slug)
             ? GenerateSlug(request.Name)
@@ -101,7 +105,9 @@ public class CauseService : ICauseService
             Description = request.Description?.Trim(),
             IconUrl = request.IconUrl?.Trim(),
             ImageUrl = request.ImageUrl?.Trim(),
-            IsActive = request.IsActive,
+            IsActive = forceIsActive ?? request.IsActive,
+            ApprovalStatus = approvalStatus,
+            CreatorUserId = creatorUserId,
             DisplayOrder = request.DisplayOrder,
             CreatedAt = DateTime.UtcNow
         };
@@ -109,7 +115,7 @@ public class CauseService : ICauseService
         _dbContext.Causes.Add(cause);
         await _dbContext.SaveChangesAsync();
 
-        _logger.LogInformation("Đã tạo mới danh mục quyên góp: {Name} (ID: {Id})", cause.Name, cause.Id);
+        _logger.LogInformation("Đã tạo mới danh mục quyên góp: {Name} (ID: {Id}, Status: {Status})", cause.Name, cause.Id, cause.ApprovalStatus);
 
         var response = new CauseResponse
         {
@@ -120,13 +126,19 @@ public class CauseService : ICauseService
             IconUrl = cause.IconUrl,
             ImageUrl = cause.ImageUrl,
             IsActive = cause.IsActive,
+            ApprovalStatus = cause.ApprovalStatus,
+            CreatorUserId = cause.CreatorUserId,
             DisplayOrder = cause.DisplayOrder,
             TotalRaised = 0,
             TotalDonationsCount = 0,
             CreatedAt = cause.CreatedAt
         };
 
-        return ApiResponse<CauseResponse>.Ok(response, "Tạo danh mục quyên góp thành công.");
+        var msg = cause.ApprovalStatus == "PendingApproval"
+            ? "Đề xuất chiến dịch đã được ghi nhận và đang chờ Admin phê duyệt trước khi công khai."
+            : "Tạo danh mục quyên góp thành công.";
+
+        return ApiResponse<CauseResponse>.Ok(response, msg);
     }
 
     public async Task<ApiResponse<CauseResponse>> UpdateCauseAsync(int id, UpdateCauseRequest request)
@@ -200,6 +212,23 @@ public class CauseService : ICauseService
 
         _logger.LogInformation("Đã đổi trạng thái danh mục {Id} sang {Status}", id, cause.IsActive ? "Hoạt động" : "Tạm ẩn");
         return ApiResponse<bool>.Ok(cause.IsActive, $"Đã {(cause.IsActive ? "kích hoạt" : "ẩn")} danh mục thành công.");
+    }
+
+    public async Task<ApiResponse<bool>> ApproveCampaignAsync(int id)
+    {
+        var cause = await _dbContext.Causes.FindAsync(id);
+        if (cause == null)
+        {
+            return ApiResponse<bool>.Fail("Không tìm thấy chiến dịch.");
+        }
+
+        cause.IsActive = true;
+        cause.ApprovalStatus = "Approved";
+        cause.UpdatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync();
+
+        _logger.LogInformation("Admin đã phê duyệt và xuất bản chiến dịch {Id}: {Name}", cause.Id, cause.Name);
+        return ApiResponse<bool>.Ok(true, $"Đã phê duyệt và xuất bản chiến dịch '{cause.Name}' thành công.");
     }
 
     private static string GenerateSlug(string phrase)

@@ -8,6 +8,7 @@ using Identity.Api.DTOs.Responses;
 using Identity.Api.Middlewares;
 using Identity.Api.Services.Implementations;
 using Identity.Api.Services.Interfaces;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -114,17 +115,18 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IUserService, UserService>();
 
-// Đăng ký Typed HttpClient giao tiếp liên microservice với Notification.Api
-var notificationServiceUrl = builder.Configuration["ServiceUrls:NotificationService"] ?? "http://localhost:5121";
-var internalSecret = builder.Configuration["InternalSecret"]
-    ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
-builder.Services.AddHttpClient<INotificationClient, NotificationClient>(client =>
-{
-    client.BaseAddress = new Uri(notificationServiceUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(10);
-    client.DefaultRequestHeaders.Add("X-Internal-Secret", internalSecret);
-})
-.AddStandardResilienceHandler();
+// Đăng ký Event Bus (MassTransit + RabbitMQ + EF Core Outbox) thay cho HttpClient đồng bộ
+builder.Services.AddScoped<INotificationClient, NotificationClient>();
+builder.Services.AddGiveAidRabbitMq(
+    builder.Configuration,
+    configureBus: x =>
+    {
+        x.AddEntityFrameworkOutbox<AppIdentityDbContext>(o =>
+        {
+            o.UseSqlServer();
+            o.UseBusOutbox();
+        });
+    });
 
 // 5. Cấu hình Controllers & OpenAPI & Chuẩn hóa lỗi Validation
 builder.Services.AddControllers()

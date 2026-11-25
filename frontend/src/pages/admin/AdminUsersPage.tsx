@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   UserPlus,
@@ -16,8 +18,12 @@ import {
   LockOpen,
   Calendar as CalendarIcon,
   Clock,
+  Sparkles,
+  ShieldCheck,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { apiClient } from '@/services/apiClient'
+import { ROUTES } from '@/routes/route-paths'
 import {
   useAdminUsersQuery,
   useLockUserMutation,
@@ -33,6 +39,7 @@ export interface VolunteerProfile {
   avatar: string
   phone: string
   role: string
+  systemRoles?: string[]
   project: string
   monthlyHours: number
   totalHours: number
@@ -191,6 +198,7 @@ export function AdminUsersPage() {
           avatar: u.avatarUrl || `https://i.pravatar.cc/150?u=${u.id}`,
           phone: '+1 (555) 012-3456',
           role: u.occupation || 'Community Volunteer',
+          systemRoles: u.roles || ['User'],
           project: 'Local Initiatives',
           monthlyHours: 12,
           totalHours: 48,
@@ -320,6 +328,19 @@ export function AdminUsersPage() {
     toast.success(`Đã giao nhiệm vụ "${taskName}" cho ${selectedVolunteer.name}.`)
   }
 
+  const queryClient = useQueryClient()
+  const handleAssignRole = async (vol: VolunteerProfile, newRole: 'User' | 'Philanthropist' | 'Admin') => {
+    if (!window.confirm(`Bạn có chắc muốn chuyển vai trò của "${vol.name}" sang "${newRole}"?`)) return
+    try {
+      await apiClient.post(`/roles/assign-to-user/${vol.id}`, { roles: [newRole] })
+      toast.success(`Đã cập nhật vai trò của ${vol.name} thành "${newRole}".`)
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Không thể thay đổi vai trò người dùng.'
+      toast.error(msg)
+    }
+  }
+
   const handleToggleVolunteerLock = async (vol: VolunteerProfile) => {
     const isLocked = vol.status === 'Inactive' || vol.isLockedOut
     const confirmMsg = isLocked
@@ -356,6 +377,14 @@ export function AdminUsersPage() {
     <div className="font-sans space-y-8 p-2 sm:p-4 lg:p-6 text-ink dark:text-cream">
       {/* 1. Top Actions Bar */}
       <div className="flex items-center justify-end gap-3 pb-2">
+        <Link
+          to={ROUTES.ADMIN_PHILANTHROPIST_REQUESTS}
+          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-2.5 text-white text-xs font-bold uppercase tracking-widest hover:brightness-105 transition shadow-lg shadow-amber-500/20 cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4 text-amber-200" />
+          <span>Duyệt đơn Nhà từ thiện</span>
+        </Link>
+
         <button
           type="button"
           id="export-list-btn"
@@ -761,6 +790,57 @@ export function AdminUsersPage() {
             {/* Tab Content: Profile */}
             {activeTab === 'profile' && (
               <div className="p-8 space-y-8">
+                {/* System Role Management Block */}
+                <div className="p-4 rounded-2xl bg-cream/40 dark:bg-white/5 border border-ink/5 dark:border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-[0.15em] text-earth flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-forest" />
+                      <span>Vai trò hệ thống</span>
+                    </span>
+                    <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-forest text-white">
+                      {selectedVolunteer.systemRoles?.join(', ') || 'User'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-ink/60 dark:text-cream/60">
+                    Chuyển đổi vai trò tài khoản trong hệ thống (Tự động ghi nhận Audit Log):
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAssignRole(selectedVolunteer, 'User')}
+                      className={`px-2.5 py-2 text-[10px] font-bold rounded-xl border transition cursor-pointer ${
+                        selectedVolunteer.systemRoles?.includes('User')
+                          ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white border-slate-300'
+                          : 'bg-white dark:bg-[#1A231E] border-ink/10 hover:border-forest text-ink dark:text-cream'
+                      }`}
+                    >
+                      👤 User
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAssignRole(selectedVolunteer, 'Philanthropist')}
+                      className={`px-2.5 py-2 text-[10px] font-bold rounded-xl border transition cursor-pointer ${
+                        selectedVolunteer.systemRoles?.some(r => r.toLowerCase() === 'philanthropist')
+                          ? 'bg-amber-100 text-amber-900 border-amber-300 font-extrabold'
+                          : 'bg-white dark:bg-[#1A231E] border-ink/10 hover:border-amber-400 text-ink dark:text-cream'
+                      }`}
+                    >
+                      🌟 Từ thiện
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAssignRole(selectedVolunteer, 'Admin')}
+                      className={`px-2.5 py-2 text-[10px] font-bold rounded-xl border transition cursor-pointer ${
+                        selectedVolunteer.systemRoles?.some(r => r.toLowerCase() === 'admin')
+                          ? 'bg-forest text-white border-forest'
+                          : 'bg-white dark:bg-[#1A231E] border-ink/10 hover:border-forest text-ink dark:text-cream'
+                      }`}
+                    >
+                      🛡️ Admin
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-earth mb-4">About</h3>
                   <p className="text-sm text-ink/70 dark:text-cream/70 leading-relaxed">

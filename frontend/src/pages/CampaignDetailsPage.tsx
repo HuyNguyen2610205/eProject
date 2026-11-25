@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/route-paths'
 import { useDonationModal } from '@/context/DonationModalContext'
 import { Campaign } from '@/types/charity'
@@ -72,6 +74,7 @@ const IMPACT_TIERS = [
 export function CampaignDetailsPage() {
   const { idOrSlug } = useParams<{ idOrSlug?: string }>()
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const { i18n } = useTranslation()
   const isVi = i18n.language?.startsWith('vi')
   const { campaigns, refreshCampaigns } = useDonationModal()
@@ -134,6 +137,18 @@ export function CampaignDetailsPage() {
 
   const handleDonate = (amount?: number) => {
     const targetAmount = amount || 50
+    if (!isAuthenticated) {
+      toast.info(isVi ? 'Vui lòng đăng nhập hoặc tạo tài khoản để ủng hộ chiến dịch.' : 'Please sign in or create an account to donate.')
+      navigate(ROUTES.LOGIN, {
+        state: {
+          from: {
+            pathname: ROUTES.DONATE,
+            search: `?causeId=${campaign.id}&amount=${targetAmount}`,
+          },
+        },
+      })
+      return
+    }
     navigate(`${ROUTES.DONATE}?causeId=${campaign.id}&amount=${targetAmount}`)
   }
 

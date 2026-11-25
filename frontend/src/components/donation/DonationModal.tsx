@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   X,
   Heart,
@@ -12,6 +13,7 @@ import {
   QrCode,
   User,
 } from 'lucide-react'
+import { ROUTES } from '@/routes/route-paths'
 import { Campaign, Donation } from '@/types/charity'
 import { CAMPAIGN_ID_TO_CAUSE_ID } from '@/data/initialCharityData'
 import { calculateEstimatedImpact, calculatePlatformFee, formatCurrency } from '@/utils/charityCalculations'
@@ -43,6 +45,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation(['donate', 'common'])
   const { user, isAuthenticated } = useAuth()
+  const navigate = useNavigate()
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
@@ -109,6 +112,23 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
   const handleNextToDonorInfo = () => {
     if (activeAmount <= 0) return
+    if (!isAuthenticated) {
+      toast.info(
+        i18n.language.startsWith('en')
+          ? 'Please sign in or create an account to donate.'
+          : 'Vui lòng đăng nhập hoặc tạo tài khoản để quyên góp.'
+      )
+      onClose()
+      navigate(ROUTES.LOGIN, {
+        state: {
+          from: {
+            pathname: ROUTES.DONATE,
+            search: `?causeId=${selectedCampaignId}&amount=${activeAmount}`,
+          },
+        },
+      })
+      return
+    }
     setStep(2)
   }
 
@@ -222,6 +242,22 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         {/* Step 1: Cause & Amount Selection */}
         {step === 1 && (
           <div className="p-6 space-y-5">
+            {!isAuthenticated && (
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
+                <User className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="flex-1">
+                  <p className="font-semibold">
+                    {i18n.language.startsWith('en') ? 'Account required to donate' : 'Cần tài khoản để quyên góp'}
+                  </p>
+                  <p className="text-[11px] opacity-90 mt-0.5">
+                    {i18n.language.startsWith('en')
+                      ? 'You can browse campaigns freely, but you must be signed in to submit a donation.'
+                      : 'Bạn có thể xem chiến dịch tự do, nhưng cần đăng nhập để hoàn tất quyên góp.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Target Campaign Selector */}
             <div>
               <label className="block text-xs font-bold font-serif text-[#171D18] dark:text-[#ECF2EA] mb-1.5">

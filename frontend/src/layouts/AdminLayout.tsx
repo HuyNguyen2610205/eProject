@@ -20,6 +20,7 @@ import {
   Send,
   Bell,
   ArrowLeft,
+  Sparkles,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/route-paths'
@@ -44,6 +45,7 @@ const NAV_GROUPS: NavGroup[] = [
       { titleKey: 'sidebar.dashboard', href: ROUTES.ADMIN_DASHBOARD, icon: LayoutDashboard },
       { titleKey: 'sidebar.campaigns', href: ROUTES.ADMIN_CAMPAIGNS, icon: Target },
       { titleKey: 'sidebar.donations', href: ROUTES.ADMIN_DONATIONS, icon: HeartHandshake },
+      { titleKey: 'Duyệt Nhà từ thiện', href: ROUTES.ADMIN_PHILANTHROPIST_REQUESTS, icon: Sparkles },
       { titleKey: 'sidebar.volunteers', href: ROUTES.ADMIN_USERS, icon: Users },
       { titleKey: 'sidebar.programmes', href: ROUTES.ADMIN_PROGRAMMES, icon: CalendarDays },
       { titleKey: 'sidebar.ngos', href: ROUTES.ADMIN_NGOS, icon: Building2 },
@@ -77,6 +79,7 @@ export function AdminLayout() {
     [ROUTES.ADMIN_CAMPAIGNS]: { group: t('sidebar.managementGroup'), title: t('sidebar.campaigns') },
     [ROUTES.ADMIN_CAMPAIGN_CREATE]: { group: t('sidebar.campaigns'), title: t('editor.newTitle') },
     [ROUTES.ADMIN_DONATIONS]: { group: t('sidebar.managementGroup'), title: t('sidebar.donations') },
+    [ROUTES.ADMIN_PHILANTHROPIST_REQUESTS]: { group: t('sidebar.managementGroup'), title: 'Duyệt đơn Nhà từ thiện' },
     [ROUTES.ADMIN_USERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.volunteers') },
     [ROUTES.ADMIN_VOLUNTEERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.volunteers') },
     [ROUTES.ADMIN_PROGRAMMES]: { group: t('sidebar.managementGroup'), title: t('sidebar.programmes') },

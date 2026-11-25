@@ -264,7 +264,7 @@ public class RoleService : IRoleService
         return ApiResponse<bool>.Ok(true, $"Cập nhật phân quyền cho vai trò '{role.Name}' thành công.");
     }
 
-    public async Task<ApiResponse<bool>> AssignUserRolesAsync(Guid userId, AssignUserRolesRequest request)
+    public async Task<ApiResponse<bool>> AssignUserRolesAsync(Guid userId, AssignUserRolesRequest request, Guid? actorId = null, string? actorEmail = null, string? ipAddress = null)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
@@ -282,6 +282,18 @@ public class RoleService : IRoleService
         }
 
         var currentRoles = await _userManager.GetRolesAsync(user);
+
+        // Bảo vệ Admin cuối cùng (Last Admin Protection)
+        if (currentRoles.Contains("Admin") && !request.Roles.Contains("Admin"))
+        {
+            var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
+            if (adminUsers.Count <= 1 && adminUsers.Any(u => u.Id == user.Id))
+            {
+                _logger.LogWarning("Ngăn chặn thao tác gỡ role Admin của quản trị viên cuối cùng: {Email}", user.Email);
+                return ApiResponse<bool>.Fail("Không thể gỡ quyền Quản trị viên của Admin cuối cùng trong hệ thống.");
+            }
+        }
+
         var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
         if (!removeResult.Succeeded)
         {
@@ -296,7 +308,32 @@ public class RoleService : IRoleService
             return ApiResponse<bool>.Fail("Gán vai trò mới thất bại.", errors);
         }
 
-        _logger.LogInformation("Đã cập nhật vai trò cho người dùng '{Email}' (UserId: {UserId}). Vai trò mới: [{Roles}].", user.Email, user.Id, string.Join(", ", request.Roles));
+        // Ghi nhận Audit Log
+        var auditLog = new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            ActorId = actorId,
+            ActorEmail = actorEmail,
+            TargetUserId = user.Id,
+            Action = "AssignUserRoles",
+            OldValue = string.Join(", ", currentRoles),
+            NewValue = string.Join(", ", request.Roles),
+            IpAddress = ipAddress,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        // Thu hồi phiên đăng nhập cũ và RefreshTokens của user để claim mới có hiệu lực ngay
+        var oldTokens = await _dbContext.RefreshTokens.Where(r => r.UserId == user.Id).ToListAsync();
+        if (oldTokens.Count > 0)
+        {
+            _dbContext.RefreshTokens.RemoveRange(oldTokens);
+        }
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _dbContext.SaveChangesAsync();
+
+        _logger.LogInformation("Đã cập nhật vai trò cho người dùng '{Email}' (UserId: {UserId}) bởi {Actor}. Vai trò mới: [{Roles}].", 
+            user.Email, user.Id, actorEmail ?? "System", string.Join(", ", request.Roles));
         return ApiResponse<bool>.Ok(true, $"Cập nhật vai trò cho người dùng '{user.Email}' thành công.");
     }
 }

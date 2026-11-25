@@ -60,4 +60,12 @@ export interface UpdateProfileRequest {
   avatarUrl?: string
 }
 
+export type AppRole = 'User' | 'Philanthropist' | 'Admin'
+
+export const ROLES = {
+  USER: 'User',
+  PHILANTHROPIST: 'Philanthropist',
+  ADMIN: 'Admin',
+} as const
+
 

@@ -21,4 +21,24 @@
 * **Donation Service (`/backend/Services/Donation/Donation.Api`)**: Quản lý quyên góp và các danh mục từ thiện (Cổng: `5141`).
 * **Content Service (`/backend/Services/Content/Content.Api`)**: Quản lý thông tin tổ chức NGO và chương trình (Cổng: `5151`).
 * **Notification Service (`/backend/Services/Notification/Notification.Api`)**: Gửi email thông báo và biên lai (Cổng: `5121`).
-* **Database (`/backend/Database`)**: Microsoft SQL Server (`IdentityDb`).
+* **Message Broker (`RabbitMQ`)**: Giao tiếp sự kiện bất đồng bộ (`5672` AMQP, `15672` Management UI).
+* **Database (`/database`)**: Microsoft SQL Server (`IdentityDb`, `DonationDb`, `ContentDb`).
+
+---
+
+## 🚀 Chạy toàn bộ hệ thống chỉ với 1 câu lệnh
+
+Yêu cầu máy đã cài **.NET 10 SDK**, **Node.js**, và **Docker Desktop** đang mở:
+
+```powershell
+# Khởi chạy toàn bộ (RabbitMQ + SQL Server nếu chưa có + 5 Backend Services + Frontend)
+.\start.ps1
+
+# Dừng toàn bộ hệ thống
+.\stop.ps1
+```
+
+* **Frontend App**: http://localhost:5173
+* **API Gateway**: http://localhost:5169
+* **RabbitMQ UI**: http://localhost:15672 (`guest` / `guest`)
+* **Tài khoản Admin mặc định**: `admin@eproject.com` / `Admin@123`

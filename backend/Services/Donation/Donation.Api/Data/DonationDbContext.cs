@@ -1,4 +1,5 @@
 using Donation.Api.Data.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Donation.Api.Data;
@@ -63,5 +64,10 @@ public class DonationDbContext : DbContext
         {
             entity.ToView("vw_DonationStatistics");
         });
+
+        // MassTransit Transactional Outbox tables
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
     }
 }

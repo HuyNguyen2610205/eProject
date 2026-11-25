@@ -22,7 +22,8 @@ import axios from 'axios'
 import { cn } from '@/utils/cn'
 
 export function LoginPage() {
-  const { t: tAuth } = useTranslation('auth')
+  const { t: tAuth, i18n } = useTranslation('auth')
+  const isVi = i18n.language.startsWith('vi')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -36,8 +37,10 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Lấy successMessage được truyền từ luồng đăng ký tài khoản (nếu có)
+  // Lấy successMessage và nguồn redirect (nếu đến từ luồng donate)
   const successMessage = (location.state as { successMessage?: string } | null)?.successMessage
+  const fromState = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from
+  const isFromDonation = fromState?.pathname === ROUTES.DONATE || fromState?.pathname?.includes('/donate')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,9 +56,11 @@ export function LoginPage() {
     try {
       await login({ email: email.trim(), password })
 
-      // Chuyển hướng người dùng về trang trước đó hoặc trang Profile
-      const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname || ROUTES.PROFILE
-      navigate(from, { replace: true })
+      // Chuyển hướng người dùng về trang trước đó (bảo lưu cả search params) hoặc trang Profile
+      const targetUrl = fromState
+        ? `${fromState.pathname}${fromState.search || ''}${fromState.hash || ''}`
+        : ROUTES.PROFILE
+      navigate(targetUrl, { replace: true })
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         if (err.code === 'ERR_NETWORK') {
@@ -94,6 +99,7 @@ export function LoginPage() {
         </Link>
         <Link
           to={ROUTES.REGISTER}
+          state={{ from: fromState }}
           className="flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 text-[#18352A]/60 dark:text-[#A1B0A4] hover:text-[#18352A] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
         >
           <UserPlus className="w-4 h-4 text-current" />
@@ -117,6 +123,18 @@ export function LoginPage() {
 
       {/* Form Area */}
       <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
+        {/* Donation Prompt Alert */}
+        {isFromDonation && !errorMessage && !successMessage && (
+          <Alert className="rounded-2xl border-forest/30 bg-forest/10 text-ink dark:text-cream">
+            <HeartHandshake className="w-4 h-4 text-forest dark:text-leaf" />
+            <AlertDescription className="text-xs font-semibold text-forest dark:text-leaf">
+              {isVi
+                ? 'Vui lòng đăng nhập hoặc tạo tài khoản để hoàn tất quyên góp cho chiến dịch.'
+                : 'Please sign in or create an account to complete your donation.'}
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Success Alert */}
         {successMessage && !errorMessage && (
           <Alert variant="success" role="status" className="rounded-2xl border-[#4A9B6F]/40 bg-[#4A9B6F]/10 text-[#18352A] dark:text-[#ECF2EA]">
@@ -243,7 +261,11 @@ export function LoginPage() {
       <div className="relative z-10 pt-6 mt-6 border-t border-[#E3EEE7] dark:border-[#2C3830] text-center">
         <p className="text-xs text-[#18352A]/65 dark:text-[#A1B0A4]">
           {tAuth('login.noAccount')}{' '}
-          <Link to={ROUTES.REGISTER} className="font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:text-[#18352A] dark:hover:text-white hover:underline transition-colors ml-1">
+          <Link
+            to={ROUTES.REGISTER}
+            state={{ from: fromState }}
+            className="font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:text-[#18352A] dark:hover:text-white hover:underline transition-colors ml-1"
+          >
             {tAuth('login.registerNow')}
           </Link>
         </p>

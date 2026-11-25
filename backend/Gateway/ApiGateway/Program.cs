@@ -72,6 +72,7 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AuthenticatedUser", policy => policy.RequireAuthenticatedUser());
     options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("PhilanthropistOrAdmin", policy => policy.RequireRole("Philanthropist", "Admin"));
 });
 
 // 3. Cấu hình YARP Reverse Proxy với Request Transforms (Mô hình 1: Gắn Header nội bộ)

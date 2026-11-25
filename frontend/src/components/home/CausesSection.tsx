@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { useAuth } from '@/hooks/useAuth'
 import { Cause } from '@/types/donation'
 import { ROUTES } from '@/routes/route-paths'
 import { useDonationModal } from '@/context/DonationModalContext'
@@ -17,8 +19,10 @@ interface CausesSectionProps {
 }
 
 export function CausesSection({ isLoading = false }: CausesSectionProps) {
-  const { t } = useTranslation('home')
+  const { t, i18n } = useTranslation('home')
+  const isVi = i18n.language?.startsWith('vi')
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const { campaigns } = useDonationModal()
   const [selectedCampaignForStory, setSelectedCampaignForStory] = useState<Campaign | null>(null)
 
@@ -27,6 +31,18 @@ export function CausesSection({ isLoading = false }: CausesSectionProps) {
   }
 
   const handleDonateToCampaign = (campaign: Campaign) => {
+    if (!isAuthenticated) {
+      toast.info(isVi ? 'Vui lòng đăng nhập hoặc tạo tài khoản để ủng hộ chiến dịch.' : 'Please sign in or create an account to donate.')
+      navigate(ROUTES.LOGIN, {
+        state: {
+          from: {
+            pathname: ROUTES.DONATE,
+            search: `?causeId=${campaign.id}`,
+          },
+        },
+      })
+      return
+    }
     navigate(`${ROUTES.DONATE}?causeId=${campaign.id}`)
   }
 

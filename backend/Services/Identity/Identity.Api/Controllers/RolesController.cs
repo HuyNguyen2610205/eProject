@@ -136,7 +136,13 @@ public class RolesController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> AssignUserRoles([FromRoute] Guid userId, [FromBody] AssignUserRolesRequest request)
     {
-        var result = await _roleService.AssignUserRolesAsync(userId, request);
+        var actorIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                      ?? User.FindFirst("sub")?.Value;
+        Guid? actorId = Guid.TryParse(actorIdStr, out var parsedId) ? parsedId : null;
+        var actorEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        var result = await _roleService.AssignUserRolesAsync(userId, request, actorId, actorEmail, ipAddress);
         if (!result.Success)
         {
             return BadRequest(result);

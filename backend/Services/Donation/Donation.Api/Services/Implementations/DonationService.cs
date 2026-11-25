@@ -3,7 +3,6 @@ using Donation.Api.Data.Entities;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.DTOs.Responses;
 using Donation.Api.Services.Interfaces;
-using Donation.Api.Background;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 
@@ -14,17 +13,14 @@ public class DonationService : IDonationService
     private readonly DonationDbContext _dbContext;
     private readonly INotificationClient _notificationClient;
     private readonly ILogger<DonationService> _logger;
-    private readonly BackgroundMailQueue _mailQueue;
 
     public DonationService(
         DonationDbContext dbContext,
         INotificationClient notificationClient,
-        BackgroundMailQueue mailQueue,
         ILogger<DonationService> logger)
     {
         _dbContext = dbContext;
         _notificationClient = notificationClient;
-        _mailQueue = mailQueue;
         _logger = logger;
     }
 
@@ -79,23 +75,22 @@ public class DonationService : IDonationService
         };
 
         _dbContext.Donations.Add(donation);
-        await _dbContext.SaveChangesAsync();
 
-        _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD, Người gửi: {Email}",
-            donation.Status, donation.TransactionCode, donation.Amount, donation.DonorEmail);
-
-        // 6. Gửi email xác nhận nếu giao dịch thành công (S2S qua NotificationService)
-        // Xử lý background qua BackgroundMailQueue thay vì Task.Run fire-and-forget
-        // để email không bị mất khi ứng dụng shutdown giữa request.
+        // Đưa sự kiện DonationCompletedEvent vào Transactional Outbox cùng transaction SQL với Donation
         if (isPaymentSuccess)
         {
-            _mailQueue.Enqueue(new ThankYouEmailJob(
+            await _notificationClient.SendDonationThankYouEmailAsync(
                 donation.DonorEmail,
                 donation.DonorName,
                 donation.TransactionCode,
                 donation.Amount,
-                cause.Name));
+                cause.Name);
         }
+
+        await _dbContext.SaveChangesAsync();
+
+        _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD, Người gửi: {Email}",
+            donation.Status, donation.TransactionCode, donation.Amount, donation.DonorEmail);
 
         var response = MapToResponse(donation, cause);
 

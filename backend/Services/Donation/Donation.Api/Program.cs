@@ -1,9 +1,8 @@
-using Donation.Api.Background;
 using Donation.Api.Data;
 using Donation.Api.Services.Implementations;
 using Donation.Api.Services.Interfaces;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Http.Resilience;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -29,22 +28,21 @@ builder.Services.AddStandardJwtBearer(builder.Configuration);
 
 builder.Services.AddAuthorization();
 
-// 3. Đăng ký Domain Services & Typed HttpClient
-builder.Services.AddSingleton<BackgroundMailQueue>();
-builder.Services.AddHostedService<ThankYouEmailWorker>();
+// 3. Đăng ký Domain Services & Event Bus (MassTransit + RabbitMQ + EF Core Outbox)
 builder.Services.AddScoped<ICauseService, CauseService>();
 builder.Services.AddScoped<IDonationService, DonationService>();
+builder.Services.AddScoped<INotificationClient, NotificationClient>();
 
-var notificationServiceUrl = builder.Configuration["ServiceUrls:NotificationService"] ?? "http://localhost:5121";
-var internalSecret = builder.Configuration["InternalSecret"]
-    ?? throw new InvalidOperationException("InternalSecret chưa được cấu hình (user-secrets/env).");
-builder.Services.AddHttpClient<INotificationClient, NotificationClient>(client =>
-{
-    client.BaseAddress = new Uri(notificationServiceUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(5);
-    client.DefaultRequestHeaders.Add("X-Internal-Secret", internalSecret);
-})
-.AddStandardResilienceHandler();
+builder.Services.AddGiveAidRabbitMq(
+    builder.Configuration,
+    configureBus: x =>
+    {
+        x.AddEntityFrameworkOutbox<DonationDbContext>(o =>
+        {
+            o.UseSqlServer();
+            o.UseBusOutbox();
+        });
+    });
 
 // 4. Cấu hình CORS — chỉ cho phép frontend origin, không mở AllowAnyOrigin
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];

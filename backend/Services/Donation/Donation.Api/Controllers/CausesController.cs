@@ -40,17 +40,39 @@ public class CampaignsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Philanthropist")]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<CauseResponse>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateCampaign([FromBody] CreateCauseRequest request)
     {
-        var result = await _causeService.CreateCauseAsync(request);
+        var isAdmin = User.IsInRole("Admin");
+        var userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                     ?? User.FindFirst("sub")?.Value;
+        Guid? creatorUserId = Guid.TryParse(userIdStr, out var parsedId) ? parsedId : null;
+
+        var approvalStatus = isAdmin ? "Approved" : "PendingApproval";
+        bool? forceIsActive = isAdmin ? null : false;
+
+        var result = await _causeService.CreateCauseAsync(request, creatorUserId, approvalStatus, forceIsActive);
         if (!result.Success)
         {
             return BadRequest(result);
         }
         return CreatedAtAction(nameof(GetCampaign), new { idOrSlug = result.Data!.Id }, result);
+    }
+
+    [HttpPut("{id:int}/approve")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ApproveCampaign(int id)
+    {
+        var result = await _causeService.ApproveCampaignAsync(id);
+        if (!result.Success)
+        {
+            return NotFound(result);
+        }
+        return Ok(result);
     }
 
     [HttpPut("{id:int}")]

@@ -10,6 +10,8 @@ public class CauseResponse
     public string? IconUrl { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsActive { get; set; }
+    public string ApprovalStatus { get; set; } = "Approved";
+    public Guid? CreatorUserId { get; set; }
     public int DisplayOrder { get; set; }
     public decimal TotalRaised { get; set; }
     public int TotalDonationsCount { get; set; }

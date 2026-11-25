@@ -21,11 +21,14 @@ const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then(
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const PhilanthropistHubPage = lazy(() => import('@/pages/PhilanthropistHubPage').then((m) => ({ default: m.PhilanthropistHubPage })))
+const PhilanthropistRegisterPage = lazy(() => import('@/pages/PhilanthropistRegisterPage').then((m) => ({ default: m.PhilanthropistRegisterPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 const ErrorPage = lazy(() => import('@/pages/ErrorPage').then((m) => ({ default: m.ErrorPage })))
 
 // Các trang khu vực Quản trị
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
+const AdminPhilanthropistRequestsPage = lazy(() => import('@/pages/admin/AdminPhilanthropistRequestsPage').then((m) => ({ default: m.AdminPhilanthropistRequestsPage })))
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })))
 const AdminDonationsPage = lazy(() => import('@/pages/admin/AdminDonationsPage').then((m) => ({ default: m.AdminDonationsPage })))
 const AdminCausesPage = lazy(() => import('@/pages/admin/AdminCausesPage').then((m) => ({ default: m.AdminCausesPage })))
@@ -62,7 +65,16 @@ export function AppRoutes() {
           <Route path={ROUTES.CAMPAIGN_DETAILS} element={<Titled title="Chi Tiết Chiến Dịch • Campaign Details"><CampaignDetailsPage /></Titled>} />
           <Route path="/causes/:idOrSlug" element={<Titled title="Chi Tiết Chiến Dịch • Campaign Details"><CampaignDetailsPage /></Titled>} />
           <Route path="/causes" element={<Navigate to={ROUTES.CAMPAIGNS} replace />} />
-          <Route path={ROUTES.DONATE} element={<Titled title="Ủng Hộ"><DonatePage /></Titled>} />
+          <Route
+            path={ROUTES.DONATE}
+            element={
+              <ProtectedRoute>
+                <Titled title="Ủng Hộ">
+                  <DonatePage />
+                </Titled>
+              </ProtectedRoute>
+            }
+          />
           <Route path={ROUTES.ABOUT} element={<Titled title="Về Chúng Tôi"><AboutPage /></Titled>} />
           <Route path={`${ROUTES.ABOUT}/:slug`} element={<Titled title="Nội Dung"><AboutCmsPage /></Titled>} />
           <Route path={ROUTES.TRANSPARENCY} element={<Titled title="Minh Bạch"><TransparencyPage /></Titled>} />
@@ -106,6 +118,22 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path={ROUTES.PHILANTHROPIST_HUB}
+            element={
+              <ProtectedRoute>
+                <Titled title="Không Gian Nhà Từ Thiện"><PhilanthropistHubPage /></Titled>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={ROUTES.PHILANTHROPIST_REGISTER}
+            element={
+              <ProtectedRoute>
+                <Titled title="Đăng Ký Nhà Từ Thiện"><PhilanthropistRegisterPage /></Titled>
+              </ProtectedRoute>
+            }
+          />
         </Route>
 
         {/* 4. Tuyến đường Quản trị (AdminLayout + guard vai trò Admin) */}
@@ -117,6 +145,7 @@ export function AppRoutes() {
           }
         >
           <Route path={ROUTES.ADMIN_DASHBOARD} element={<Titled title="Quản trị • Tổng quan"><AdminDashboardPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_PHILANTHROPIST_REQUESTS} element={<Titled title="Quản trị • Thẩm định Nhà từ thiện"><AdminPhilanthropistRequestsPage /></Titled>} />
           <Route path={ROUTES.ADMIN_USERS} element={<Titled title="Quản trị • Tình nguyện viên"><AdminUsersPage /></Titled>} />
           <Route path="/admin/volunteers" element={<Navigate to={ROUTES.ADMIN_USERS} replace />} />
           <Route path={ROUTES.ADMIN_DONATIONS} element={<Titled title="Quản trị • Quyên góp"><AdminDonationsPage /></Titled>} />

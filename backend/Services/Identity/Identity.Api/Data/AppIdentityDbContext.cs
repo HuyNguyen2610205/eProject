@@ -1,4 +1,5 @@
 using Identity.Api.Data.Entities;
+using MassTransit;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,8 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<PhilanthropistRequest> PhilanthropistRequests => Set<PhilanthropistRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -126,5 +129,10 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, Applicati
 
             entity.HasIndex(up => up.PermissionId);
         });
+
+        // MassTransit Transactional Outbox tables
+        builder.AddInboxStateEntity();
+        builder.AddOutboxMessageEntity();
+        builder.AddOutboxStateEntity();
     }
 }

@@ -1,31 +1,49 @@
+using GiveAid.Shared.Events;
+using Identity.Api.Data;
+using MassTransit;
+
 namespace Identity.Api.Services.Implementations;
 
-public class NotificationClient(HttpClient httpClient, ILogger<NotificationClient> logger)
-    : NotificationClientBase(httpClient, logger), Interfaces.INotificationClient
+public class NotificationClient(
+    IPublishEndpoint publishEndpoint,
+    AppIdentityDbContext dbContext,
+    ILogger<NotificationClient> logger) : Interfaces.INotificationClient
 {
-    public Task<bool> SendVerificationEmailAsync(
+    public async Task<bool> SendVerificationEmailAsync(
         string email,
         string? fullName,
         string token,
         string? confirmationLink = null,
         CancellationToken cancellationToken = default)
-        => PostEmailRequestAsync(
-            "api/notifications/emails/send-verification",
-            new { email, fullName, token, confirmationLink },
+    {
+        await publishEndpoint.Publish(new UserRegisteredVerificationEvent(
             email,
-            "gửi email xác thực",
-            cancellationToken);
+            fullName,
+            token,
+            confirmationLink,
+            DateTime.UtcNow), cancellationToken);
 
-    public Task<bool> SendPasswordResetEmailAsync(
+        await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Đã đưa sự kiện UserRegisteredVerificationEvent vào Outbox/RabbitMQ cho {Email}", email);
+        return true;
+    }
+
+    public async Task<bool> SendPasswordResetEmailAsync(
         string email,
         string? fullName,
         string token,
         string? resetLink = null,
         CancellationToken cancellationToken = default)
-        => PostEmailRequestAsync(
-            "api/notifications/emails/send-password-reset",
-            new { email, fullName, token, resetLink },
+    {
+        await publishEndpoint.Publish(new PasswordResetRequestedEvent(
             email,
-            "gửi email đặt lại mật khẩu",
-            cancellationToken);
+            fullName,
+            token,
+            resetLink,
+            DateTime.UtcNow), cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Đã đưa sự kiện PasswordResetRequestedEvent vào Outbox/RabbitMQ cho {Email}", email);
+        return true;
+    }
 }

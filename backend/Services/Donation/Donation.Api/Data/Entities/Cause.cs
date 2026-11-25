@@ -28,6 +28,11 @@ public class Cause
 
     public bool IsActive { get; set; } = true;
 
+    [MaxLength(50)]
+    public string ApprovalStatus { get; set; } = "Approved";
+
+    public Guid? CreatorUserId { get; set; }
+
     public int DisplayOrder { get; set; } = 0;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

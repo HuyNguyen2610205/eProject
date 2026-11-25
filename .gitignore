@@ -50,6 +50,8 @@ Thumbs.db
 
 *.log
 logs/
+.logs/
+.running-pids.json
 
 # =========================
 # Docker
