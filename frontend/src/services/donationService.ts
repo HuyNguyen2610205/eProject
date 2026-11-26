@@ -21,6 +21,25 @@ export interface DonationSummary {
   causesStats: CauseStatisticItem[]
 }
 
+export interface PhilanthropistImpactSummary {
+  totalDonatedAmount: number
+  successfulDonationsCount: number
+  estimatedMealsDelivered: number
+  estimatedChildrenSupported: number
+  certificateCode: string
+  donorName: string
+  donorEmail: string
+  verifiedAt: string
+  sponsoredCampaignsCount: number
+}
+
+export interface ProposeCampaignRequest {
+  name: string
+  description: string
+  imageUrl?: string
+  isActive?: boolean
+}
+
 /** Body tạo / cập nhật danh mục quyên góp (FR-08) */
 export interface CauseRequest {
   name: string
@@ -157,5 +176,28 @@ export const donationService = {
    */
   async toggleCauseStatus(id: number): Promise<ApiResponse<Cause>> {
     return this.toggleCampaignStatus(id)
+  },
+
+  // ==================== Khu vực Nhà từ thiện (Philanthropist) ====================
+
+  /**
+   * Lấy báo cáo tác động đối soát trực tiếp từ sổ cái quyên góp
+   */
+  async getPhilanthropistImpactSummary(): Promise<ApiResponse<PhilanthropistImpactSummary>> {
+    const response = await apiClient.get<ApiResponse<PhilanthropistImpactSummary>>(
+      '/donations/philanthropist/impact-summary'
+    )
+    return response.data
+  },
+
+  /**
+   * Đề xuất chiến dịch mới (chờ Admin phê duyệt)
+   */
+  async proposeCampaign(data: ProposeCampaignRequest): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.post<ApiResponse<Cause>>('/donations/campaigns', {
+      ...data,
+      isActive: false,
+    })
+    return response.data
   },
 }

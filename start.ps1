@@ -1,4 +1,6 @@
-﻿$ErrorActionPreference = "Stop"
+﻿param([switch]$Wait)
+
+$ErrorActionPreference = "Stop"
 $RootDir = $PSScriptRoot
 Set-Location $RootDir
 
@@ -15,8 +17,13 @@ foreach ($cmd in @("dotnet", "node", "npm", "docker")) {
 }
 
 # Kiểm tra Docker daemon đang chạy
+$prevPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 docker info *> $null
-if ($LASTEXITCODE -ne 0) {
+$dockerExit = $LASTEXITCODE
+$ErrorActionPreference = $prevPref
+
+if ($dockerExit -ne 0) {
     Write-Host "[ERROR] Docker Desktop chưa được bật. Vui lòng mở Docker Desktop rồi chạy lại .\start.ps1" -ForegroundColor Red
     exit 1
 }
@@ -183,6 +190,33 @@ Write-Host "   + Started Frontend (PID: $($feProc.Id))" -ForegroundColor Green
 
 $pids | ConvertTo-Json | Set-Content -Path "$RootDir\.running-pids.json" -Encoding UTF8
 
+# Kiểm tra nhanh /health của 5 Backend Services (tối đa 15s)
+Write-Host "   + Đang chờ các Microservices sẵn sàng (/health)..." -ForegroundColor Yellow
+$healthUrls = @(
+    @{ Name = "Notification.Api"; Url = "http://localhost:5121/health" },
+    @{ Name = "Identity.Api";     Url = "http://localhost:5131/health" },
+    @{ Name = "Donation.Api";     Url = "http://localhost:5141/health" },
+    @{ Name = "Content.Api";      Url = "http://localhost:5151/health" },
+    @{ Name = "ApiGateway";       Url = "http://localhost:5169/health" }
+)
+$deadline = (Get-Date).AddSeconds(15)
+$pending = [System.Collections.ArrayList]::new($healthUrls)
+while ($pending.Count -gt 0 -and (Get-Date) -lt $deadline) {
+    for ($i = $pending.Count - 1; $i -ge 0; $i--) {
+        try {
+            $resp = Invoke-WebRequest -Uri $pending[$i].Url -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
+            if ($resp.StatusCode -eq 200) {
+                Write-Host "     [OK] $($pending[$i].Name) -> Healthy" -ForegroundColor Green
+                $pending.RemoveAt($i)
+            }
+        } catch { }
+    }
+    if ($pending.Count -gt 0) { Start-Sleep -Milliseconds 800 }
+}
+foreach ($p in $pending) {
+    Write-Host "     [WARN] $($p.Name) chưa phản hồi /health kịp thời gian chờ (xem .logs\)" -ForegroundColor Yellow
+}
+
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "   HỆ THỐNG ĐÃ SẴN SÀNG!                                    " -ForegroundColor Green
@@ -194,3 +228,7 @@ Write-Host "  - Admin mặc định: admin@eproject.com / Admin@123"
 Write-Host ""
 Write-Host "  Để dừng toàn bộ hệ thống, chạy lệnh: .\stop.ps1" -ForegroundColor Yellow
 Write-Host "============================================================" -ForegroundColor Green
+
+if ($Wait) {
+    while ($true) { Start-Sleep -Seconds 60 }
+}

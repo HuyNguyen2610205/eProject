@@ -22,7 +22,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiClient } from '@/services/apiClient'
+import { adminService } from '@/services/adminService'
 import { ROUTES } from '@/routes/route-paths'
 import {
   useAdminUsersQuery,
@@ -332,7 +332,7 @@ export function AdminUsersPage() {
   const handleAssignRole = async (vol: VolunteerProfile, newRole: 'User' | 'Philanthropist' | 'Admin') => {
     if (!window.confirm(`Bạn có chắc muốn chuyển vai trò của "${vol.name}" sang "${newRole}"?`)) return
     try {
-      await apiClient.post(`/roles/assign-to-user/${vol.id}`, { roles: [newRole] })
+      await adminService.assignUserRoles(vol.id, [newRole])
       toast.success(`Đã cập nhật vai trò của ${vol.name} thành "${newRole}".`)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
     } catch (err: any) {

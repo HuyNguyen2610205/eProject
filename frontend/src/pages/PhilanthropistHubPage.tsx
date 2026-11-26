@@ -14,21 +14,9 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiClient } from '@/services/apiClient'
+import { donationService, PhilanthropistImpactSummary } from '@/services/donationService'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/route-paths'
-
-interface PhilanthropistImpactSummary {
-  totalDonatedAmount: number
-  successfulDonationsCount: number
-  estimatedMealsDelivered: number
-  estimatedChildrenSupported: number
-  certificateCode: string
-  donorName: string
-  donorEmail: string
-  verifiedAt: string
-  sponsoredCampaignsCount: number
-}
 
 export function PhilanthropistHubPage() {
   const { user } = useAuth()
@@ -48,11 +36,9 @@ export function PhilanthropistHubPage() {
   const fetchImpactSummary = async () => {
     setIsLoading(true)
     try {
-      const res = await apiClient.get<{ success: boolean; data: PhilanthropistImpactSummary }>(
-        '/donations/philanthropist/impact-summary'
-      )
-      if (res.data?.success) {
-        setImpact(res.data.data)
+      const res = await donationService.getPhilanthropistImpactSummary()
+      if (res.success) {
+        setImpact(res.data)
       }
     } catch (err) {
       console.error('Lỗi tải báo cáo tác động:', err)
@@ -75,16 +61,15 @@ export function PhilanthropistHubPage() {
 
     setIsSubmittingCampaign(true)
     try {
-      const res = await apiClient.post('/donations/campaigns', {
+      const res = await donationService.proposeCampaign({
         name: campaignName.trim(),
         description: campaignDesc.trim(),
         imageUrl: campaignImage.trim() || undefined,
-        isActive: false,
       })
 
-      if (res.data?.success) {
+      if (res.success) {
         toast.success(
-          res.data.message || 'Đề xuất chiến dịch đã được gửi và đang chờ Admin phê duyệt trước khi công khai.'
+          res.message || 'Đề xuất chiến dịch đã được gửi và đang chờ Admin phê duyệt trước khi công khai.'
         )
         setShowProposeModal(false)
         setCampaignName('')

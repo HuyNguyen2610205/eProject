@@ -12,24 +12,8 @@ import {
   Search,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiClient } from '@/services/apiClient'
+import { adminService, PhilanthropistRequestItem } from '@/services/adminService'
 import { ROUTES } from '@/routes/route-paths'
-
-interface PhilanthropistRequestItem {
-  id: string
-  userId: string
-  userEmail: string
-  userFullName?: string
-  organizationName?: string
-  taxIdOrIdentityNumber?: string
-  bio: string
-  websiteOrSocialUrl?: string
-  status: 'Pending' | 'Approved' | 'Rejected'
-  adminNotes?: string
-  reviewedBy?: string
-  reviewedAt?: string
-  createdAt: string
-}
 
 export function AdminPhilanthropistRequestsPage() {
   const [requests, setRequests] = useState<PhilanthropistRequestItem[]>([])
@@ -41,11 +25,8 @@ export function AdminPhilanthropistRequestsPage() {
   const fetchRequests = async () => {
     setIsLoading(true)
     try {
-      const url = statusFilter === 'all' 
-        ? '/users/philanthropist-requests' 
-        : `/users/philanthropist-requests?status=${statusFilter}`
-      const res = await apiClient.get<{ success: boolean; data: PhilanthropistRequestItem[] }>(url)
-      setRequests(res.data.data || [])
+      const res = await adminService.getPhilanthropistRequests(statusFilter)
+      setRequests(res.data || [])
     } catch (err: any) {
       console.error('Lỗi tải danh sách hồ sơ Nhà từ thiện:', err)
       toast.error('Không thể tải danh sách hồ sơ Nhà từ thiện.')
@@ -65,9 +46,10 @@ export function AdminPhilanthropistRequestsPage() {
 
     setProcessingId(item.id)
     try {
-      await apiClient.put(`/users/philanthropist-requests/${item.id}/approve`, {
-        adminNotes: 'Hồ sơ đã được xác minh và phê chuẩn tư cách Nhà từ thiện đồng hành.',
-      })
+      await adminService.approvePhilanthropistRequest(
+        item.id,
+        'Hồ sơ đã được xác minh và phê chuẩn tư cách Nhà từ thiện đồng hành.'
+      )
       toast.success(`Đã phê duyệt và cấp quyền Nhà từ thiện cho ${item.userEmail}!`)
       fetchRequests()
     } catch (err: any) {
@@ -84,9 +66,7 @@ export function AdminPhilanthropistRequestsPage() {
 
     setProcessingId(item.id)
     try {
-      await apiClient.put(`/users/philanthropist-requests/${item.id}/reject`, {
-        adminNotes: reason.trim(),
-      })
+      await adminService.rejectPhilanthropistRequest(item.id, reason.trim())
       toast.info(`Đã từ chối hồ sơ đăng ký của ${item.userEmail}.`)
       fetchRequests()
     } catch (err: any) {

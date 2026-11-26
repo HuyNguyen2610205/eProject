@@ -30,8 +30,9 @@ builder.Services.AddGiveAidRabbitMq(
             TimeSpan.FromSeconds(3)));
     });
 
-// 4. Đăng ký Controllers & OpenAPI
+// 4. Đăng ký Controllers, HealthChecks & OpenAPI
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -54,7 +55,8 @@ app.UseRouting();
 // 6. Bảo vệ API nội bộ (chỉ giữ lại cho admin/manual testing nếu cần)
 app.UseMiddleware<InternalSecretMiddleware>();
 
-// Map controllers
+// Map endpoints
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

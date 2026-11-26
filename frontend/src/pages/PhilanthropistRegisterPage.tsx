@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
-import { apiClient } from '@/services/apiClient'
+import { adminService } from '@/services/adminService'
 import { ROUTES } from '@/routes/route-paths'
 
 export function PhilanthropistRegisterPage() {
@@ -36,9 +36,9 @@ export function PhilanthropistRegisterPage() {
     async function loadStatus() {
       setIsLoadingStatus(true)
       try {
-        const res = await apiClient.get('/users/philanthropist-request/my-status')
-        if (res.data?.success && res.data.data) {
-          setExistingRequest(res.data.data)
+        const res = await adminService.getMyPhilanthropistRequestStatus()
+        if (res.success && res.data) {
+          setExistingRequest(res.data)
         }
       } catch (err) {
         console.error('Không thể kiểm tra trạng thái đơn đăng ký:', err)
@@ -58,16 +58,16 @@ export function PhilanthropistRegisterPage() {
 
     setIsSubmitting(true)
     try {
-      const res = await apiClient.post('/users/philanthropist-request', {
+      const res = await adminService.submitPhilanthropistRequest({
         organizationName: organizationName.trim() || undefined,
         taxIdOrIdentityNumber: taxIdOrIdentityNumber.trim() || undefined,
         bio: bio.trim(),
         websiteOrSocialUrl: websiteOrSocialUrl.trim() || undefined,
       })
 
-      if (res.data?.success) {
-        toast.success(res.data.message || 'Gửi hồ sơ đăng ký thành công!')
-        setExistingRequest(res.data.data)
+      if (res.success) {
+        toast.success(res.message || 'Gửi hồ sơ đăng ký thành công!')
+        setExistingRequest(res.data)
       }
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Không thể gửi hồ sơ đăng ký.'

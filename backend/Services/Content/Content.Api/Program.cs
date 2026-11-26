@@ -49,8 +49,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 5. Cấu hình Controllers & OpenAPI
+// 5. Cấu hình Controllers, HealthChecks & OpenAPI
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -67,6 +68,7 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
