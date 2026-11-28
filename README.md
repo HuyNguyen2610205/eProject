@@ -42,3 +42,29 @@ Yêu cầu máy đã cài **.NET 10 SDK**, **Node.js**, và **Docker Desktop** �
 * **API Gateway**: http://localhost:5169
 * **RabbitMQ UI**: http://localhost:15672 (`guest` / `guest`)
 * **Tài khoản Admin mặc định**: `admin@eproject.com` / `Admin@123`
+
+---
+
+## 🧪 Kiểm thử, Health Checks & CI/CD
+
+### Chạy Automated Tests
+```powershell
+# Backend Unit & Consumer Tests (xUnit + MassTransit InMemoryTestHarness)
+dotnet test backend/eProject.slnx
+
+# Frontend Lint, Type-check/Build & Tests (oxlint + Vitest)
+npm --prefix frontend run lint
+npm --prefix frontend run build
+npm --prefix frontend test
+```
+
+### Health Checks (`/health`)
+Toàn bộ 5 Backend Services đều hỗ trợ endpoint `GET /health` trả về `200 Healthy`:
+* `http://localhost:5121/health` (`Notification.Api`)
+* `http://localhost:5131/health` (`Identity.Api`)
+* `http://localhost:5141/health` (`Donation.Api`)
+* `http://localhost:5151/health` (`Content.Api`)
+* `http://localhost:5169/health` (`ApiGateway`)
+
+### GitHub Actions CI
+Workflow tại `.github/workflows/ci.yml` tự động chạy build, lint và toàn bộ test cho Backend & Frontend mỗi khi push hoặc tạo Pull Request vào `main` / `develop`.

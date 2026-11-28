@@ -26,7 +26,7 @@ public class NgoService : INgoService
     public async Task<ApiResponse<List<NgoResponse>>> GetAllNgosAsync(int? causeId = null, bool includeInactive = false)
     {
         var useCache = !causeId.HasValue && !includeInactive;
-        if (useCache && _cache.TryGetValue(NgosCacheKey, out List<NgoResponse>? cached))
+        if (useCache && _cache.TryGetValue(NgosCacheKey, out List<NgoResponse>? cached) && cached is not null)
         {
             return ApiResponse<List<NgoResponse>>.Ok(cached);
         }

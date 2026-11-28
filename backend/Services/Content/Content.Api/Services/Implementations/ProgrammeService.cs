@@ -35,7 +35,7 @@ public class ProgrammeService : IProgrammeService
             && !ngoId.HasValue
             && !isFeatured.HasValue;
 
-        if (useCache && _cache.TryGetValue(ProgrammesCacheKey, out List<ProgrammeResponse>? cached))
+        if (useCache && _cache.TryGetValue(ProgrammesCacheKey, out List<ProgrammeResponse>? cached) && cached is not null)
         {
             return ApiResponse<List<ProgrammeResponse>>.Ok(cached);
         }

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { ROUTES } from '@/routes/route-paths'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 interface FooterSectionProps {
   newsletterEmail: string
   onNewsletterEmailChange: (val: string) => void
@@ -17,7 +19,7 @@ export function FooterSection({
   onNewsletterSubmit,
 }: FooterSectionProps) {
   const { t } = useTranslation('common')
-  const currentYear = new Date().getFullYear()
+  const currentYear = CURRENT_YEAR
 
   return (
     <footer className="bg-ink text-white mt-24 font-sans">

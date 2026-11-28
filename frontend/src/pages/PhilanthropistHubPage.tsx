@@ -276,7 +276,9 @@ export function PhilanthropistHubPage() {
                 </div>
                 <div>
                   <span className="block text-[10px] uppercase text-ink/40">Thời điểm xác thực:</span>
-                  <span>{new Date(impact?.verifiedAt || Date.now()).toLocaleDateString('vi-VN')}</span>
+                  <span>
+                    {impact?.verifiedAt ? new Date(impact.verifiedAt).toLocaleDateString('vi-VN') : 'Hôm nay'}
+                  </span>
                 </div>
               </div>
 
