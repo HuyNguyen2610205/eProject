@@ -2,10 +2,20 @@ using Content.Api.Data;
 using Content.Api.Services.Implementations;
 using Content.Api.Services.Interfaces;
 using GiveAid.Shared;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Cấu hình Serilog
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .CreateLogger();
+
+builder.Host.UseSerilog();
 
 // User Secrets trong môi trường Development (bảo mật credentials)
 if (builder.Environment.IsDevelopment())
@@ -35,7 +45,16 @@ builder.Services.AddScoped<IContentCmsService, ContentCmsService>();
 builder.Services.AddScoped<IQueryService, QueryService>();
 builder.Services.AddScoped<INotificationClient, NotificationClient>();
 
-builder.Services.AddGiveAidRabbitMq(builder.Configuration);
+builder.Services.AddGiveAidRabbitMq(
+    builder.Configuration,
+    configureBus: x =>
+    {
+        x.AddEntityFrameworkOutbox<ContentDbContext>(o =>
+        {
+            o.UseSqlServer();
+            o.UseBusOutbox();
+        });
+    });
 
 // 4. Cấu hình CORS — chỉ cho phép frontend origin, không mở AllowAnyOrigin
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];
@@ -55,6 +74,8 @@ builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

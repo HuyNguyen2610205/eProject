@@ -312,24 +312,14 @@ public class ContentCmsService : IContentCmsService
         };
 
         _dbContext.EmailInvitations.Add(invitation);
-        await _dbContext.SaveChangesAsync();
 
-        // Gửi email thực sự qua NotificationService
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _notificationClient.SendFriendInvitationEmailAsync(
-                    invitation.RecipientEmail,
-                    invitation.SenderName,
-                    invitation.Message
-                );
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi ngầm khi gửi email mời bạn bè tới {Email}", invitation.RecipientEmail);
-            }
-        });
+        // Đưa FriendInvitationRequestedEvent vào Transactional Outbox cùng transaction SQL với EmailInvitation
+        await _notificationClient.SendFriendInvitationEmailAsync(
+            invitation.RecipientEmail,
+            invitation.SenderName,
+            invitation.Message);
+
+        await _dbContext.SaveChangesAsync();
 
         var response = new InvitationResponse
         {

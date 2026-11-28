@@ -190,7 +190,7 @@ Write-Host "   + Started Frontend (PID: $($feProc.Id))" -ForegroundColor Green
 
 $pids | ConvertTo-Json | Set-Content -Path "$RootDir\.running-pids.json" -Encoding UTF8
 
-# Kiểm tra nhanh /health của 5 Backend Services (tối đa 15s)
+# Kiểm tra nhanh /health của 5 Backend Services (tối đa 35s cho cold-start đồng thời)
 Write-Host "   + Đang chờ các Microservices sẵn sàng (/health)..." -ForegroundColor Yellow
 $healthUrls = @(
     @{ Name = "Notification.Api"; Url = "http://localhost:5121/health" },
@@ -199,7 +199,7 @@ $healthUrls = @(
     @{ Name = "Content.Api";      Url = "http://localhost:5151/health" },
     @{ Name = "ApiGateway";       Url = "http://localhost:5169/health" }
 )
-$deadline = (Get-Date).AddSeconds(15)
+$deadline = (Get-Date).AddSeconds(35)
 $pending = [System.Collections.ArrayList]::new($healthUrls)
 while ($pending.Count -gt 0 -and (Get-Date) -lt $deadline) {
     for ($i = $pending.Count - 1; $i -ge 0; $i--) {

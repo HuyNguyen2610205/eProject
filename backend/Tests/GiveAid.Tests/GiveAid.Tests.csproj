@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Services\Content\Content.Api\Content.Api.csproj" />
     <ProjectReference Include="..\..\Services\Donation\Donation.Api\Donation.Api.csproj" />
+    <ProjectReference Include="..\..\Services\Identity\Identity.Api\Identity.Api.csproj" />
     <ProjectReference Include="..\..\Services\Notification\Notification.Api\Notification.Api.csproj" />
     <ProjectReference Include="..\..\Shared\GiveAid.Shared\GiveAid.Shared.csproj" />
   </ItemGroup>

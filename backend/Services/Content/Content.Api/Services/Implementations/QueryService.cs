@@ -119,27 +119,16 @@ public class QueryService : IQueryService
             query.ResolvedAt = DateTime.UtcNow;
         }
 
+        // Đưa QueryRepliedEvent vào Transactional Outbox cùng transaction SQL với QueryReply
+        await _notificationClient.SendQueryReplyEmailAsync(
+            query.Email,
+            query.FullName,
+            query.Subject,
+            reply.ReplyMessage);
+
         await _dbContext.SaveChangesAsync();
 
         _logger.LogInformation("Admin {AdminId} đã phản hồi câu hỏi ID {QueryId}. Trạng thái: {Status}", responderUserId, id, query.Status);
-
-        // Bắn email thông báo phản hồi ngầm cho người dùng
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _notificationClient.SendQueryReplyEmailAsync(
-                    query.Email,
-                    query.FullName,
-                    query.Subject,
-                    reply.ReplyMessage
-                );
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi ngầm khi gửi email phản hồi câu hỏi tới {Email}", query.Email);
-            }
-        });
 
         return await GetQueryByIdAsync(id);
     }

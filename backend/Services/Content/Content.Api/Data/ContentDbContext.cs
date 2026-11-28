@@ -1,4 +1,5 @@
 using Content.Api.Data.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Content.Api.Data;
@@ -135,5 +136,10 @@ public class ContentDbContext : DbContext
             entity.HasKey(ei => ei.Id);
             entity.HasIndex(ei => ei.SenderUserId);
         });
+
+        // MassTransit Transactional Outbox tables
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
     }
 }
