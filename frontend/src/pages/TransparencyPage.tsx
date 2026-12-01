@@ -303,6 +303,12 @@ export function TransparencyPage() {
               <span>{t('transparency.ctaDonate')}</span>
             </Link>
             <Link
+              to={ROUTES.DONATION_TRACK}
+              className="px-8 py-3.5 border border-[#BCEECF] text-[#BCEECF] hover:bg-[#3A674F] rounded-xl transition-all cursor-pointer"
+            >
+              {isVi ? 'Tra cứu giao dịch' : 'Track Donation'}
+            </Link>
+            <Link
               to={ROUTES.CAMPAIGNS}
               className="px-8 py-3.5 border border-[#BCEECF] text-[#BCEECF] hover:bg-[#3A674F] rounded-xl transition-all cursor-pointer"
             >

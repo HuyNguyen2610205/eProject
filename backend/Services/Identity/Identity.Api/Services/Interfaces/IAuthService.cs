@@ -5,9 +5,9 @@ namespace Identity.Api.Services.Interfaces;
 
 public interface IAuthService
 {
-    Task<ApiResponse<AuthResponse>> RegisterAsync(RegisterRequest request);
+    Task<ApiResponse<RegisterResponse>> RegisterAsync(RegisterRequest request);
     Task<ApiResponse<AuthResponse>> LoginAsync(LoginRequest request, string? ipAddress = null);
-    Task<ApiResponse<AuthResponse>> RefreshTokenAsync(RefreshTokenRequest request, string? ipAddress = null);
+    Task<ApiResponse<AuthResponse>> RefreshTokenAsync(string refreshToken, string? accessToken = null, string? ipAddress = null);
     Task<ApiResponse<bool>> RevokeTokenAsync(string refreshToken, string? ipAddress = null);
     Task<ApiResponse<bool>> RevokeAllTokensAsync(Guid userId, string? ipAddress = null);
     Task<ApiResponse<UserProfileResponse>> GetProfileAsync(Guid userId);

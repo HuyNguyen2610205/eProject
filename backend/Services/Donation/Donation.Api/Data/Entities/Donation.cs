@@ -48,6 +48,22 @@ public class Donation
     [MaxLength(500)]
     public string? Notes { get; set; }
 
+    [MaxLength(32)]
+    public byte[]? TrackingTokenHash { get; set; }
+
+    [MaxLength(100)]
+    public string? IdempotencyKey { get; set; }
+
+    [Required]
+    [MaxLength(128)]
+    public string IdempotencyScope { get; set; } = string.Empty;
+
+    [MaxLength(64)]
+    public string? RequestFingerprint { get; set; }
+
+    [MaxLength(32)]
+    public string? FingerprintKeyId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? CompletedAt { get; set; }

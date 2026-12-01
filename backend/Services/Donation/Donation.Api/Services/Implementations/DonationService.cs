@@ -1,110 +1,227 @@
+using System.Security.Cryptography;
+using System.Text;
 using Donation.Api.Data;
 using Donation.Api.Data.Entities;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.DTOs.Responses;
 using Donation.Api.Services.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
 
 namespace Donation.Api.Services.Implementations;
 
 public class DonationService : IDonationService
 {
+    private const int MaxTransactionCodeRetries = 5;
+
     private readonly DonationDbContext _dbContext;
     private readonly INotificationClient _notificationClient;
     private readonly ILogger<DonationService> _logger;
+    private readonly ITransactionCodeGenerator _codeGenerator;
+    private readonly IDonationFingerprintHelper _fingerprintHelper;
 
     public DonationService(
         DonationDbContext dbContext,
         INotificationClient notificationClient,
-        ILogger<DonationService> logger)
+        ILogger<DonationService> logger,
+        ITransactionCodeGenerator? codeGenerator = null,
+        IDonationFingerprintHelper? fingerprintHelper = null)
     {
         _dbContext = dbContext;
         _notificationClient = notificationClient;
         _logger = logger;
+        _codeGenerator = codeGenerator ?? new RandomTransactionCodeGenerator();
+        _fingerprintHelper = fingerprintHelper ?? HmacDonationFingerprintHelper.CreateForTests(
+            "unit-test-default-donation-fingerprint-key-32b", "fp-test");
     }
 
-    public async Task<ApiResponse<DonationResponse>> ProcessDonationAsync(DonateRequest request, Guid? userId = null)
+    public async Task<ApiResponse<DonationReceiptResponse>> ProcessDonationAsync(
+        DonateRequest request,
+        Guid? userId = null,
+        string? idempotencyScope = null)
     {
         // 1. Kiểm tra danh mục quyên góp tồn tại và đang hoạt động
-        var cause = await _dbContext.Causes.FirstOrDefaultAsync(c => c.Id == request.CauseId && c.IsActive);
+        var cause = await _dbContext.Causes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CauseId && c.IsActive);
         if (cause == null)
         {
-            return ApiResponse<DonationResponse>.Fail("Danh mục quyên góp không tồn tại hoặc đã tạm dừng nhận đóng góp.");
+            return ApiResponse<DonationReceiptResponse>.Fail("Danh mục quyên góp không tồn tại hoặc đã tạm dừng nhận đóng góp.");
         }
 
         // 2. Kiểm tra số tiền hợp lệ theo quy tắc USD ($1 -> $100,000 USD)
         if (request.Amount < 1m || request.Amount > 100000m)
         {
-            return ApiResponse<DonationResponse>.Fail("Số tiền quyên góp phải nằm trong khoảng từ $1 đến $100.000 USD.");
+            return ApiResponse<DonationReceiptResponse>.Fail("Số tiền quyên góp phải nằm trong khoảng từ $1 đến $100.000 USD.");
         }
 
-        // 3. Kiểm tra định dạng thẻ giả lập
-        var cleanCardNumber = request.CardNumber.Replace(" ", "").Replace("-", "");
-        if (cleanCardNumber.Length != 16 || !cleanCardNumber.All(char.IsDigit))
+        // 3. Kiểm tra thẻ giả lập: 16 chữ số + thuật toán Luhn + ngày hết hạn + CVV
+        var cleanCardNumber = CardValidationHelper.NormalizeCardDigits(request.CardNumber);
+        if (!CardValidationHelper.IsValidLuhn(cleanCardNumber))
         {
-            return ApiResponse<DonationResponse>.Fail("Số thẻ không hợp lệ. Vui lòng nhập thẻ giả lập gồm 16 chữ số.");
+            return ApiResponse<DonationReceiptResponse>.Fail("Số thẻ không hợp lệ. Vui lòng nhập thẻ gồm 16 chữ số đạt chuẩn Luhn.");
+        }
+
+        if (!CardValidationHelper.IsValidExpiryDate(request.ExpiryDate))
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Hạn thẻ không hợp lệ hoặc thẻ đã hết hạn.");
+        }
+
+        if (!CardValidationHelper.IsValidCvv(request.Cvv))
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.");
         }
 
         var cardLastFour = cleanCardNumber[^4..];
+        const string paymentMethod = "MockCard";
 
         // 4. Kịch bản mô phỏng giao dịch thanh toán (Q-02, FR-16)
         // Nếu chọn SimulateFailure hoặc thẻ kết thúc bằng 0000 thì mô phỏng thất bại
         var isPaymentSuccess = !request.SimulateFailure && cardLastFour != "0000";
         var transactionStatus = isPaymentSuccess ? "Successful" : "Failed";
 
-        // 5. Sinh mã giao dịch duy nhất: GD-YYYYMMDD-XXXX
-        var transactionCode = await GenerateUniqueTransactionCodeAsync();
+        // 5. Chuẩn hóa IdempotencyScope (NOT NULL) & kiểm tra RequestFingerprint HMAC-SHA256
+        var normalizedIdempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey)
+            ? null
+            : request.IdempotencyKey.Trim();
 
-        var donation = new Data.Entities.Donation
+        var effectiveScope = ResolveEffectiveScope(userId, idempotencyScope, normalizedIdempotencyKey);
+        if (effectiveScope == null)
         {
-            Id = Guid.NewGuid(),
-            TransactionCode = transactionCode,
-            CauseId = cause.Id,
-            UserId = userId,
-            DonorName = request.DonorName.Trim(),
-            DonorEmail = request.DonorEmail.Trim().ToLowerInvariant(),
-            DonorPhone = string.IsNullOrWhiteSpace(request.DonorPhone) ? null : request.DonorPhone.Trim(),
-            Amount = request.Amount,
-            PaymentMethod = "MockCard",
-            CardLastFour = cardLastFour,
-            Status = transactionStatus,
-            Notes = request.Notes?.Trim(),
-            CreatedAt = DateTime.UtcNow,
-            CompletedAt = DateTime.UtcNow
-        };
-
-        _dbContext.Donations.Add(donation);
-
-        // Đưa sự kiện DonationCompletedEvent vào Transactional Outbox cùng transaction SQL với Donation
-        if (isPaymentSuccess)
-        {
-            await _notificationClient.SendDonationThankYouEmailAsync(
-                donation.DonorEmail,
-                donation.DonorName,
-                donation.TransactionCode,
-                donation.Amount,
-                cause.Name);
+            return ApiResponse<DonationReceiptResponse>.Fail(
+                "Phiên giao dịch ẩn danh cần Checkout Session hợp lệ để sử dụng IdempotencyKey.");
         }
 
-        await _dbContext.SaveChangesAsync();
+        var (fingerprintKeyId, requestFingerprint) = _fingerprintHelper.Compute(request, paymentMethod, cardLastFour);
 
-        _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD, Người gửi: {Email}",
-            donation.Status, donation.TransactionCode, donation.Amount, donation.DonorEmail);
-
-        var response = MapToResponse(donation, cause);
-
-        if (!isPaymentSuccess)
+        if (normalizedIdempotencyKey != null)
         {
-            return ApiResponse<DonationResponse>.Fail("Thanh toán giả lập không thành công. Vui lòng kiểm tra lại thông tin thẻ kiểm thử hoặc thử lại sau.", 
-                new List<string> { "Giao dịch mô phỏng bị từ chối bởi kịch bản kiểm thử thanh toán." });
+            var existing = await _dbContext.Donations
+                .AsNoTracking()
+                .Include(d => d.Cause)
+                .FirstOrDefaultAsync(d => d.IdempotencyScope == effectiveScope && d.IdempotencyKey == normalizedIdempotencyKey);
+
+            if (existing != null)
+            {
+                return BuildReplayOrConflictOutcome(existing, existing.Cause ?? cause, request, paymentMethod, cardLastFour);
+            }
         }
 
-        return ApiResponse<DonationResponse>.Ok(response, "Quyên góp thành công! Cảm ơn tấm lòng hảo tâm của bạn.");
+        // 6. Sinh mã giao dịch duy nhất kèm retry có kiểm soát khi đụng Unique Constraint (2601/2627)
+        // Thực hiện trong Transaction để chỉ ghi OutboxMessage sau khi dòng Donation đã vượt qua Unique Constraint,
+        // tránh ChangeTracker.Clear() làm mất OutboxState của MassTransit khi retry.
+        for (var attempt = 1; attempt <= MaxTransactionCodeRetries; attempt++)
+        {
+            var transactionCode = _codeGenerator.Generate();
+            var (rawTrackingToken, trackingTokenHash) = GenerateTrackingTokenAndHash();
+
+            var donation = new Data.Entities.Donation
+            {
+                Id = Guid.NewGuid(),
+                TransactionCode = transactionCode,
+                CauseId = cause.Id,
+                UserId = userId,
+                DonorName = request.DonorName.Trim(),
+                DonorEmail = request.DonorEmail.Trim().ToLowerInvariant(),
+                DonorPhone = string.IsNullOrWhiteSpace(request.DonorPhone) ? null : request.DonorPhone.Trim(),
+                Amount = request.Amount,
+                PaymentMethod = paymentMethod,
+                CardLastFour = cardLastFour,
+                Status = transactionStatus,
+                Notes = request.Notes?.Trim(),
+                TrackingTokenHash = trackingTokenHash,
+                IdempotencyKey = normalizedIdempotencyKey,
+                IdempotencyScope = effectiveScope,
+                RequestFingerprint = requestFingerprint,
+                FingerprintKeyId = fingerprintKeyId,
+                CreatedAt = DateTime.UtcNow,
+                CompletedAt = DateTime.UtcNow
+            };
+
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync()
+                : null;
+
+            _dbContext.Donations.Add(donation);
+
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+
+                if (isPaymentSuccess)
+                {
+                    await _notificationClient.SendDonationThankYouEmailAsync(
+                        donation.DonorEmail,
+                        donation.DonorName,
+                        donation.TransactionCode,
+                        donation.Amount,
+                        cause.Name,
+                        rawTrackingToken,
+                        donation.Id);
+
+                    await _dbContext.SaveChangesAsync();
+                }
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync();
+                }
+
+                _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD.",
+                    donation.Status, donation.TransactionCode, donation.Amount);
+
+                // Theo R-01 v2.2: không trả raw TrackingToken trong Donation API response kể cả lần đầu tiên;
+                // token chỉ được gửi qua email biên nhận (Outbox đã mã hóa).
+                return BuildOutcomeResponse(donation, cause, trackingToken: null);
+            }
+            catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync();
+                }
+
+                _dbContext.ChangeTracker.Clear();
+
+                if (normalizedIdempotencyKey != null)
+                {
+                    var existingAfterRace = await _dbContext.Donations
+                        .AsNoTracking()
+                        .Include(d => d.Cause)
+                        .FirstOrDefaultAsync(d => d.IdempotencyScope == effectiveScope && d.IdempotencyKey == normalizedIdempotencyKey);
+
+                    if (existingAfterRace != null)
+                    {
+                        return BuildReplayOrConflictOutcome(existingAfterRace, existingAfterRace.Cause ?? cause, request, paymentMethod, cardLastFour);
+                    }
+                }
+
+                _logger.LogWarning(
+                    "Phát hiện trùng TransactionCode (Attempt {Attempt}/{MaxRetries}). Đang tạo mã giao dịch mới.",
+                    attempt,
+                    MaxTransactionCodeRetries);
+
+                if (attempt == MaxTransactionCodeRetries)
+                {
+                    _logger.LogError(ex, "Không thể tạo mã giao dịch duy nhất sau {MaxRetries} lần thử.", MaxTransactionCodeRetries);
+                    return ApiResponse<DonationReceiptResponse>.Fail(
+                        "Không thể khởi tạo mã giao dịch duy nhất. Vui lòng thử lại sau.");
+                }
+            }
+        }
+
+        return ApiResponse<DonationReceiptResponse>.Fail("Không thể xử lý giao dịch quyên góp lúc này.");
     }
 
-    public async Task<ApiResponse<DonationResponse>> GetDonationByCodeAsync(string transactionCode)
+    public async Task<ApiResponse<PublicDonationTrackResponse>> TrackDonationAsync(
+        string transactionCode,
+        string? trackingToken,
+        Guid? requesterUserId = null,
+        bool isAdmin = false)
     {
+        if (string.IsNullOrWhiteSpace(transactionCode))
+        {
+            return ApiResponse<PublicDonationTrackResponse>.Fail("Không tìm thấy thông tin giao dịch hoặc liên kết tra cứu không hợp lệ.");
+        }
+
         var code = transactionCode.Trim().ToUpperInvariant();
         var donation = await _dbContext.Donations
             .AsNoTracking()
@@ -113,10 +230,55 @@ public class DonationService : IDonationService
 
         if (donation == null)
         {
-            return ApiResponse<DonationResponse>.Fail("Không tìm thấy thông tin giao dịch với mã quyên góp đã cung cấp.");
+            return ApiResponse<PublicDonationTrackResponse>.Fail("Không tìm thấy thông tin giao dịch hoặc liên kết tra cứu không hợp lệ.");
         }
 
-        return ApiResponse<DonationResponse>.Ok(MapToResponse(donation, donation.Cause));
+        var isOwner = requesterUserId.HasValue && donation.UserId.HasValue && donation.UserId.Value == requesterUserId.Value;
+        var hasValidToken = VerifyTrackingToken(trackingToken, donation.TrackingTokenHash);
+
+        if (!isAdmin && !isOwner && !hasValidToken)
+        {
+            _logger.LogWarning("Từ chối truy cập tra cứu giao dịch {Code} do thiếu hoặc sai tracking token.", code);
+            return ApiResponse<PublicDonationTrackResponse>.Fail("Không tìm thấy thông tin giao dịch hoặc liên kết tra cứu không hợp lệ.");
+        }
+
+        return ApiResponse<PublicDonationTrackResponse>.Ok(MapToPublicTrackResponse(donation, donation.Cause));
+    }
+
+    public async Task<ApiResponse<TrackingTokenRotateResponse>> RotateTrackingTokenAsync(
+        string transactionCode,
+        Guid requesterUserId,
+        bool isAdmin = false)
+    {
+        if (string.IsNullOrWhiteSpace(transactionCode))
+        {
+            return ApiResponse<TrackingTokenRotateResponse>.Fail("Mã giao dịch không hợp lệ.");
+        }
+
+        var code = transactionCode.Trim().ToUpperInvariant();
+        var donation = await _dbContext.Donations.FirstOrDefaultAsync(d => d.TransactionCode == code);
+        if (donation == null)
+        {
+            return ApiResponse<TrackingTokenRotateResponse>.Fail("Không tìm thấy thông tin giao dịch.");
+        }
+
+        var isOwner = donation.UserId.HasValue && donation.UserId.Value == requesterUserId;
+        if (!isAdmin && !isOwner)
+        {
+            return ApiResponse<TrackingTokenRotateResponse>.Fail("Bạn không có quyền cấp lại liên kết tra cứu cho giao dịch này.");
+        }
+
+        var (newRawToken, newHash) = GenerateTrackingTokenAndHash();
+        donation.TrackingTokenHash = newHash;
+        await _dbContext.SaveChangesAsync();
+
+        _logger.LogInformation("Đã cấp lại TrackingToken mới cho giao dịch {Code}.", donation.TransactionCode);
+
+        return ApiResponse<TrackingTokenRotateResponse>.Ok(new TrackingTokenRotateResponse
+        {
+            TransactionCode = donation.TransactionCode,
+            TrackingToken = newRawToken
+        }, "Đã thu hồi liên kết tra cứu cũ và cấp lại mã tra cứu mới.");
     }
 
     public async Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
@@ -140,7 +302,6 @@ public class DonationService : IDonationService
     {
         var statsView = await _dbContext.DonationStatistics.AsNoTracking().ToListAsync();
 
-        // Gom toàn bộ đếm về 1 query thay vì 3 lượt CountAsync riêng biệt
         var counts = await _dbContext.Donations
             .AsNoTracking()
             .GroupBy(_ => 1)
@@ -199,13 +360,114 @@ public class DonationService : IDonationService
         return ApiResponse<List<DonationResponse>>.Ok(donations);
     }
 
-    private async Task<string> GenerateUniqueTransactionCodeAsync()
+    private static string? ResolveEffectiveScope(Guid? userId, string? explicitScope, string? normalizedIdempotencyKey)
     {
-        // 6 chữ số ngẫu nhiên + unique index ở DB (đã thêm trong Database script)
-        // là lớp bảo vệ cuối cùng chống trùng mã khi insert đồng thời.
-        var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
-        var randomNum = RandomNumberGenerator.GetInt32(100000, 999999);
-        return $"GD-{datePart}-{randomNum}";
+        if (!string.IsNullOrWhiteSpace(explicitScope))
+        {
+            return explicitScope.Trim();
+        }
+
+        if (userId.HasValue && userId.Value != Guid.Empty)
+        {
+            return $"user:{userId.Value:D}";
+        }
+
+        if (normalizedIdempotencyKey != null)
+        {
+            // Anonymous requests using an IdempotencyKey MUST supply an opaque server-issued checkout session scope
+            return null;
+        }
+
+        return $"anon:ephemeral:{Guid.NewGuid():N}";
+    }
+
+    private ApiResponse<DonationReceiptResponse> BuildReplayOrConflictOutcome(
+        Data.Entities.Donation existing,
+        Cause cause,
+        DonateRequest request,
+        string paymentMethod,
+        string cardLastFour)
+    {
+        if (!_fingerprintHelper.Verify(
+                request,
+                paymentMethod,
+                cardLastFour,
+                existing.FingerprintKeyId,
+                existing.RequestFingerprint))
+        {
+            _logger.LogWarning(
+                "Phát hiện xung đột IdempotencyKey (payload khác với giao dịch gốc {Code}).",
+                existing.TransactionCode);
+            return ApiResponse<DonationReceiptResponse>.Fail(
+                "Khóa giao dịch (IdempotencyKey) đã được sử dụng cho một giao dịch có thông tin khác.",
+                new List<string> { "IDEMPOTENCY_KEY_CONFLICT" });
+        }
+
+        _logger.LogInformation("Idempotent replay cho giao dịch {Code}.", existing.TransactionCode);
+        return BuildOutcomeResponse(existing, cause, trackingToken: null);
+    }
+
+    private static ApiResponse<DonationReceiptResponse> BuildOutcomeResponse(
+        Data.Entities.Donation donation,
+        Cause cause,
+        string? trackingToken)
+    {
+        if (!string.Equals(donation.Status, "Successful", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail(
+                "Thanh toán giả lập không thành công. Vui lòng kiểm tra lại thông tin thẻ kiểm thử hoặc thử lại sau.",
+                new List<string> { "Giao dịch mô phỏng bị từ chối bởi kịch bản kiểm thử thanh toán." });
+        }
+
+        var response = MapToReceiptResponse(donation, cause, trackingToken);
+        return ApiResponse<DonationReceiptResponse>.Ok(response, "Quyên góp thành công! Cảm ơn tấm lòng hảo tâm của bạn.");
+    }
+
+    internal static bool IsUniqueConstraintViolation(DbUpdateException ex)
+    {
+        Exception? current = ex.InnerException;
+        while (current != null)
+        {
+            if (current is SqlException sqlEx && (sqlEx.Number == 2601 || sqlEx.Number == 2627))
+            {
+                return true;
+            }
+
+            if (string.Equals(current.GetType().Name, "SqliteException", StringComparison.Ordinal))
+            {
+                var prop = current.GetType().GetProperty("SqliteErrorCode");
+                if (prop?.GetValue(current) is int code && code == 19)
+                {
+                    return true;
+                }
+            }
+
+            current = current.InnerException;
+        }
+
+        return false;
+    }
+
+    private static (string rawToken, byte[] tokenHash) GenerateTrackingTokenAndHash()
+    {
+        var tokenBytes = RandomNumberGenerator.GetBytes(32);
+        var rawToken = Convert.ToBase64String(tokenBytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+        var tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
+        return (rawToken, tokenHash);
+    }
+
+    private static bool VerifyTrackingToken(string? providedToken, byte[]? storedHash)
+    {
+        if (string.IsNullOrWhiteSpace(providedToken) || storedHash == null || storedHash.Length != 32)
+        {
+            return false;
+        }
+
+        var providedHash = SHA256.HashData(Encoding.UTF8.GetBytes(providedToken.Trim()));
+        return CryptographicOperations.FixedTimeEquals(providedHash, storedHash);
     }
 
     private static (int page, int pageSize) NormalizePaging(int page, int pageSize)
@@ -214,6 +476,44 @@ public class DonationService : IDonationService
         if (pageSize < 1) pageSize = 20;
         if (pageSize > 100) pageSize = 100;
         return (page, pageSize);
+    }
+
+    private static PublicDonationTrackResponse MapToPublicTrackResponse(Data.Entities.Donation d, Cause? cause)
+    {
+        return new PublicDonationTrackResponse
+        {
+            TransactionCode = d.TransactionCode,
+            CauseName = cause?.Name ?? string.Empty,
+            CauseSlug = cause?.Slug ?? string.Empty,
+            Amount = d.Amount,
+            Status = d.Status,
+            CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
+        };
+    }
+
+    private static DonationReceiptResponse MapToReceiptResponse(Data.Entities.Donation d, Cause? cause, string? trackingToken)
+    {
+        return new DonationReceiptResponse
+        {
+            Id = d.Id,
+            TransactionCode = d.TransactionCode,
+            CauseId = d.CauseId,
+            CauseName = cause?.Name ?? string.Empty,
+            CauseSlug = cause?.Slug ?? string.Empty,
+            UserId = d.UserId,
+            DonorName = d.DonorName,
+            DonorEmail = d.DonorEmail,
+            DonorPhone = d.DonorPhone,
+            Amount = d.Amount,
+            PaymentMethod = d.PaymentMethod,
+            CardLastFour = d.CardLastFour,
+            Status = d.Status,
+            Notes = d.Notes,
+            CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null,
+            TrackingToken = trackingToken
+        };
     }
 
     private static DonationResponse MapToResponse(Data.Entities.Donation d, Cause? cause)

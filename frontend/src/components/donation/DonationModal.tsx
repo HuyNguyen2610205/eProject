@@ -17,6 +17,8 @@ import { ROUTES } from '@/routes/route-paths'
 import { Campaign, Donation } from '@/types/charity'
 import { CAMPAIGN_ID_TO_CAUSE_ID } from '@/data/initialCharityData'
 import { calculateEstimatedImpact, calculatePlatformFee, formatCurrency } from '@/utils/charityCalculations'
+import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
 import { useModalDismiss } from '@/hooks/useModalDismiss'
@@ -46,6 +48,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   const { t, i18n } = useTranslation(['donate', 'common'])
   const { user, isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey()
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
@@ -66,7 +69,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   // Payment State
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple_pay' | 'bank'>('card')
   const [cardHolder, setCardHolder] = useState<string>('NGUYEN VAN HAO TAM')
-  const [cardNumber, setCardNumber] = useState<string>('1234 5678 1234 5678')
+  const [cardNumber, setCardNumber] = useState<string>('4242 4242 4242 4242')
   const [cardExp, setCardExp] = useState<string>('12/28')
   const [cardCvc, setCardCvc] = useState<string>('123')
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
@@ -81,15 +84,17 @@ export const DonationModal: React.FC<DonationModalProps> = ({
     }
   }, [isAuthenticated, user, donorName, donorEmail, donorPhone])
 
-  // Reset when opened
+  // Reset when opened or closed
   useEffect(() => {
     if (isOpen) {
       setStep(1)
       if (initialCampaignId) setSelectedCampaignId(initialCampaignId)
       if (initialAmount) setAmount(initialAmount)
       setCreatedDonation(null)
+    } else {
+      resetKey()
     }
-  }, [isOpen, initialCampaignId, initialAmount])
+  }, [isOpen, initialCampaignId, initialAmount, resetKey])
 
   // ESC đóng modal + khóa cuộn nền
   useModalDismiss(isOpen, onClose)
@@ -140,6 +145,25 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
   const handleCompleteDonation = async (e: React.FormEvent) => {
     e.preventDefault()
+    const cleanCard = paymentMethod === 'card' ? cardNumber.replace(/[\s-]/g, '') : '4242424242424242'
+    const cleanExp = paymentMethod === 'card' ? cardExp.trim() : '12/28'
+    const cleanCvv = paymentMethod === 'card' ? cardCvc.trim() : '123'
+
+    if (paymentMethod === 'card') {
+      if (!isValidLuhn(cleanCard)) {
+        toast.error(i18n.language.startsWith('en') ? 'Invalid 16-digit Luhn card number.' : 'Số thẻ phải gồm 16 chữ số đạt chuẩn Luhn.')
+        return
+      }
+      if (!isValidExpiryDate(cleanExp)) {
+        toast.error(i18n.language.startsWith('en') ? 'Card has expired or expiry date is invalid.' : 'Thẻ đã hết hạn hoặc định dạng MM/YY không hợp lệ.')
+        return
+      }
+      if (!isValidCvv(cleanCvv)) {
+        toast.error(i18n.language.startsWith('en') ? 'CVV must be 3 or 4 digits.' : 'Mã CVV phải gồm 3 hoặc 4 chữ số.')
+        return
+      }
+    }
+
     setIsSubmitting(true)
 
     const causeIdNum = CAMPAIGN_ID_TO_CAUSE_ID[selectedCampaignId] || parseInt(selectedCampaignId, 10) || 1
@@ -147,8 +171,15 @@ export const DonationModal: React.FC<DonationModalProps> = ({
       ? (i18n.language.startsWith('en') ? 'Anonymous Supporter' : 'Nhà hảo tâm ẩn danh')
       : donorName.trim()
 
+    const idempotencyKey = getOrCreateKey({
+      causeId: causeIdNum,
+      amount: activeAmount,
+      donorEmail: donorEmail.trim(),
+      paymentMethod: 'MockCard',
+      cardLastFour: cleanCard.slice(-4),
+    })
+
     try {
-      const cleanCard = cardNumber.replace(/\s/g, '') || '1234567812345678'
       const response = await donationService.donate({
         causeId: causeIdNum,
         donorName: finalDonorName,
@@ -156,17 +187,26 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         donorPhone: donorPhone.trim() || undefined,
         amount: activeAmount,
         notes: comment.trim() || undefined,
+        idempotencyKey,
         cardHolderName: cardHolder.trim() || 'NGUYEN VAN HAO TAM',
         cardNumber: cleanCard,
-        expiryDate: cardExp.trim() || '12/28',
-        cvv: cardCvc.trim() || '123',
+        expiryDate: cleanExp,
+        cvv: cleanCvv,
       })
 
-      const receiptNum = response.data?.transactionCode || `GA-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
+      if (!response.success || !response.data) {
+        resetKey()
+        const isEnglish = i18n.language.startsWith('en')
+        toast.error(response.message || (isEnglish ? 'Donation failed' : 'Giao dịch quyên góp không thành công'))
+        return
+      }
+
+      resetKey()
+      const receiptNum = response.data.transactionCode
       const campaignTitle = currentCampaign ? currentCampaign.title : t('causes.generalFund', { defaultValue: 'Quỹ Cứu trợ Thiện nguyện Chung' })
 
       const newDonation: Donation = {
-        id: response.data ? `don-${response.data.id}` : `don-${Date.now()}`,
+        id: `don-${response.data.id}`,
         campaignId: selectedCampaignId,
         campaignTitle,
         donorName: finalDonorName,
@@ -175,14 +215,14 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         amount: activeAmount,
         tipAmount: fee,
         totalAmount: total,
-        date: response.data?.createdAt || new Date().toISOString(),
+        date: response.data.createdAt || new Date().toISOString(),
         frequency,
         paymentMethod,
         isAnonymous,
         comment: comment.trim() || undefined,
         status: 'completed',
         receiptNumber: receiptNum,
-        cardLastFour: cardNumber.replace(/\s/g, '').slice(-4) || '1234',
+        cardLastFour: response.data.cardLastFour || cleanCard.slice(-4),
       }
 
       setCreatedDonation(newDonation)
@@ -192,6 +232,9 @@ export const DonationModal: React.FC<DonationModalProps> = ({
       console.error('Lỗi khi xử lý quyên góp:', err)
       const isEnglish = i18n.language.startsWith('en')
       if (axios.isAxiosError(err)) {
+        if (err.response && [400, 409, 422].includes(err.response.status)) {
+          resetKey()
+        }
         const msg = err.response?.data?.message || err.response?.data?.errors?.[0]
         toast.error(msg || (isEnglish ? 'Donation failed' : 'Giao dịch quyên góp không thành công'))
       } else {

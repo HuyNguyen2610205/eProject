@@ -1,9 +1,10 @@
+using System.Security.Claims;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.DTOs.Responses;
 using Donation.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Donation.Api.Controllers;
 
@@ -20,20 +21,33 @@ public class DonationsController : ControllerBase
 
     [HttpPost]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<DonationReceiptResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<DonationReceiptResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<DonationReceiptResponse>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Donate([FromBody] DonateRequest request)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (!Guid.TryParse(userIdClaim, out var userId))
         {
-            return Unauthorized(ApiResponse<DonationResponse>.Fail("Vui lòng đăng nhập hoặc tạo tài khoản để thực hiện quyên góp."));
+            return Unauthorized(ApiResponse<DonationReceiptResponse>.Fail("Vui lòng đăng nhập hoặc tạo tài khoản để thực hiện quyên góp."));
         }
 
-        var result = await _donationService.ProcessDonationAsync(request, userId);
+        if (string.IsNullOrWhiteSpace(request.IdempotencyKey) &&
+            Request.Headers.TryGetValue("Idempotency-Key", out var headerKey))
+        {
+            request.IdempotencyKey = headerKey.FirstOrDefault();
+        }
+
+        var idempotencyScope = $"user:{userId:D}";
+        var result = await _donationService.ProcessDonationAsync(request, userId, idempotencyScope);
         if (!result.Success)
         {
+            if (result.Errors?.Contains("IDEMPOTENCY_KEY_CONFLICT") == true)
+            {
+                return Conflict(result);
+            }
+
             return BadRequest(result);
         }
 
@@ -42,15 +56,59 @@ public class DonationsController : ControllerBase
 
     [HttpGet("track/{transactionCode}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<DonationResponse>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> TrackDonation(string transactionCode)
+    [EnableRateLimiting("tracking-limit")]
+    [ProducesResponseType(typeof(ApiResponse<PublicDonationTrackResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<PublicDonationTrackResponse>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> TrackDonation(string transactionCode, [FromQuery] string? token = null)
     {
-        var result = await _donationService.GetDonationByCodeAsync(transactionCode);
+        Guid? requesterUserId = null;
+        var isAdmin = false;
+
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            if (Guid.TryParse(userIdClaim, out var parsedId))
+            {
+                requesterUserId = parsedId;
+            }
+            isAdmin = User.IsInRole("Admin");
+        }
+
+        var result = await _donationService.TrackDonationAsync(transactionCode, token, requesterUserId, isAdmin);
         if (!result.Success)
         {
             return NotFound(result);
         }
+
+        return Ok(result);
+    }
+
+    [HttpPost("track/{transactionCode}/rotate-token")]
+    [Authorize]
+    [EnableRateLimiting("tracking-limit")]
+    [ProducesResponseType(typeof(ApiResponse<TrackingTokenRotateResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<TrackingTokenRotateResponse>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<TrackingTokenRotateResponse>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RotateTrackingToken(string transactionCode)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!Guid.TryParse(userIdClaim, out var requesterUserId))
+        {
+            return Unauthorized(ApiResponse<TrackingTokenRotateResponse>.Fail("Không thể xác thực thông tin người dùng."));
+        }
+
+        var isAdmin = User.IsInRole("Admin");
+        var result = await _donationService.RotateTrackingTokenAsync(transactionCode, requesterUserId, isAdmin);
+        if (!result.Success)
+        {
+            if (result.Message.Contains("không có quyền", StringComparison.OrdinalIgnoreCase))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, result);
+            }
+            return NotFound(result);
+        }
+
         return Ok(result);
     }
 

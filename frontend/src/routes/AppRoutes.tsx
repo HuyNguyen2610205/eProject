@@ -12,6 +12,7 @@ const DonatePage = lazy(() => import('@/pages/DonatePage').then((m) => ({ defaul
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 const AboutCmsPage = lazy(() => import('@/pages/AboutCmsPage').then((m) => ({ default: m.AboutCmsPage })))
 const TransparencyPage = lazy(() => import('@/pages/TransparencyPage').then((m) => ({ default: m.TransparencyPage })))
+const DonationTrackPage = lazy(() => import('@/pages/DonationTrackPage').then((m) => ({ default: m.DonationTrackPage })))
 const ProgrammesPage = lazy(() => import('@/pages/ProgrammesPage').then((m) => ({ default: m.ProgrammesPage })))
 const PartnersPage = lazy(() => import('@/pages/PartnersPage').then((m) => ({ default: m.PartnersPage })))
 const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })))
@@ -78,6 +79,7 @@ export function AppRoutes() {
           <Route path={ROUTES.ABOUT} element={<Titled title="Về Chúng Tôi"><AboutPage /></Titled>} />
           <Route path={`${ROUTES.ABOUT}/:slug`} element={<Titled title="Nội Dung"><AboutCmsPage /></Titled>} />
           <Route path={ROUTES.TRANSPARENCY} element={<Titled title="Minh Bạch"><TransparencyPage /></Titled>} />
+          <Route path={ROUTES.DONATION_TRACK} element={<Titled title="Tra Cứu Quyên Góp"><DonationTrackPage /></Titled>} />
           <Route path={ROUTES.PROGRAMMES} element={<Titled title="Chương Trình"><ProgrammesPage /></Titled>} />
           <Route path={ROUTES.PARTNERS} element={<Titled title="Đối Tác"><PartnersPage /></Titled>} />
           <Route path={ROUTES.CONTACT} element={<Titled title="Liên Hệ"><ContactPage /></Titled>} />

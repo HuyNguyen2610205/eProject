@@ -60,29 +60,18 @@ public class QueryReplyResponse
 public class SendInvitationRequest
 {
     [Required(ErrorMessage = "Email người nhận không được để trống")]
-    [EmailAddress(ErrorMessage = "Email người nhận không hợp lệ")]
-    [MaxLength(256)]
+    [EmailAddress(ErrorMessage = "Email người nhận không đúng định dạng")]
+    [MaxLength(256, ErrorMessage = "Email người nhận không vượt quá 256 ký tự")]
     public string RecipientEmail { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Tên người gửi không được để trống")]
-    [MaxLength(150)]
-    public string SenderName { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Email người gửi không được để trống")]
-    [EmailAddress(ErrorMessage = "Email người gửi không hợp lệ")]
-    [MaxLength(256)]
-    public string SenderEmail { get; set; } = string.Empty;
-
-    [MaxLength(1000)]
+    [MaxLength(500, ErrorMessage = "Lời nhắn cá nhân không vượt quá 500 ký tự")]
     public string? Message { get; set; }
 }
 
 public class InvitationResponse
 {
     public int Id { get; set; }
-    public Guid? SenderUserId { get; set; }
     public string SenderName { get; set; } = string.Empty;
-    public string SenderEmail { get; set; } = string.Empty;
     public string RecipientEmail { get; set; } = string.Empty;
     public string? Message { get; set; }
     public string Status { get; set; } = string.Empty;

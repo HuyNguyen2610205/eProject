@@ -4,12 +4,12 @@ public class SmtpOptions
 {
     public const string SectionName = "SmtpOptions";
 
-    public string Host { get; set; } = "sandbox.smtp.mailtrap.io";
-    public int Port { get; set; } = 2525;
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 587;
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-    public string SenderEmail { get; set; } = "noreply@eproject.local";
-    public string SenderName { get; set; } = "eProject Notification Service";
-    public bool EnableSsl { get; set; } = true;
+    public string SenderEmail { get; set; } = "noreply@giveaid.local";
+    public string SenderName { get; set; } = "Give-AID Platform";
+    public bool EnableSsl { get; set; } = false;
     public bool EnableStartTls { get; set; } = true;
 }

@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="GiveAid.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\GiveAid.Shared\GiveAid.Shared.csproj" />
     <Using Include="GiveAid.Shared" />
   </ItemGroup>

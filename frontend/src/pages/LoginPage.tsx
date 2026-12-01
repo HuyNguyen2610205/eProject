@@ -2,8 +2,10 @@ import React, { useState, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
+import { authService } from '@/services/authService'
 import { ROUTES } from '@/routes/route-paths'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { toast } from 'sonner'
 import {
   LogIn,
   UserPlus,
@@ -24,7 +26,23 @@ import { cn } from '@/utils/cn'
 export function LoginPage() {
   const { t: tAuth, i18n } = useTranslation('auth')
   const isVi = i18n.language.startsWith('vi')
-  const [email, setEmail] = useState('')
+
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  // Lấy successMessage, email và nguồn redirect (nếu đến từ đăng ký hoặc luồng donate)
+  const navState = location.state as {
+    successMessage?: string
+    email?: string
+    requiresVerification?: boolean
+    from?: { pathname: string; search?: string; hash?: string }
+  } | null
+  const successMessage = navState?.successMessage
+  const fromState = navState?.from
+  const isFromDonation = fromState?.pathname === ROUTES.DONATE || fromState?.pathname?.includes('/donate')
+
+  const [email, setEmail] = useState(() => navState?.email || '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
@@ -33,14 +51,29 @@ export function LoginPage() {
 
   const passwordInputRef = useRef<HTMLInputElement>(null)
 
-  const { login } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
+  const [showResendPrompt, setShowResendPrompt] = useState<boolean>(Boolean(navState?.requiresVerification))
+  const [isResendingVerification, setIsResendingVerification] = useState(false)
 
-  // Lấy successMessage và nguồn redirect (nếu đến từ luồng donate)
-  const successMessage = (location.state as { successMessage?: string } | null)?.successMessage
-  const fromState = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from
-  const isFromDonation = fromState?.pathname === ROUTES.DONATE || fromState?.pathname?.includes('/donate')
+  const handleResendVerification = async () => {
+    const cleanEmail = email.trim()
+    if (!cleanEmail) {
+      setErrorMessage(tAuth('register.validation.emailRequired'))
+      return
+    }
+    setIsResendingVerification(true)
+    try {
+      const res = await authService.resendVerificationEmail({ email: cleanEmail })
+      toast.success(res.data?.message || res.message || tAuth('login.resendVerificationSuccess'))
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        toast.error(String(err.response.data.message))
+      } else {
+        toast.error(tAuth('login.serverError'))
+      }
+    } finally {
+      setIsResendingVerification(false)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,6 +96,10 @@ export function LoginPage() {
       navigate(targetUrl, { replace: true })
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
+        const errorCodes = (err.response?.data as { errors?: string[] } | undefined)?.errors || []
+        if (errorCodes.includes('EMAIL_NOT_CONFIRMED')) {
+          setShowResendPrompt(true)
+        }
         if (err.code === 'ERR_NETWORK') {
           setErrorMessage(tAuth('login.networkError'))
         } else if (err.response?.status && err.response.status >= 500) {
@@ -148,6 +185,24 @@ export function LoginPage() {
           <Alert variant="destructive" role="alert" className="rounded-2xl">
             <AlertDescription className="text-xs font-medium">{errorMessage}</AlertDescription>
           </Alert>
+        )}
+
+        {showResendPrompt && (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E3EEE7] dark:border-[#2C3830] bg-[#F0F6F2] dark:bg-[#121713] px-4 py-2.5 text-xs">
+            <span className="text-[#18352A]/80 dark:text-[#A1B0A4]">
+              {tAuth('login.emailNotConfirmed')}
+            </span>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={isResendingVerification}
+              className="shrink-0 font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:underline cursor-pointer disabled:opacity-50"
+            >
+              {isResendingVerification
+                ? tAuth('login.resendVerificationSending')
+                : tAuth('login.resendVerificationAction')}
+            </button>
+          </div>
         )}
 
         {/* Email Address */}

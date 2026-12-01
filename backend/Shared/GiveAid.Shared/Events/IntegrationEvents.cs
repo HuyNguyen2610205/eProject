@@ -1,37 +1,44 @@
 namespace GiveAid.Shared.Events;
 
 public record UserRegisteredVerificationEvent(
-    string Email,
-    string? FullName,
-    string Token,
-    string? ConfirmationLink,
-    DateTime OccurredAtUtc);
+    Guid UserId,
+    string ProtectedEmail,
+    string? ProtectedFullName,
+    string ProtectedToken,
+    string? ProtectedConfirmationLink,
+    DateTime OccurredAtUtc,
+    int PayloadVersion = 1);
 
 public record PasswordResetRequestedEvent(
-    string Email,
-    string? FullName,
-    string Token,
-    string? ResetLink,
-    DateTime OccurredAtUtc);
+    string ProtectedEmail,
+    string? ProtectedFullName,
+    string ProtectedToken,
+    string? ProtectedResetLink,
+    DateTime OccurredAtUtc,
+    int PayloadVersion = 1);
 
 public record DonationCompletedEvent(
     Guid DonationId,
     string TransactionCode,
-    string DonorName,
-    string DonorEmail,
+    string ProtectedDonorName,
+    string ProtectedDonorEmail,
     decimal Amount,
     string CauseName,
-    DateTime OccurredAtUtc);
+    DateTime OccurredAtUtc,
+    string? ProtectedTrackingToken = null,
+    int PayloadVersion = 1);
 
 public record QueryRepliedEvent(
-    string ToEmail,
-    string FullName,
-    string QuerySubject,
-    string ReplyMessage,
-    DateTime OccurredAtUtc);
+    string ProtectedToEmail,
+    string ProtectedFullName,
+    string ProtectedQuerySubject,
+    string ProtectedReplyMessage,
+    DateTime OccurredAtUtc,
+    int PayloadVersion = 1);
 
 public record FriendInvitationRequestedEvent(
-    string ToEmail,
-    string SenderName,
-    string? Message,
-    DateTime OccurredAtUtc);
+    string ProtectedToEmail,
+    string ProtectedSenderName,
+    string? ProtectedMessage,
+    DateTime OccurredAtUtc,
+    int PayloadVersion = 1);

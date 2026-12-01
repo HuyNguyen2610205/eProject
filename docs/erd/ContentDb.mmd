@@ -1,0 +1,165 @@
+erDiagram
+    Ngos {
+        int Id PK "IDENTITY"
+        nvarchar Name "nvarchar(250) NOT NULL"
+        nvarchar Description "nvarchar(max)"
+        nvarchar LogoUrl "nvarchar(500)"
+        nvarchar Website "nvarchar(250)"
+        nvarchar ContactEmail "nvarchar(256)"
+        nvarchar Phone "nvarchar(50)"
+        nvarchar Address "nvarchar(500)"
+        bit IsActive
+        int DisplayOrder
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+
+    Causes {
+        int Id PK "IDENTITY"
+        nvarchar Name "nvarchar(150) NOT NULL"
+        nvarchar Slug "nvarchar(150) NOT NULL"
+        nvarchar Description "nvarchar(max)"
+        nvarchar IconUrl
+        nvarchar ImageUrl
+        bit IsActive
+        int DisplayOrder
+    }
+
+    NgoCauses {
+        int NgoId PK,FK
+        int CauseId PK,FK
+        datetime2 CreatedAt
+    }
+
+    Programmes {
+        int Id PK "IDENTITY"
+        int NgoId FK
+        nvarchar Title "nvarchar(250)"
+        nvarchar Description "nvarchar(max)"
+        nvarchar Category "nvarchar(100)"
+        nvarchar Location "nvarchar(250)"
+        date StartDate
+        date EndDate
+        nvarchar ImageUrl "nvarchar(500)"
+        nvarchar Status "nvarchar(50)"
+        bit IsFeatured
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+
+    ProgrammeRegistrations {
+        int Id PK "IDENTITY"
+        int ProgrammeId FK
+        uniqueidentifier UserId "UNIQUE (ProgrammeId, UserId) NOT NULL"
+        nvarchar FullName "nvarchar(150)"
+        nvarchar Email "nvarchar(256)"
+        nvarchar Phone "nvarchar(50)"
+        nvarchar Motivation "nvarchar(1000)"
+        nvarchar Status "nvarchar(50)"
+        datetime2 RegisteredAt
+    }
+
+    AboutPages {
+        int Id PK "IDENTITY"
+        nvarchar Slug UK "UNIQUE nvarchar(100)"
+        nvarchar Title "nvarchar(200)"
+        nvarchar Content "nvarchar(max)"
+        nvarchar BannerUrl "nvarchar(500)"
+        bit IsPublished
+        datetime2 UpdatedAt
+        uniqueidentifier UpdatedBy "Logical ref IdentityDb.AspNetUsers"
+    }
+
+    Partners {
+        int Id PK "IDENTITY"
+        nvarchar Name "nvarchar(200)"
+        nvarchar LogoUrl "nvarchar(500)"
+        nvarchar Website "nvarchar(250)"
+        nvarchar Description "nvarchar(500)"
+        int DisplayOrder
+        bit IsActive
+        datetime2 CreatedAt
+    }
+
+    Galleries {
+        int Id PK "IDENTITY"
+        int ProgrammeId FK "Nullable (ON DELETE SET NULL)"
+        nvarchar Title "nvarchar(200)"
+        nvarchar ImageUrl "nvarchar(500)"
+        nvarchar Caption "nvarchar(500)"
+        int DisplayOrder
+        datetime2 CreatedAt
+    }
+
+    Queries {
+        int Id PK "IDENTITY"
+        uniqueidentifier UserId "Nullable logical ref IdentityDb"
+        nvarchar FullName "nvarchar(150)"
+        nvarchar Email "nvarchar(256)"
+        nvarchar Phone "nvarchar(50)"
+        nvarchar Subject "nvarchar(250)"
+        nvarchar Message "nvarchar(max)"
+        nvarchar Status "Pending | Answered | Resolved"
+        datetime2 CreatedAt
+        datetime2 ResolvedAt
+    }
+
+    QueryReplies {
+        int Id PK "IDENTITY"
+        int QueryId FK
+        uniqueidentifier ResponderUserId "Logical ref IdentityDb.AspNetUsers"
+        nvarchar ReplyMessage "nvarchar(max)"
+        datetime2 CreatedAt
+    }
+
+    EmailInvitations {
+        int Id PK "IDENTITY"
+        uniqueidentifier SenderUserId "IX_EmailInvitations_SenderUserId (Logical ref IdentityDb)"
+        nvarchar SenderName "nvarchar(150) NOT NULL"
+        nvarchar SenderEmail "nvarchar(256) NOT NULL"
+        nvarchar RecipientEmail "nvarchar(256) NOT NULL"
+        nvarchar Message "nvarchar(1000) Nullable"
+        nvarchar Status "Queued | Sent | Failed (CK_EmailInvitations_Status)"
+        datetime2 SentAt
+    }
+
+    InboxState {
+        bigint Id PK
+        uniqueidentifier MessageId "UNIQUE (MessageId, ConsumerId)"
+        uniqueidentifier ConsumerId
+        uniqueidentifier LockId
+        datetime2 Received
+        int ReceiveCount
+        datetime2 Consumed
+        datetime2 Delivered
+    }
+
+    OutboxState {
+        uniqueidentifier OutboxId PK
+        uniqueidentifier LockId
+        datetime2 Created
+        datetime2 Delivered
+        bigint LastSequenceNumber
+    }
+
+    OutboxMessage {
+        bigint SequenceNumber PK
+        uniqueidentifier OutboxId FK
+        uniqueidentifier InboxMessageId FK
+        uniqueidentifier InboxConsumerId FK
+        uniqueidentifier MessageId
+        nvarchar ContentType
+        nvarchar MessageType
+        nvarchar Body
+        datetime2 SentTime
+        datetime2 EnqueueTime
+    }
+
+    Ngos ||--o{ NgoCauses : "participates"
+    Causes ||--o{ NgoCauses : "tagged"
+    Ngos ||--o{ Programmes : "organizes (ON DELETE CASCADE)"
+    Programmes ||--o{ ProgrammeRegistrations : "registers (ON DELETE CASCADE)"
+    Programmes ||--o{ Galleries : "showcases (ON DELETE SET NULL)"
+    Queries ||--o{ QueryReplies : "replied_by (ON DELETE CASCADE)"
+    OutboxState ||--o{ OutboxMessage : "batches"
+    InboxState ||--o{ OutboxMessage : "tracks"

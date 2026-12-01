@@ -3,29 +3,93 @@ import { tokenStorage } from '@/lib/tokenStorage'
 import { ApiResponse } from '@/types/api'
 import { AuthResponseData, RefreshTokenRequest } from '@/types/auth'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
-let isRefreshing = false
-let failedQueue: Array<{
-  resolve: (token: string) => void
-  reject: (error: unknown) => void
-}> = []
+let refreshPromise: Promise<ApiResponse<AuthResponseData>> | null = null
+let csrfFetchPromise: Promise<string | null> | null = null
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error)
-    } else if (token) {
-      prom.resolve(token)
+// Single-flight refresh token helper: chống trùng lặp khi React StrictMode mount 2 lần hoặc nhiều request gặp 401 đồng thời
+export async function refreshSessionToken(
+  tokens?: RefreshTokenRequest
+): Promise<ApiResponse<AuthResponseData>> {
+  const hasExplicitTokens = Boolean(tokens && Object.keys(tokens).length > 0)
+  if (!hasExplicitTokens && refreshPromise) {
+    return refreshPromise
+  }
+
+  const runRefresh = async (): Promise<ApiResponse<AuthResponseData>> => {
+    const csrfToken = await ensureCsrfToken()
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken
     }
-  })
 
-  failedQueue = []
+    const response = await axios.post<ApiResponse<AuthResponseData>>(
+      `${API_BASE_URL}/auth/refresh-token`,
+      tokens ?? {},
+      {
+        withCredentials: true,
+        headers,
+      }
+    )
+
+    if (response.data?.success && response.data.data) {
+      tokenStorage.setAccessToken(response.data.data.accessToken)
+      if (response.data.data.csrfToken) {
+        tokenStorage.setCsrfToken(response.data.data.csrfToken)
+      }
+      return response.data
+    }
+
+    throw new Error(response.data?.message || 'Làm mới token thất bại')
+  }
+
+  if (hasExplicitTokens) {
+    return runRefresh()
+  }
+
+  refreshPromise = runRefresh().finally(() => {
+    refreshPromise = null
+  })
+  return refreshPromise
+}
+
+// Lấy hoặc khởi tạo CSRF token từ Backend (double-submit signed cookie + header)
+export async function ensureCsrfToken(forceRefresh = false): Promise<string | null> {
+  const existing = tokenStorage.getCsrfToken()
+  if (existing && !forceRefresh) {
+    return existing
+  }
+
+  if (csrfFetchPromise) {
+    return csrfFetchPromise
+  }
+
+  csrfFetchPromise = axios
+    .get<ApiResponse<{ csrfToken?: string }>>(`${API_BASE_URL}/auth/csrf-token`, {
+      withCredentials: true,
+    })
+    .then((res) => {
+      const token = res.data?.data?.csrfToken ?? null
+      if (token) {
+        tokenStorage.setCsrfToken(token)
+      }
+      return token
+    })
+    .catch(() => null)
+    .finally(() => {
+      csrfFetchPromise = null
+    })
+
+  return csrfFetchPromise
 }
 
 // Event bus cho phiên làm việc hết hạn
@@ -36,32 +100,39 @@ export const setOnSessionExpiredCallback = (callback: SessionExpiredHandler) => 
   onSessionExpiredCallback = callback
 }
 
-// Request Interceptor: đính kèm access token
+// Request Interceptor: đính kèm Access Token (in-memory) & CSRF Token cho các endpoint auth dùng cookie
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenStorage.getAccessToken()
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    const csrf = tokenStorage.getCsrfToken()
+    if (csrf && config.headers) {
+      config.headers['X-CSRF-Token'] = csrf
+    }
     return config
   },
   (error) => Promise.reject(error)
 )
 
-// Response Interceptor: tự động refresh token khi gặp 401
+// Response Interceptor: tự động refresh token qua HttpOnly Cookie khi gặp 401
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
 
-    // Nếu không có request gốc hoặc lỗi không phải 401
     if (!originalRequest || !error.response || error.response.status !== 401) {
       return Promise.reject(error)
     }
 
-    // Không lặp vô tận nếu endpoint gây lỗi chính là login hoặc refresh-token
     const url = originalRequest.url || ''
-    if (url.includes('/auth/login') || url.includes('/auth/refresh-token') || url.includes('/auth/register')) {
+    if (
+      url.includes('/auth/login') ||
+      url.includes('/auth/refresh-token') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/csrf-token')
+    ) {
       return Promise.reject(error)
     }
 
@@ -69,65 +140,24 @@ apiClient.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    const refreshToken = tokenStorage.getRefreshToken()
-    const accessToken = tokenStorage.getAccessToken() || ''
-
-    if (!refreshToken) {
-      tokenStorage.clearTokens()
-      onSessionExpiredCallback?.()
-      return Promise.reject(error)
-    }
-
-    if (isRefreshing) {
-      return new Promise<string>((resolve, reject) => {
-        failedQueue.push({ resolve, reject })
-      })
-        .then((newToken) => {
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`
-          }
-          return apiClient(originalRequest)
-        })
-        .catch((err) => Promise.reject(err))
-    }
-
     originalRequest._retry = true
-    isRefreshing = true
 
     try {
-      // Backend yêu cầu cả accessToken và refreshToken trong body
-      const payload: RefreshTokenRequest = {
-        accessToken,
-        refreshToken,
+      const data = await refreshSessionToken()
+      const newAccessToken = data.data?.accessToken
+      if (!newAccessToken) {
+        throw new Error('Làm mới token thất bại')
       }
 
-      const response = await axios.post<ApiResponse<AuthResponseData>>(
-        '/api/auth/refresh-token',
-        payload,
-        { headers: { 'Content-Type': 'application/json' } }
-      )
-
-      if (response.data.success && response.data.data) {
-        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data
-        tokenStorage.setTokens(newAccessToken, newRefreshToken)
-
-        processQueue(null, newAccessToken)
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
-        }
-
-        return apiClient(originalRequest)
-      } else {
-        throw new Error(response.data.message || 'Làm mới token thất bại')
+      if (originalRequest.headers) {
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
       }
+
+      return apiClient(originalRequest)
     } catch (refreshError) {
-      processQueue(refreshError, null)
       tokenStorage.clearTokens()
       onSessionExpiredCallback?.()
       return Promise.reject(refreshError)
-    } finally {
-      isRefreshing = false
     }
   }
 )

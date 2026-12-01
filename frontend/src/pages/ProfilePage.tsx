@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import axios from 'axios'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { validatePasswordPolicy } from '@/utils/passwordPolicy'
 import {
   RefreshCw,
   LogOut,
@@ -38,6 +39,7 @@ import {
 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PasswordInput } from '@/components/ui/password-input'
+import { InviteFriendModal } from '@/components/common/InviteFriendModal'
 
 /** Rút gọn thông báo lỗi từ Axios về một dòng hiển thị được */
 function getApiErrorMessage(err: unknown, fallback: string): string {
@@ -78,6 +80,7 @@ export function ProfilePage() {
   const { user, refreshProfile, updateUser, logout } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const navigate = useNavigate()
 
   // Queries cho lịch sử quyên góp & sự kiện
@@ -198,12 +201,20 @@ export function ProfilePage() {
       setPasswordError(t('changePassword.currentRequired', { defaultValue: 'Vui lòng nhập mật khẩu hiện tại.' }))
       return
     }
-    if (!newPassword) {
-      setPasswordError(t('changePassword.newRequired', { defaultValue: 'Vui lòng nhập mật khẩu mới.' }))
-      return
-    }
-    if (newPassword.length < 6) {
-      setPasswordError(t('changePassword.tooShort', { defaultValue: 'Mật khẩu mới phải có ít nhất 6 ký tự.' }))
+    const passwordCheck = validatePasswordPolicy(newPassword)
+    if (!passwordCheck.valid) {
+      const profileErrorMap = {
+        required: t('changePassword.newRequired', { defaultValue: 'Vui lòng nhập mật khẩu mới.' }),
+        tooShort: t('changePassword.tooShort', { defaultValue: 'Mật khẩu mới phải có ít nhất 8 ký tự.' }),
+        needLower: t('changePassword.needLower', { defaultValue: 'Mật khẩu mới phải chứa ít nhất một chữ cái thường (a-z).' }),
+        needUpper: t('changePassword.needUpper', { defaultValue: 'Mật khẩu mới phải chứa ít nhất một chữ cái hoa (A-Z).' }),
+        needNumber: t('changePassword.needNumber', { defaultValue: 'Mật khẩu mới phải chứa ít nhất một chữ số (0-9).' }),
+        needSpecial: t('changePassword.needSpecial', { defaultValue: 'Mật khẩu mới phải chứa ít nhất một ký tự đặc biệt.' }),
+        tooCommon: t('changePassword.tooCommon', { defaultValue: 'Mật khẩu mới quá phổ biến. Vui lòng chọn mật khẩu mạnh hơn.' }),
+      } as const
+      if (passwordCheck.errorKey) {
+        setPasswordError(profileErrorMap[passwordCheck.errorKey])
+      }
       return
     }
     if (newPassword === currentPassword) {
@@ -278,6 +289,16 @@ export function ProfilePage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            data-testid="open-invite-modal-profile"
+            onClick={() => setInviteModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#2D7B56]/40 bg-[#F0F6F2] dark:bg-[#1E2E26] hover:bg-[#E3EEE7] text-xs font-semibold text-[#18352A] dark:text-[#ECF2EA] transition-all shadow-xs cursor-pointer"
+          >
+            <HeartHandshake className="w-3.5 h-3.5 text-[#2D7B56]" />
+            <span>{t('nav.inviteFriend', { ns: 'common', defaultValue: 'Mời bạn bè' })}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleRefresh}
@@ -1101,6 +1122,10 @@ export function ProfilePage() {
 
       </div>
 
+      <InviteFriendModal
+        isOpen={inviteModalOpen}
+        onClose={() => setInviteModalOpen(false)}
+      />
     </div>
   )
 }

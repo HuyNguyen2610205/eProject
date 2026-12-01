@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using Donation.Api.Services.Implementations;
 
 namespace Donation.Api.DTOs.Requests;
 
-public class DonateRequest
+public class DonateRequest : IValidatableObject
 {
     private int _causeId;
 
@@ -35,13 +36,15 @@ public class DonateRequest
     [MaxLength(500, ErrorMessage = "Lời nhắn không vượt quá 500 ký tự")]
     public string? Notes { get; set; }
 
-    // Mock payment information
+    [MaxLength(100, ErrorMessage = "IdempotencyKey không vượt quá 100 ký tự")]
+    public string? IdempotencyKey { get; set; }
+
+    // Mock payment information (không lưu PAN đầy đủ hoặc CVV)
     [Required(ErrorMessage = "Tên chủ thẻ không được để trống")]
     [MaxLength(150, ErrorMessage = "Tên chủ thẻ không vượt quá 150 ký tự")]
     public string CardHolderName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Số thẻ không được để trống")]
-    [RegularExpression(@"^[0-9]{16}$", ErrorMessage = "Số thẻ giả lập phải bao gồm 16 chữ số")]
     public string CardNumber { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Hạn thẻ không được để trống")]
@@ -56,4 +59,28 @@ public class DonateRequest
     /// Kịch bản kiểm thử: Đặt là true nếu muốn ép buộc giao dịch giả lập thất bại
     /// </summary>
     public bool SimulateFailure { get; set; } = false;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(CardNumber) && !CardValidationHelper.IsValidLuhn(CardNumber))
+        {
+            yield return new ValidationResult(
+                "Số thẻ giả lập phải gồm 16 chữ số và hợp lệ theo thuật toán Luhn.",
+                new[] { nameof(CardNumber) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(ExpiryDate) && !CardValidationHelper.IsValidExpiryDate(ExpiryDate))
+        {
+            yield return new ValidationResult(
+                "Thẻ thanh toán đã hết hạn hoặc ngày hết hạn không hợp lệ.",
+                new[] { nameof(ExpiryDate) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(Cvv) && !CardValidationHelper.IsValidCvv(Cvv))
+        {
+            yield return new ValidationResult(
+                "Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.",
+                new[] { nameof(Cvv) });
+        }
+    }
 }

@@ -1,8 +1,12 @@
+using System.Security.Claims;
+using System.Text.Json;
 using Content.Api.Data;
 using Content.Api.Services.Implementations;
 using Content.Api.Services.Interfaces;
 using GiveAid.Shared;
+using GiveAid.Shared.RateLimiting;
 using MassTransit;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -68,7 +72,41 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 5. Cấu hình Controllers, HealthChecks & OpenAPI
+// 5. Cấu hình Distributed Rate Limiting (Redis-backed), Controllers, HealthChecks & OpenAPI
+var invitationPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:InvitationPermitLimit") ?? 10;
+var invitationWindowMinutes = builder.Configuration.GetValue<int?>("RateLimiting:InvitationWindowMinutes") ?? 15;
+builder.Services.AddGiveAidDistributedRateLimiting(builder.Configuration);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        var payload = ApiResponse<object>.Fail(
+            "Bạn đã gửi quá nhiều lời mời kết nối. Vui lòng thử lại sau ít phút.",
+            new List<string> { "RATE_LIMITED" });
+        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
+    };
+
+    options.AddPolicy("invitation-limit", httpContext =>
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? httpContext.User.FindFirstValue("sub");
+        var partitionKey = !string.IsNullOrWhiteSpace(userId)
+            ? $"user:{userId.Trim().ToLowerInvariant()}"
+            : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "content-invitation",
+            partitionKey,
+            store,
+            Math.Max(1, invitationPermitLimit),
+            TimeSpan.FromMinutes(Math.Max(1, invitationWindowMinutes)));
+    });
+});
+
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
@@ -88,8 +126,11 @@ app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

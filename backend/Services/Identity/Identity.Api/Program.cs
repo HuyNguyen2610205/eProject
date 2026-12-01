@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json;
+using System.Threading.RateLimiting;
+using GiveAid.Shared;
 using Identity.Api.Authorization;
 using Identity.Api.Configurations;
 using Identity.Api.Data;
@@ -35,12 +37,12 @@ builder.Services.AddDbContext<AppIdentityDbContext>(options =>
 // 2. Cấu hình ASP.NET Core Identity
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 {
-    // Cấu hình độ phức tạp mật khẩu
+    // Cấu hình độ phức tạp mật khẩu thống nhất (tối thiểu 8 ký tự, hoa/thường/số/đặc biệt)
     options.Password.RequireDigit = true;
     options.Password.RequireLowercase = true;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequiredLength = 6;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequiredLength = PasswordPolicy.MinimumLength;
 
     // Cấu hình người dùng & khóa tài khoản
     options.User.RequireUniqueEmail = true;
@@ -50,7 +52,8 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 })
 .AddEntityFrameworkStores<AppIdentityDbContext>()
 .AddDefaultTokenProviders()
-.AddErrorDescriber<VietnameseIdentityErrorDescriber>();
+.AddErrorDescriber<VietnameseIdentityErrorDescriber>()
+.AddPasswordValidator<CommonPasswordValidator>();
 
 // 3. Cấu hình JwtOptions & Authentication Middleware
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
@@ -109,7 +112,42 @@ builder.Services.AddAuthorization();
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
-// 4. Đăng ký Dependency Injection
+// 4. Đăng ký Dependency Injection & Cấu hình AppOptions / Rate Limiting
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
+builder.Services.AddMemoryCache();
+
+var emailActionPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:EmailActionPermitLimit") ?? 3;
+var emailActionWindowMinutes = builder.Configuration.GetValue<int?>("RateLimiting:EmailActionWindowMinutes") ?? 5;
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        var payload = ApiResponse<object>.Fail(
+            "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.",
+            new List<string> { "RATE_LIMITED" });
+        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
+    };
+
+    options.AddPolicy("email-action-limit", httpContext =>
+    {
+        var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
+                 ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                 ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ip,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, emailActionPermitLimit),
+                Window = TimeSpan.FromMinutes(Math.Max(1, emailActionWindowMinutes)),
+                QueueLimit = 0
+            });
+    });
+});
+
+builder.Services.AddSingleton<ICsrfTokenService, CsrfTokenService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
@@ -179,6 +217,7 @@ app.UseAuthentication();
 // Tích hợp đọc Header nội bộ từ ApiGateway (Mô hình phòng thủ theo chiều sâu)
 app.UseMiddleware<GatewayHeaderAuthenticationMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // 9. Map Health Check Endpoints
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
@@ -221,3 +260,5 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

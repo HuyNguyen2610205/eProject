@@ -78,6 +78,12 @@ docker-data/
 .agents/
 skills-lock.json
 
+# Playwright / Coverage artifacts
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
 # Bỏ qua codegraph và zcode
 .codegraph/
 .zcode/

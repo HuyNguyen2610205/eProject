@@ -16,6 +16,8 @@ import {
   GalleryRequest,
   AboutPageContent,
   AboutPageUpdateRequest,
+  SendInvitationRequest,
+  InvitationResponse,
 } from '@/types/content'
 
 export const contentService = {
@@ -218,6 +220,19 @@ export const contentService = {
   async getProgrammeRegistrations(id: number): Promise<ApiResponse<ProgrammeRegistration[]>> {
     const response = await apiClient.get<ApiResponse<ProgrammeRegistration[]>>(
       `/content/programmes/${id}/registrations`
+    )
+    return response.data
+  },
+
+  // ==================== Friend Invitations (R-06 / FR-07) ====================
+
+  /**
+   * Gửi lời mời bạn bè tham gia nền tảng Give-AID qua Outbox email
+   */
+  async sendFriendInvitation(data: SendInvitationRequest): Promise<ApiResponse<InvitationResponse>> {
+    const response = await apiClient.post<ApiResponse<InvitationResponse>>(
+      '/content/invitations',
+      data
     )
     return response.data
   },

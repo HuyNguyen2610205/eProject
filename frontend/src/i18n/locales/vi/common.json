@@ -30,7 +30,25 @@
     "logout": "Đăng xuất",
     "backToHome": "Quay lại Trang chủ Rooted Together",
     "accountFallback": "Tài khoản",
-    "adminConsole": "Khu Quản Trị"
+    "adminConsole": "Khu Quản Trị",
+    "mailpit": "Hộp thư Mailpit",
+    "inviteFriend": "Mời bạn bè"
+  },
+  "inviteFriend": {
+    "title": "Mời bạn bè đồng hành",
+    "subtitle": "Lan tỏa yêu thương và kết nối cộng đồng Rooted Together.",
+    "emailLabel": "Email bạn bè",
+    "emailPlaceholder": "friend@example.com",
+    "messageLabel": "Lời nhắn cá nhân (tùy chọn)",
+    "messagePlaceholder": "Hãy cùng mình tham gia ủng hộ các chiến dịch ý nghĩa trên Give-AID nhé!",
+    "submit": "Gửi lời mời",
+    "sending": "Đang gửi...",
+    "invalidEmail": "Vui lòng nhập địa chỉ email người nhận hợp lệ.",
+    "selfInviteError": "Bạn không thể tự gửi lời mời đến chính địa chỉ email của mình.",
+    "messageTooLong": "Lời nhắn không được vượt quá 500 ký tự.",
+    "rateLimited": "Bạn đã gửi quá nhiều lời mời liên tiếp. Vui lòng thử lại sau ít phút.",
+    "genericError": "Không thể gửi lời mời lúc này.",
+    "successToast": "Đã gửi lời mời kết nối tới bạn của bạn!"
   },
   "footer": {
     "quickLinks": "Liên kết nhanh",

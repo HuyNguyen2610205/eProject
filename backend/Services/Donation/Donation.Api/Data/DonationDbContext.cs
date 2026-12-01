@@ -39,6 +39,9 @@ public class DonationDbContext : DbContext
             entity.ToTable("Donations");
             entity.HasKey(d => d.Id);
             entity.HasIndex(d => d.TransactionCode).IsUnique();
+            entity.HasIndex(d => new { d.IdempotencyScope, d.IdempotencyKey })
+                .IsUnique()
+                .HasFilter("[IdempotencyKey] IS NOT NULL");
             entity.HasIndex(d => new { d.UserId, d.CreatedAt });
             entity.HasIndex(d => new { d.CauseId, d.Status });
             entity.HasIndex(d => new { d.Status, d.CreatedAt });
@@ -52,6 +55,11 @@ public class DonationDbContext : DbContext
             entity.Property(d => d.CardLastFour).HasMaxLength(10);
             entity.Property(d => d.Status).IsRequired().HasMaxLength(50);
             entity.Property(d => d.Notes).HasMaxLength(500);
+            entity.Property(d => d.TrackingTokenHash).HasColumnType("varbinary(32)").HasMaxLength(32);
+            entity.Property(d => d.IdempotencyKey).HasMaxLength(100);
+            entity.Property(d => d.IdempotencyScope).IsRequired().HasMaxLength(128);
+            entity.Property(d => d.RequestFingerprint).HasMaxLength(64);
+            entity.Property(d => d.FingerprintKeyId).HasMaxLength(32);
 
             entity.HasOne(d => d.Cause)
                 .WithMany(c => c.Donations)

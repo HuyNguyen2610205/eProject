@@ -2,12 +2,20 @@ import { UserProfile } from './user'
 
 export interface AuthTokens {
   accessToken: string
-  refreshToken: string
   accessTokenExpiresAt?: string
   refreshTokenExpiresAt?: string
+  csrfToken?: string | null
 }
 
 export interface AuthResponseData extends UserProfile, AuthTokens {}
+
+export interface RegisterResponseData {
+  userId: string
+  email: string
+  fullName: string
+  emailConfirmed: boolean
+  requiresEmailVerification: boolean
+}
 
 export interface LoginCredentials {
   email: string
@@ -22,12 +30,11 @@ export interface RegisterCredentials {
 }
 
 export interface RefreshTokenRequest {
-  accessToken: string
-  refreshToken: string
+  accessToken?: string
 }
 
 export interface LogoutRequest {
-  refreshToken: string
+  refreshToken?: string
 }
 
 export interface ForgotPasswordRequest {
@@ -35,8 +42,6 @@ export interface ForgotPasswordRequest {
 }
 
 export interface ForgotPasswordResponseData {
-  email?: string
-  resetToken?: string
   message?: string
 }
 
@@ -45,6 +50,15 @@ export interface ResetPasswordRequest {
   token: string
   newPassword: string
   confirmNewPassword: string
+}
+
+export interface VerifyEmailRequest {
+  userId: string
+  token: string
+}
+
+export interface ResendVerificationEmailRequest {
+  email: string
 }
 
 export interface ChangePasswordRequest {
@@ -67,5 +81,3 @@ export const ROLES = {
   PHILANTHROPIST: 'Philanthropist',
   ADMIN: 'Admin',
 } as const
-
-

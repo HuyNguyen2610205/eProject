@@ -20,6 +20,7 @@ export interface DonateRequest {
   donorPhone?: string
   amount: number
   notes?: string
+  idempotencyKey?: string
   cardHolderName: string
   cardNumber: string
   expiryDate: string
@@ -42,6 +43,17 @@ export interface DonationResponse {
   cardLastFour?: string | null
   status: string
   notes?: string | null
+  createdAt: string
+  completedAt?: string | null
+  trackingToken?: string | null
+}
+
+export interface PublicDonationTrackResponse {
+  transactionCode: string
+  causeName: string
+  causeSlug: string
+  amount: number
+  status: string
   createdAt: string
   completedAt?: string | null
 }

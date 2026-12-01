@@ -81,7 +81,7 @@ CREATE TABLE [Permissions] (
     [Name] nvarchar(200) NOT NULL,
     [GroupName] nvarchar(100) NOT NULL,
     [Description] nvarchar(500) NULL,
-    [CreatedAt] datetime2 NOT NULL,
+    [CreatedAt] datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT [PK_Permissions] PRIMARY KEY ([Id])
 );
 GO
@@ -225,7 +225,7 @@ GO
 CREATE TABLE [RolePermissions] (
     [RoleId] uniqueidentifier NOT NULL,
     [PermissionId] uniqueidentifier NOT NULL,
-    [CreatedAt] datetime2 NOT NULL,
+    [CreatedAt] datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT [PK_RolePermissions] PRIMARY KEY ([RoleId], [PermissionId]),
     CONSTRAINT [FK_RolePermissions_AspNetRoles_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [AspNetRoles] ([Id]) ON DELETE CASCADE,
     CONSTRAINT [FK_RolePermissions_Permissions_PermissionId] FOREIGN KEY ([PermissionId]) REFERENCES [Permissions] ([Id]) ON DELETE CASCADE
@@ -237,7 +237,7 @@ CREATE TABLE [UserPermissions] (
     [UserId] uniqueidentifier NOT NULL,
     [PermissionId] uniqueidentifier NOT NULL,
     [IsGranted] bit NOT NULL,
-    [CreatedAt] datetime2 NOT NULL,
+    [CreatedAt] datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT [PK_UserPermissions] PRIMARY KEY ([UserId], [PermissionId]),
     CONSTRAINT [FK_UserPermissions_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE,
     CONSTRAINT [FK_UserPermissions_Permissions_PermissionId] FOREIGN KEY ([PermissionId]) REFERENCES [Permissions] ([Id]) ON DELETE CASCADE
@@ -346,7 +346,8 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[AspNetRoles] WHERE [NormalizedName] = N'PHIL
     VALUES (NEWID(), N'Philanthropist', N'PHILANTHROPIST', NEWID(), N'Nhà từ thiện đồng hành đã xác minh');
 GO
 
--- Seed Default Admin User: admin@eproject.com / Admin@123
+-- DEVELOPMENT/TESTING SEED ONLY: Do NOT use default demo credentials in Staging/Production!
+-- Seed Default Admin User for Local Dev (EmailConfirmed = 1)
 IF NOT EXISTS (SELECT 1 FROM [dbo].[AspNetUsers] WHERE [NormalizedEmail] = N'ADMIN@EPROJECT.COM')
 BEGIN
     DECLARE @AdminId UNIQUEIDENTIFIER = NEWID();

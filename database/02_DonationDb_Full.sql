@@ -68,6 +68,11 @@ CREATE TABLE [Donations] (
     [CardLastFour] nvarchar(10) NULL,
     [Status] nvarchar(50) NOT NULL,
     [Notes] nvarchar(500) NULL,
+    [TrackingTokenHash] varbinary(32) NULL,
+    [IdempotencyKey] nvarchar(100) NULL,
+    [IdempotencyScope] nvarchar(128) NOT NULL CONSTRAINT [DF_Donations_IdempotencyScope] DEFAULT N'legacy',
+    [RequestFingerprint] nvarchar(64) NULL,
+    [FingerprintKeyId] nvarchar(32) NULL,
     [CreatedAt] datetime2 NOT NULL,
     [CompletedAt] datetime2 NULL,
     CONSTRAINT [PK_Donations] PRIMARY KEY ([Id]),
@@ -122,6 +127,9 @@ GO
 
 
 CREATE UNIQUE INDEX [IX_Donations_TransactionCode] ON [Donations] ([TransactionCode]);
+GO
+
+CREATE UNIQUE INDEX [IX_Donations_IdempotencyScope_IdempotencyKey] ON [Donations] ([IdempotencyScope], [IdempotencyKey]) WHERE [IdempotencyKey] IS NOT NULL;
 GO
 
 

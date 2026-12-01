@@ -66,6 +66,7 @@ public class ProgrammeService : IProgrammeService
 
         var programmes = await query
             .OrderByDescending(p => p.StartDate)
+            .ThenBy(p => p.Id)
             .Select(p => new ProgrammeResponse
             {
                 Id = p.Id,

@@ -1,0 +1,45 @@
+# Status Mail số 2 — Báo cáo Tiến độ & Chuẩn bị Bàn giao eProject
+
+**Ngày gửi dự kiến:** 01/12/2026  
+**Dự án:** Give-AID NGO Platform (*Rooted Together*) — Phiên bản `v2.2`  
+**Kính gửi:** eProjects Team / Giảng viên hướng dẫn  
+**Nhánh làm việc:** `develop`  
+
+---
+
+## 1. Tóm tắt Trạng thái Hiện tại
+
+Nhóm dự án đã hoàn tất toàn bộ giai đoạn khắc phục bảo mật **P0 (Mục 1–6)**, hoàn thiện chức năng & kỹ thuật **P1 (Mục 7–16)**, bộ yêu cầu nâng cấp kiến trúc & độ tin cậy **v2.2 (`R-01` → `R-10`)**, kiểm thử tự động đa tầng (**Unit + Integration + Playwright E2E + CI workflow**) và hồ sơ tài liệu bàn giao đồng bộ.
+
+## 2. Các Hạng mục Đã Hoàn thành & Xác minh
+
+- **Kiến trúc & Bảo mật Nâng cao (`v2.0` + `v2.2`):**
+  - Hoàn thiện xác thực email bắt buộc, quên/đặt lại mật khẩu, Password Policy 8 ký tự, Lockout 5/5 và **HttpOnly Cookie Refresh Token + Rotation/Reuse Detection + Signed CSRF + Single-Flight Refresh**.
+  - **Idempotency quyên góp chuẩn hóa (`R-01`):** Khóa `IdempotencyScope NOT NULL` + chữ ký HMAC-SHA256 `RequestFingerprint` (trả HTTP `409 Conflict` khi dùng lại key với payload khác) và **không trả `TrackingToken` thô trong HTTP `POST /api/donations`** (chỉ gửi qua email biên lai đã mã hóa).
+  - **Bảo vệ Transactional Outbox (`R-03`):** Toàn bộ email, token, link và lời nhắn trong Outbox/RabbitMQ được mã hóa **AES-256-GCM** gắn AAD (`PayloadVersion|EventType|MessageId`), hỗ trợ xoay vòng khóa `PreviousKeys` qua các lần restart.
+  - **Database-per-Service 4 DB (`R-02`):** Tạo database riêng `NotificationDb` (`04_NotificationDb_Full.sql` + EF Core Migration `InitialNotificationDb`) chứa bảng `ProcessedMessages` (Unique Index `(MessageId, ConsumerName)`, Lease/RowVersion CAS, cleanup retention >= 14 ngày) phục vụ **at-least-once delivery kèm durable deduplication**.
+  - **Khôi phục Friend Invitation & Redis Distributed Rate Limiting (`R-06`):** Khôi phục toàn vẹn `EmailInvitations` (forward migration `20261201_Restore_EmailInvitations.sql`), API `POST /api/content/invitations` lấy danh tính từ JWT claims, `InviteFriendModal` trên Frontend, Outbox -> Mailpit và **Redis distributed fixed-window rate limiter** (`StackExchange.Redis`) chia sẻ hạn mức liên instance.
+  - **Phạm vi SMTP (`R-08`):** Nghiệm thu toàn bộ luồng email qua **Mailpit** (`localhost:1025` / `http://localhost:8025`); `MailKitEmailSender` giữ nguyên enforcement bắt buộc TLS + kiểm chứng certificate ở Staging/Production. *(Lưu ý minh bạch: Kết nối SMTP Provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu local này).*
+
+- **Kết quả Kiểm thử Tự động Mới nhất (01/12/2026):**
+  - **Backend Release Build:** `0 Warnings, 0 Errors`.
+  - **Backend Unit Tests (`GiveAid.Tests`):** **56/56 Passed** (`0 Skipped`) kèm XPlat Code Coverage (`coverage.cobertura.xml`).
+  - **Backend Integration Tests (`GiveAid.IntegrationTests` — Testcontainers SQL Server 2022, RabbitMQ, Mailpit, Redis, YARP):** **10/10 Passed** (`0 Skipped`).
+  - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 13 tests Passed**, `vite build` thành công.
+  - **Frontend Playwright E2E (Chromium headless trên stack thật):** **4/4 test cases trên 2 spec files Passed** (`49.3s`, `0 skipped`, `E2E_REQUIRE_ADMIN=true`).
+  - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`).
+  - **Secret Scan (`Gitleaks`):** Quét toàn bộ 13 commits lịch sử Git (`3.10 MB`) — `no leaks found` (exit code 0), cộng thêm job `secret-scan` trong CI.
+
+- **Bộ Hồ sơ Bàn giao Đã Hoàn thiện (`docs/`):**
+  - [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục, kèm vị trí đính kèm Certificate chính thức)
+  - [DATABASE_DOCUMENTATION.md](./DATABASE_DOCUMENTATION.md) + 4 ERD nguồn ([IdentityDb.mmd](./erd/IdentityDb.mmd), [DonationDb.mmd](./erd/DonationDb.mmd), [ContentDb.mmd](./erd/ContentDb.mmd), [NotificationDb.mmd](./erd/NotificationDb.mmd))
+  - [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md) (20 AC SRS + Ma trận 29 tiêu chí cuối)
+  - [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) & [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)
+
+## 3. Đầu việc Cuối cùng Trước Buổi Nghiệm thu
+
+1. Commit & push nhánh `develop` để kích hoạt workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) chạy toàn bộ 5 jobs (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) trên GitHub Actions và lưu Link/Run ID chứng nhận CI xanh.
+2. Đính kèm bản Certificate of Completion chính thức vào Báo cáo tổng hợp khi được Hội đồng cấp.
+
+Trân trọng,  
+Nhóm Phát triển Dự án Give-AID

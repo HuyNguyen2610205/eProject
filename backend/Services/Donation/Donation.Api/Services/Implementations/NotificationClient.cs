@@ -1,10 +1,12 @@
 using GiveAid.Shared.Events;
+using GiveAid.Shared.Security;
 using MassTransit;
 
 namespace Donation.Api.Services.Implementations;
 
 public class NotificationClient(
     IPublishEndpoint publishEndpoint,
+    IOutboxPayloadProtector payloadProtector,
     ILogger<NotificationClient> logger) : Interfaces.INotificationClient
 {
     public async Task<bool> SendDonationThankYouEmailAsync(
@@ -13,19 +15,27 @@ public class NotificationClient(
         string transactionCode,
         decimal amount,
         string causeName,
+        string? trackingToken = null,
+        Guid? donationId = null,
         CancellationToken cancellationToken = default)
     {
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(DonationCompletedEvent);
+
         await publishEndpoint.Publish(new DonationCompletedEvent(
-            Guid.Empty,
+            donationId ?? Guid.Empty,
             transactionCode,
-            donorName,
-            toEmail,
+            payloadProtector.Protect(donorName, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(toEmail, messageId, eventType, payloadVersion),
             amount,
             causeName,
-            DateTime.UtcNow), cancellationToken);
+            DateTime.UtcNow,
+            payloadProtector.ProtectOptional(trackingToken, messageId, eventType, payloadVersion),
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
 
-        logger.LogInformation("Đã đưa sự kiện DonationCompletedEvent vào Outbox/RabbitMQ cho {Email} (Mã GD: {Code})",
-            toEmail, transactionCode);
+        logger.LogInformation("Đã đưa sự kiện DonationCompletedEvent vào Outbox/RabbitMQ (Mã GD: {Code}).",
+            transactionCode);
         return true;
     }
 }

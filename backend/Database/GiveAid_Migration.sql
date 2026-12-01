@@ -201,6 +201,8 @@ BEGIN TRY
             [CardLastFour] NVARCHAR(10) NULL,
             [Status] NVARCHAR(50) NOT NULL DEFAULT N'Pending',
             [Notes] NVARCHAR(500) NULL,
+            [TrackingTokenHash] VARBINARY(32) NULL,
+            [IdempotencyKey] NVARCHAR(100) NULL,
             [CreatedAt] DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
             [CompletedAt] DATETIME2(7) NULL,
             CONSTRAINT [PK_Donations] PRIMARY KEY CLUSTERED ([Id] ASC),
@@ -350,33 +352,6 @@ BEGIN TRY
     ELSE
     BEGIN
         PRINT N'[SKIP] Bảng [QueryReplies] đã tồn tại.';
-    END
-
-    -- ========================================================================
-    -- 13. BẢNG EmailInvitations: NHẬT KÝ MỜI BẠN BÈ QUA EMAIL
-    -- ========================================================================
-    IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[EmailInvitations]') AND type = 'U')
-    BEGIN
-        CREATE TABLE [dbo].[EmailInvitations] (
-            [Id] INT IDENTITY(1,1) NOT NULL,
-            [SenderUserId] UNIQUEIDENTIFIER NULL,
-            [SenderName] NVARCHAR(150) NOT NULL,
-            [SenderEmail] NVARCHAR(256) NOT NULL,
-            [RecipientEmail] NVARCHAR(256) NOT NULL,
-            [Message] NVARCHAR(1000) NULL,
-            [Status] NVARCHAR(50) NOT NULL DEFAULT N'Sent',
-            [SentAt] DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
-            CONSTRAINT [PK_EmailInvitations] PRIMARY KEY CLUSTERED ([Id] ASC),
-            CONSTRAINT [FK_EmailInvitations_AspNetUsers_SenderUserId] FOREIGN KEY ([SenderUserId]) REFERENCES [dbo].[AspNetUsers] ([Id]) ON DELETE SET NULL,
-            CONSTRAINT [CK_EmailInvitations_Status] CHECK ([Status] IN (N'Sent', N'Failed'))
-        );
-
-        CREATE NONCLUSTERED INDEX [IX_EmailInvitations_SenderUserId] ON [dbo].[EmailInvitations] ([SenderUserId] ASC);
-        PRINT N'[OK] Đã tạo bảng [EmailInvitations].';
-    END
-    ELSE
-    BEGIN
-        PRINT N'[SKIP] Bảng [EmailInvitations] đã tồn tại.';
     END
 
     -- ========================================================================

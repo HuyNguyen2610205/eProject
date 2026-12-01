@@ -19,6 +19,7 @@
     <Project Path="Services/Notification/Notification.Api/Notification.Api.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj" />
     <Project Path="Tests/GiveAid.Tests/GiveAid.Tests.csproj" />
   </Folder>
 </Solution>

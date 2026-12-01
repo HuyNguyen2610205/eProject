@@ -118,12 +118,13 @@ export function ProgrammesPage() {
   const isVi = i18n.language?.startsWith('vi')
   const { user, isAuthenticated } = useAuth()
 
-  const { data: programmesData } = useProgrammesQuery()
+  const { data: programmesData, isLoading: isLoadingProgrammes } = useProgrammesQuery()
   const registerMutation = useRegisterProgrammeMutation()
 
   const programmes = useMemo(() => {
+    if (isLoadingProgrammes) return []
     return programmesData && programmesData.length > 0 ? programmesData : FALLBACK_PROGRAMMES
-  }, [programmesData])
+  }, [programmesData, isLoadingProgrammes])
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
@@ -373,7 +374,11 @@ export function ProgrammesPage() {
         {/* 3. PROGRAMMES 3-COLUMN CARDS GRID                        */}
         {/* ======================================================== */}
         <section className="mb-16">
-          {filteredProgrammes.length === 0 ? (
+          {isLoadingProgrammes ? (
+            <div className="py-16 text-center text-sm text-ink/65 dark:text-cream/70">
+              {isVi ? 'Đang tải danh sách chương trình...' : 'Loading programmes...'}
+            </div>
+          ) : filteredProgrammes.length === 0 ? (
             <div className="border border-dashed border-sage dark:border-white/10 bg-white/50 dark:bg-[#1A231E]/50 py-16 px-8 rounded-3xl flex flex-col items-center text-center space-y-3">
               <div className="w-12 h-12 flex items-center justify-center rounded-2xl bg-forest/10 text-forest mx-auto">
                 <Search className="w-6 h-6" />

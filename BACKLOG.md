@@ -1,86 +1,72 @@
-# BACKLOG DỰ ÁN GIVE-AID (ROOTED TOGETHER)
+# BACKLOG DỰ ÁN GIVE-AID (*ROOTED TOGETHER*)
 
-> **Cập nhật:** 15/11/2026  
-> **Nguồn yêu cầu:** `NGO-website.doc` (bài toán 2 module ADMIN/USER) & `Project Specification - NGO.DOC` (quy định bàn giao Aptech eProject)  
-> **Liên kết:** [ROADMAP.md](./ROADMAP.md) — tiến độ theo milestone · [MASTER_RULE.md](./MASTER_RULE.md) — quy tắc làm việc · [DESIGN.md](./DESIGN.md) — tiêu chuẩn thiết kế Superdesign  
-> **Ghi chú stack:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`) + YARP API Gateway + React 19 Client (Tailwind CSS, Vite, TanStack Query, i18n).
+> **Cập nhật:** 01/12/2026  
+> **Nguồn yêu cầu:** `NGO-website.doc`, `Project Specification - NGO.DOC` & Kế hoạch hoàn thiện v2.2 ([Ke-hoach-hoan-thien-Give-AID-v2.2.md](./Ke-hoach-hoan-thien-Give-AID-v2.2.md))  
+> **Liên kết:** [ROADMAP.md](./ROADMAP.md) · [PROJECT_REPORT.md](./docs/PROJECT_REPORT.md) · [TESTING_DOCUMENTATION.md](./docs/TESTING_DOCUMENTATION.md) · [DESIGN.md](./DESIGN.md)  
+> **Stack:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) + YARP API Gateway + Redis 7 + RabbitMQ/MassTransit Outbox (AES-256-GCM AAD) + Mailpit (Dev) + React 19 + Playwright.
 
 ---
 
-## I. BẢNG PHỦ YÊU CẦU ĐỀ BÀI (SPEC COVERAGE)
+## I. BẢNG PHỦ YÊU CẦU ĐỀ BÀI & BẢO MẬT (CẬP NHẬT 01/12/2026 — v2.2)
 
-| Yêu cầu trong spec | Hiện trạng (15/11/2026) |
+| Yêu cầu trong spec / Kế hoạch v2.2 | Hiện trạng thực tế |
 | :--- | :--- |
-| Menu Home, Donate, Help Centre, About us, Our Partners, REGISTER | ✅ Header đầy đủ, điều hướng mượt mà, hỗ trợ i18n Anh/Việt |
-| ADMIN: sửa Partner, About us (7 sub-links), Help Centre, Contact, donation link | ✅ Xong (API + Admin Portal 9/9 trang nối API thật, đã dọn sạch sub-header thừa) |
-| ADMIN: danh mục Donation/Cause (Children, Education, Disabled, Woman, Youth, Elderly) | ✅ Xong (`AdminCausesPage` CRUD + toggle status) |
-| ADMIN: xem toàn bộ thành viên đã đăng ký | ✅ Xong (`AdminUsersPage` + Gateway route `/api/users` AdminOnly) |
-| ADMIN: thêm NGO, Programme, Gallery | ✅ Xong (`AdminNgosPage`, `AdminProgrammesPage` Superdesign, `AdminGalleryPage`) |
-| ADMIN: trả lời queries | ✅ Xong (`AdminQueriesPage` — trả lời nhiều lượt + mark resolved) |
-| USER: đăng ký tài khoản (personal + professional data) | ✅ Xong (Superdesign `/register` có trường Occupation, đo độ mạnh mật khẩu, trust seals) |
-| USER: login an toàn | ✅ Xong (Superdesign `/login` 2 cột câu chuyện sứ mệnh, tab segmented, bảo mật SSL) |
-| USER: donate chọn cause + validate thẻ (dummy) | ✅ Xong (Luhn, **$1–$100.000 USD**, mã GD `GD-...`, biên lai email S2S) |
-| USER: mail mời bạn bè | ✅ API `POST /api/content/invitations` đã live 100% |
-| USER: raise query | ✅ Xong (form Help Centre trên Home + trang Contact riêng) |
-| USER: đăng ký tham gia programme | ✅ Xong (modal guest/member trên `ProgrammesPage`) |
-| Navigation user-friendly, uniform | ✅ Routes thống nhất, layout Neoclassical Botanical sang trọng, responsive |
-
-**Kết luận (15/11):** Toàn bộ API Backend, Bảo mật Gateway và Giao diện Người dùng/Admin theo chuẩn Superdesign đã hoàn thành 100%. Hệ thống sẵn sàng cho công tác nghiệm thu đồ án.
+| Menu Home, Donate, Track Donation, Help Centre, About us, Partners, Register | ✅ Đầy đủ điều hướng, hỗ trợ i18n Việt/Anh, thêm trang công khai `/donations/track` |
+| ADMIN: sửa Partner, About us (7 sub-links), Help Centre, Contact, link Mailpit (Dev) | ✅ Hoàn thành (API + Admin Portal + nút Mailpit chỉ hiển thị cho Admin) |
+| ADMIN: danh mục Donation/Cause & Phê duyệt Nhà từ thiện | ✅ Hoàn thành (`AdminCausesPage`, `AdminCampaignEditorPage`, `AdminPhilanthropistRequestsPage`) |
+| ADMIN: xem & khóa/mở khóa thành viên; quản lý NGO, Programme, Gallery | ✅ Hoàn thành (`AdminUsersPage`, `AdminNgosPage`, `AdminProgrammesPage`, `AdminGalleryPage`) |
+| ADMIN: trả lời Help Centre queries nhiều lượt + gửi email Outbox | ✅ Hoàn thành (`AdminQueriesPage` + `QueriesController` + Outbox AES-256-GCM + RabbitMQ consumer) |
+| USER: đăng ký (8-char policy, không cấp JWT trước verify) & Email Verification E2E | ✅ Hoàn thành (Mailpit Dev / SMTP TLS Prod bắt buộc ngoài Dev, `VerifyEmailPage` StrictMode-safe) |
+| USER: login an toàn (`HttpOnly` Cookie, CSRF signed double-submit, Lockout 5/5) | ✅ Hoàn thành (`AuthController`, `CsrfProtection`, single-flight `apiClient`) |
+| USER: donate mock USD ($1–$100.000, Luhn 16 số, expiry, CVV) & Idempotency `409` | ✅ Hoàn thành (`DonationFingerprintHelper` HMAC-SHA256, `useDonationIdempotencyKey`, không trả `TrackingToken` qua HTTP, tra cứu `/donations/track`) |
+| USER: mời bạn bè qua email (*Invite Friend*) | ✅ **Đã khôi phục đầy đủ (`R-06`):** `EmailInvitation` (`20261201_Restore_EmailInvitations.sql`), `InvitationsController`, Outbox AES-GCM, **Redis 7 rate limiting**, `InviteFriendModal.tsx` |
+| USER: raise query & đăng ký tham gia Programme | ✅ Hoàn thành (`ContactPage`, `HelpCentreSection`, `ProgrammesPage` guard tải danh sách & chống trùng lặp) |
+| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local: `56` Unit, `13` Vitest, `10` Integration, `4/4` Playwright test cases trên `2` spec files (`E2E_REQUIRE_ADMIN=true`, 0 skipped), Gitleaks `0 leaks`; CI chờ push lấy Run ID |
 
 ---
 
 ## II. BACKLOG THEO MỨC ƯU TIÊN
 
-### P0 — Chặn đạt yêu cầu đề bài (01–07/11, thuộc Milestone 1–4) — ✅ HOÀN TẤT
-- [x] **B1 (✅ 03/11).** Admin Portal — khung + route guard: `AdminLayout.tsx`, `AdminRoute.tsx`, routes `/admin/*`.
-- [x] **B2 (✅ 04/11).** Admin: Quản lý người dùng — `AdminUsersPage.tsx` (tìm kiếm, phân trang, khóa/mở khóa); Gateway route `/api/users` policy `AdminOnly`.
-- [x] **B3 (✅ 03/11).** Admin: Duyệt & trả lời Help Centre — `AdminQueriesPage.tsx` (lọc, trả lời nhiều lượt, mark resolved).
-- [x] **B4 (✅ 03/11).** Admin: CRUD Causes — `AdminCausesPage.tsx` (tạo/sửa/toggle-status).
-- [x] **B5 (✅ 03/11).** Admin: CRUD NGO + Programme + Gallery + Partner + About CMS — 5 trang riêng, nối API thật.
-- [x] **B6 (✅ 03/11).** Profile: tab Lịch sử quyên góp (`my-history`) + Sự kiện đã tham gia (`my-registrations`).
-- [x] **B7 (✅ 03/11).** Modal đăng ký Programme — guest nhập email / member tự điền trên `ProgrammesPage.tsx`.
-- [x] **B8 (✅ 03/11).** Hiển thị 7 trang About CMS — `/about/:slug` (`AboutCmsPage.tsx`) + liệt kê trang con đã công bố.
-- [x] **B-extra (✅ 04/11).** Chuyển đổi tiền tệ toàn hệ thống VNĐ → USD: backend validate $1–$100.000, `formatCurrency` USD, preset Donate $25–$1000.
-- [x] **B-extra-2 (✅ 04/11).** Tách biệt Database Vật lý (Database-per-service): Khởi tạo và vận hành độc lập `IdentityDb`, `DonationDb`, `ContentDb`.
+### P0 — Bảo mật & Sửa lỗi Bắt buộc (Hạng mục 1–6) — ✅ HOÀN TẤT (30/11/2026)
+- [x] **Item 1:** Hoàn thiện Email Verification E2E (`/verify-email`, `UserId`, `history.replaceState`, `no-referrer`, không lộ token).
+- [x] **Item 2:** Sửa Resend Verification & bảo vệ Forgot Password (chống enumeration, rate limit Gateway `email-action-limit`, gửi qua Outbox).
+- [x] **Item 3:** Bảo mật Donation Tracking API (`PublicDonationTrackResponse` không PII, SHA-256 hash 32B + `FixedTimeEquals`, rotate token, rate limit `tracking-limit`, trang `DonationTrackPage.tsx`).
+- [x] **Item 4:** Sửa bảo mật SMTP (`MailKitEmailSender.cs` bỏ callback bypass SSL, bắt buộc TLS + cert validation ngoài Development). *(Lưu ý `R-08`: đợt này chỉ test local qua Mailpit; SMTP provider TLS Staging/Prod chưa test thực tế).*
+- [x] **Item 5:** Sửa Password Reset Email Link (`FrontendBaseUrl`, encode URL, thu hồi phiên cũ khi reset thành công).
+- [x] **Item 6:** Quản lý Credentials & Secrets + quét Gitleaks (gỡ `appsettings.Development.json` khỏi git tracking, tách `.env` / `.env.example`, giữ ổn định keys giữa các lần `start.ps1`).
 
-### P1 — Tối ưu Superdesign, UX & Nghiệm thu E2E (08–15/11, Milestone 5–6) — ✅ HOÀN TẤT
-- [x] **B9 (✅ 03/11).** Admin Dashboard thống kê dòng tiền — `AdminDashboardPage.tsx` dùng `/admin/stats` + `/admin/all` + tổng thành viên.
-- [x] **B10 (✅ 03/11).** Trang Contact Us riêng — `ContactPage.tsx` dùng `submitQuery`.
-- [x] **B-superdesign-1 (✅ 14/11).** Thiết kế lại `/admin/programmes` theo Superdesign: 4 thẻ KPI động, thanh lọc & tìm kiếm, bảng dữ liệu hiện đại, modal tình nguyện viên.
-- [x] **B-superdesign-2 (✅ 14/11).** Dọn dẹp sub-headers/tags thừa trên toàn bộ 9 trang Admin để tăng tính chuyên nghiệp.
-- [x] **B-superdesign-3 (✅ 14/11).** Cố định (`sticky`) các nút thao tác bên phải màn hình quản trị để không bị trôi khi cuộn trang dài.
-- [x] **B-superdesign-4 (✅ 14/11).** Sửa khoảng cách viền nút "Tạo chiến dịch mới" trên `/admin/campaigns`.
-- [x] **B-data-reset (✅ 14/11).** Reset toàn bộ dữ liệu số tiền quyên góp các chiến dịch về $0 (0% funded) phục vụ demo thực tế.
-- [x] **B-profile (✅ 15/11).** Xóa bỏ phần huy hiệu cấp bậc nhà tài trợ thừa tại trang cá nhân `/profile`.
-- [x] **B-superdesign-5 (✅ 15/11).** Thiết kế lại toàn diện `/login` & `/register` theo Superdesign & `DESIGN.md`:
-  - 2 cột (câu chuyện thương hiệu bên trái, form chuyển đổi bên phải).
-  - Thanh tab segmented control chuyển đổi giữa Đăng nhập / Đăng ký.
-  - Loại bỏ hoàn toàn nút Google & Apple ID.
-  - Đo độ mạnh mật khẩu 3 phân đoạn, floating icons, trust badges bảo mật SSL.
-- [x] **B12 (✅ 15/11).** Kiểm thử nghiệm thu toàn diện 20 tiêu chí AC-01..AC-20 (Mục 9 SRS) — đạt 100%.
+### P1 — Chức năng, Kỹ thuật, Kiến trúc & Hardening v2.2 (Hạng mục 7–16, `R-01`–`R-06`) — ✅ HOÀN TẤT (01/12/2026)
+- [x] **Item 7:** Ép buộc `EmailConfirmed == true` và `IsActive == true` khi cấp JWT/Refresh.
+- [x] **Item 8:** Hoàn thiện Account Lockout (`lockoutOnFailure: true`, 5 lần sai / 5 phút, reset counter).
+- [x] **Item 9:** Thống nhất Password Policy 8 ký tự (BE `PasswordPolicy.cs` + `CommonPasswordValidator` & FE `passwordPolicy.ts`).
+- [x] **Item 10:** Chuyển Refresh Token sang `HttpOnly` Cookie + Signed CSRF + Single-Flight Refresh (`apiClient.ts`, `tokenStorage.ts`).
+- [x] **Item 11:** Hoàn thiện Card Validation (Luhn 16 chữ số, expiry `MM/YY`, CVV 3–4 số; không lưu PAN/CVV).
+- [x] **Item 12:** Bảo vệ Email Template (HTML-encode toàn bộ input động, URL encode, scheme allowlist).
+- [x] **Item 13 (`R-01`):** Retry SQL `TransactionCode` collision (`2601/2627`) + `IdempotencyScope` + HMAC-SHA256 `RequestFingerprint` (`409 IDEMPOTENCY_KEY_CONFLICT`) + không trả `TrackingToken` trong HTTP create response + `useDonationIdempotencyKey.ts`.
+- [x] **Item 14 (`R-06`):** Khôi phục Friend Invitation qua forward migration `20261201_Restore_EmailInvitations.sql`, `InvitationsController`, ContentDb Transactional Outbox, **Redis 7 distributed rate limiting (`429`)** và `InviteFriendModal.tsx` (kèm nút Mailpit cho Admin).
+- [x] **Item 15 (`R-02`, `R-03`):** RabbitMQ & MassTransit với **OutboxPayloadProtector** (AES-256-GCM + AAD = `MessageId`), tách CSDL thứ 4 **`NotificationDb`** (`04_NotificationDb_Full.sql`, EF Core migration `InitialNotificationDb`, bảng `ProcessedMessages` + Lease/RowVersion CAS theo mô hình *at-least-once + durable deduplication*).
+- [x] **Item 16:** Docker Compose Dev (`RabbitMQ`, `Redis 7`, `Mailpit`, `MSSQL`) + `docker-compose.prod.yml` mạng nội bộ (`config --quiet` = 0).
 
-### P2 — Bàn giao đồ án eProject (16–20/11, Milestone 7 — theo Project Specification)
-- [ ] **B14. Gửi Status Mail số 2** cho eProjects Team (hạn 17/11).
-- [ ] **B15. Project Report đầy đủ (13 mục theo spec):**
-  - [ ] Certificate of Completion
-  - [ ] Table of Contents
-  - [ ] Problem Definition
-  - [ ] Customer Requirement Specification (SRS v1.0)
-  - [ ] Project Plan
-  - [ ] E-R Diagrams (3 Database: `IdentityDb`, `DonationDb`, `ContentDb`)
-  - [ ] Algorithms (Luhn, Token Rotation, Gateway Security)
-  - [ ] GUI Standards Document (`DESIGN.md` Superdesign)
-  - [ ] Interface Design Document
-  - [ ] Task Sheet
-  - [ ] Project Review & Monitoring Report
-  - [ ] Unit Testing Check List (20 AC Criteria)
-  - [ ] Final Check List
-- [ ] **B16. Dữ liệu demo & Kịch bản thuyết trình:** Các chiến dịch chuẩn USD, tài khoản Admin/User, kịch bản quyên góp mượt mà.
-- [ ] **B17. Đóng gói mã nguồn & Backup Database bàn giao.**
+### P1 — Testing & Quality Assurance (Hạng mục 17–20) — ✅ ĐẠT TRÊN LOCAL (01/12/2026)
+- [x] **Item 17:** Backend Unit Tests (`56/56 Passed` + `coverage.cobertura.xml`) & Frontend Vitest (`13/13 Passed` trên `5` files).
+- [x] **Item 18:** Backend Integration Tests (`10/10 Passed` trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật).
+- [x] **Item 19 (`R-04`):** Frontend Playwright E2E (`4/4` test cases trên `2` spec files Passed trong `49.3s`, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, cleanup theo `TestRunId`).
+- [x] **Item 20 (`R-07`, `R-10`):** Cập nhật `.github/workflows/ci.yml` 5 jobs (`secret-scan` Gitleaks, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`).
+  - [ ] *Chờ thực hiện khi nộp:* Commit & push lên `develop` để lấy Link/Run ID chạy CI xanh trên GitHub Actions.
+
+### P2 — Tài liệu & Bàn giao eProject (Hạng mục 21–26, `R-05`, `R-08`, `R-09`) — ✅ HOÀN TẤT HỒ SƠ (01/12/2026)
+- [x] **Item 21:** [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md) (13/13 mục, cập nhật v2.2 & ghi rõ giới hạn SMTP `R-08`, chừa vị trí Certificate thật).
+- [x] **Item 22:** [docs/DATABASE_DOCUMENTATION.md](./docs/DATABASE_DOCUMENTATION.md) & **4 ERD** `.mmd` (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`).
+- [x] **Item 23:** [docs/TESTING_DOCUMENTATION.md](./docs/TESTING_DOCUMENTATION.md) (Checklists + 20 AC không N/A + 29 Final Criteria trung thực).
+- [x] **Item 24:** [docs/DEMO_SCRIPT.md](./docs/DEMO_SCRIPT.md) (Dữ liệu sạch + kịch bản Demo gồm Invite Friend -> Mailpit + fallback).
+- [x] **Item 25:** [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md) (Dev vs Prod + `NotificationDb`, `OUTBOX_ENCRYPTION_KEY_BASE64`, `backup-databases.ps1 -TrialRestore` 4 DB).
+- [x] **Item 26:** [docs/STATUS_MAIL_2.md](./docs/STATUS_MAIL_2.md), cập nhật `README.md`, `BACKLOG.md`, `ROADMAP.md`, Backup **4 DB** + SHA-256 + Trial Restore thành công, 0 liên kết tuyệt đối cá nhân (`R-05`).
+  - [ ] *Chờ thực hiện sau đánh giá:* Đính kèm bản Certificate of Completion chính thức được Aptech cấp.
 
 ---
 
-## III. TỔNG KẾT TIẾN ĐỘ & TÀI NGUYÊN (15/11/2026)
+## III. TỔNG KẾT HIỆN TRẠNG (01/12/2026)
 
-- **Tiến độ tổng thể dự án:** Đạt **~95%** toàn bộ khối lượng công việc theo đề tài eProject.
-- **Thời gian còn lại:** 5 ngày (16/11 – 20/11) tập trung hoàn toàn vào việc soạn thảo tài liệu báo cáo và đóng gói sản phẩm.
+- **Code, Bảo mật & Kiểm thử tự động local:** **100% đạt** (`56` Unit Tests, `13` Vitest, `10` Integration Tests, `4/4` Playwright E2E test cases, Gitleaks `0` leaks, `0` lỗi build/lint/typecheck).
+- **Hồ sơ Tài liệu Bàn giao (`docs/`):** **100% hoàn thành** theo v2.2 (`R-01`–`R-10`) với 4 ERD và **0** absolute local paths.
+- **Thao tác Git còn lại:** Người dùng kiểm tra diff và commit/push lên `develop` để ghi nhận kết quả chạy CI trên GitHub (và test SMTP TLS provider thật trước khi deploy Production).

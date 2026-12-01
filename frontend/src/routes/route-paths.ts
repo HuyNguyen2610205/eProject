@@ -7,6 +7,7 @@ export const ROUTES = {
   DONATE: '/donate',
   ABOUT: '/about',
   TRANSPARENCY: '/transparency',
+  DONATION_TRACK: '/donations/track',
   PROGRAMMES: '/programmes',
   PARTNERS: '/partners',
   CONTACT: '/contact',

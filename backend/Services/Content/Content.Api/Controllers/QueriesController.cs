@@ -2,6 +2,7 @@ using Content.Api.DTOs;
 using Content.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace Content.Api.Controllers;
@@ -120,33 +121,42 @@ public class QueriesController : ControllerBase
 
 [ApiController]
 [Route("api/content/[controller]")]
-public class InvitationsController : ControllerBase
+[Authorize]
+public class InvitationsController(IContentCmsService contentCmsService) : ControllerBase
 {
-    private readonly IContentCmsService _cmsService;
-
-    public InvitationsController(IContentCmsService cmsService)
-    {
-        _cmsService = cmsService;
-    }
-
     [HttpPost]
-    [Authorize]
+    [EnableRateLimiting("invitation-limit")]
     [ProducesResponseType(typeof(ApiResponse<InvitationResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<InvitationResponse>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> SendInvitation([FromBody] SendInvitationRequest request)
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> SendInvitation(
+        [FromBody] SendInvitationRequest request,
+        CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        if (!Guid.TryParse(userIdClaim, out var senderUserId))
+        if (!Guid.TryParse(userIdClaim, out var senderUserId) || senderUserId == Guid.Empty)
         {
-            return Unauthorized(ApiResponse<InvitationResponse>.Fail("Vui lòng đăng nhập để gửi lời mời bạn bè tham gia hoạt động từ thiện."));
+            return Unauthorized(ApiResponse<InvitationResponse>.Fail("Không thể xác thực thông tin người gửi."));
         }
 
-        var result = await _cmsService.SendFriendInvitationAsync(request, senderUserId);
+        var senderEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
+        var senderName = User.FindFirstValue("name")
+            ?? User.FindFirstValue("fullName")
+            ?? User.FindFirstValue(ClaimTypes.Name);
+
+        var result = await contentCmsService.SendFriendInvitationAsync(
+            senderUserId,
+            senderEmail,
+            senderName,
+            request,
+            cancellationToken);
+
         if (!result.Success)
         {
             return BadRequest(result);
         }
+
         return Ok(result);
     }
 }

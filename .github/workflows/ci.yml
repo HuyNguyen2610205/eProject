@@ -6,9 +6,32 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
 jobs:
-  backend:
-    name: Backend Build & Test (.NET 10)
+  # ─────────────────────────────────────────────────────────────
+  # JOB 0: Secret & Git History Scan (Gitleaks)
+  # ─────────────────────────────────────────────────────────────
+  secret-scan:
+    name: Secret Scan (Gitleaks Full History)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan across repo and history
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:latest \
+            detect --source=/repo --redact --verbose
+
+  # ─────────────────────────────────────────────────────────────
+  # JOB 1: Backend Unit Tests + Coverage
+  # ─────────────────────────────────────────────────────────────
+  backend-unit:
+    name: Backend Unit Tests (.NET 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,14 +44,68 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore backend/eProject.slnx
 
-      - name: Build solution
-        run: dotnet build backend/eProject.slnx -c Release --no-restore
+      - name: Build solution (Release)
+        run: dotnet build backend/eProject.slnx -c Release --no-restore --nologo
 
-      - name: Run unit tests
-        run: dotnet test backend/eProject.slnx -c Release --no-build --verbosity normal
+      - name: Run unit tests with coverage
+        run: |
+          dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj \
+            -c Release --no-build \
+            --collect:"XPlat Code Coverage" \
+            --logger "trx;LogFileName=unit-tests.trx" \
+            --results-directory TestResults/unit
 
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: |
+            TestResults/unit/**/*.trx
+            TestResults/unit/**/coverage.cobertura.xml
+          retention-days: 14
+
+  # ─────────────────────────────────────────────────────────────
+  # JOB 2: Backend Integration Tests (Testcontainers)
+  # ─────────────────────────────────────────────────────────────
+  backend-integration:
+    name: Backend Integration Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore backend/eProject.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build backend/eProject.slnx -c Release --no-restore --nologo
+
+      - name: Run integration tests
+        timeout-minutes: 10
+        run: |
+          dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj \
+            -c Release --no-build \
+            --logger "trx;LogFileName=integration-tests.trx" \
+            --results-directory TestResults/integration
+
+      - name: Upload integration test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: TestResults/integration/**/*.trx
+          retention-days: 14
+
+  # ─────────────────────────────────────────────────────────────
+  # JOB 3: Frontend Lint, TypeCheck, Vitest, Build
+  # ─────────────────────────────────────────────────────────────
   frontend:
-    name: Frontend Lint, Build & Test (Node 22)
+    name: Frontend Lint, TypeCheck, Build & Test (Node 22)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -46,11 +123,272 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
+      - name: Lint (oxlint)
         run: npm run lint
 
-      - name: Build
+      - name: TypeCheck
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Build (production)
         run: npm run build
 
-      - name: Test
-        run: npm test
+  # ─────────────────────────────────────────────────────────────
+  # JOB 4: Playwright E2E (Docker SQL + RabbitMQ + Mailpit)
+  # ─────────────────────────────────────────────────────────────
+  e2e-playwright:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    needs: [ backend-unit, frontend ]
+    timeout-minutes: 20
+    env:
+      FRONTEND_BASE_URL: http://localhost:5173
+      E2E_MAILPIT_URL: http://127.0.0.1:8025
+      E2E_REQUIRE_ADMIN: 'true'
+      E2E_TEST_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Generate ephemeral CI credentials
+        run: |
+          JWT_SECRET="$(openssl rand -hex 48)"
+          INTERNAL_SECRET="$(openssl rand -hex 32)"
+          OUTBOX_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+          DONATION_FINGERPRINT_KEY="$(openssl rand -hex 32)"
+          RABBITMQ_PASS="$(openssl rand -hex 20)"
+          MSSQL_SA_PASSWORD="GiveAid!$(openssl rand -hex 10)"
+          E2E_ADMIN_EMAIL="e2e.admin.$(date +%s)@example.com"
+          E2E_ADMIN_PASSWORD="CiAdmin!$(openssl rand -hex 8)aA1"
+
+          for val in "$JWT_SECRET" "$INTERNAL_SECRET" "$OUTBOX_ENCRYPTION_KEY" "$DONATION_FINGERPRINT_KEY" "$RABBITMQ_PASS" "$MSSQL_SA_PASSWORD" "$E2E_ADMIN_PASSWORD"; do
+            echo "::add-mask::$val"
+          done
+
+          {
+            echo "JWT_SECRET=$JWT_SECRET"
+            echo "INTERNAL_SECRET=$INTERNAL_SECRET"
+            echo "OUTBOX_ENCRYPTION_KEY=$OUTBOX_ENCRYPTION_KEY"
+            echo "DONATION_FINGERPRINT_KEY=$DONATION_FINGERPRINT_KEY"
+            echo "RABBITMQ_USER=giveaid_ci"
+            echo "RABBITMQ_PASS=$RABBITMQ_PASS"
+            echo "MSSQL_SA_PASSWORD=$MSSQL_SA_PASSWORD"
+            echo "E2E_ADMIN_EMAIL=$E2E_ADMIN_EMAIL"
+            echo "E2E_ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Start ephemeral Docker infrastructure (SQL Server, RabbitMQ, Mailpit)
+        run: |
+          docker run -d --name giveaid-ci-rabbitmq \
+            -p 5672:5672 -p 15672:15672 \
+            -e RABBITMQ_DEFAULT_USER="$RABBITMQ_USER" \
+            -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASS" \
+            rabbitmq:3.13-management-alpine
+
+          docker run -d --name giveaid-ci-mailpit \
+            -p 1025:1025 -p 8025:8025 \
+            axllent/mailpit:latest
+
+          docker run -d --name giveaid-ci-redis \
+            -p 6379:6379 \
+            redis:7-alpine
+
+          docker run -d --name giveaid-ci-mssql \
+            -p 1433:1433 \
+            -e ACCEPT_EULA=Y \
+            -e SA_PASSWORD="$MSSQL_SA_PASSWORD" \
+            -e MSSQL_PID=Developer \
+            mcr.microsoft.com/mssql/server:2022-latest
+
+          for i in $(seq 1 40); do
+            if docker exec giveaid-ci-rabbitmq rabbitmq-diagnostics -q ping >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+
+          for i in $(seq 1 30); do
+            if docker exec giveaid-ci-redis redis-cli ping >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+
+          for i in $(seq 1 60); do
+            if docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+
+      - name: Initialize databases
+        run: |
+          for sql in database/01_IdentityDb_Full.sql database/02_DonationDb_Full.sql database/03_ContentDb_Full.sql database/04_NotificationDb_Full.sql; do
+            docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I < "$sql"
+          done
+          if ls database/migrations/*.sql 1>/dev/null 2>&1; then
+            for m in database/migrations/*.sql; do
+              docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I < "$m"
+            done
+          fi
+
+      - name: Write ephemeral appsettings.Development.json for services
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          sa = os.environ["MSSQL_SA_PASSWORD"]
+          jwt = os.environ["JWT_SECRET"]
+          internal = os.environ["INTERNAL_SECRET"]
+          outbox_cfg = {
+              "CurrentKeyId": "outbox-v1",
+              "CurrentKey": os.environ["OUTBOX_ENCRYPTION_KEY"],
+          }
+          fp_cfg = {
+              "FingerprintKeyId": "donation-fp-v1",
+              "FingerprintKey": os.environ["DONATION_FINGERPRINT_KEY"],
+          }
+          rmq = {
+              "Host": "localhost",
+              "Port": 5672,
+              "VirtualHost": "/",
+              "Username": os.environ["RABBITMQ_USER"],
+              "Password": os.environ["RABBITMQ_PASS"],
+          }
+          app_cfg = {"FrontendBaseUrl": os.environ["FRONTEND_BASE_URL"]}
+          smtp = {
+              "Host": "localhost",
+              "Port": 1025,
+              "Username": "",
+              "Password": "",
+              "SenderEmail": "noreply@giveaid.local",
+              "SenderName": "Give-AID CI",
+              "EnableSsl": False,
+              "EnableStartTls": False,
+          }
+
+          def write_json(path, data):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as f:
+                  json.dump(data, f, indent=2)
+
+          write_json("backend/Gateway/ApiGateway/appsettings.Development.json", {
+              "Logging": {"LogLevel": {"Default": "Warning"}},
+              "JwtOptions": {"Secret": jwt},
+              "Redis": {"ConnectionString": "localhost:6379,abortConnect=false", "RequireDistributed": True},
+              "RateLimiting": {
+                  "EmailActionPermitLimit": 50,
+                  "EmailActionWindowMinutes": 1,
+                  "TrackingPermitLimit": 100,
+                  "TrackingWindowMinutes": 1,
+                  "AuthPermitLimit": 300,
+                  "AuthWindowMinutes": 1,
+                  "InvitationPermitLimit": 50,
+                  "InvitationWindowMinutes": 1,
+              },
+          })
+
+          for svc, db in [("Identity", "IdentityDb"), ("Donation", "DonationDb"), ("Content", "ContentDb")]:
+              payload = {
+                  "Logging": {"LogLevel": {"Default": "Warning"}},
+                  "JwtOptions": {"Secret": jwt},
+                  "InternalSecret": internal,
+                  "OutboxEncryption": outbox_cfg,
+                  "RabbitMq": rmq,
+                  "ConnectionStrings": {
+                      "DefaultConnection": f"Server=localhost,1433;Database={db};User Id=sa;Password={sa};TrustServerCertificate=True;"
+                  },
+              }
+              if svc in ("Identity", "Donation"):
+                  payload["AppOptions"] = app_cfg
+              if svc == "Donation":
+                  payload["DonationSecurity"] = fp_cfg
+              if svc == "Content":
+                  payload["Redis"] = {"ConnectionString": "localhost:6379,abortConnect=false", "RequireDistributed": True}
+                  payload["RateLimiting"] = {"InvitationPermitLimit": 50, "InvitationWindowMinutes": 1}
+              write_json(f"backend/Services/{svc}/{svc}.Api/appsettings.Development.json", payload)
+
+          write_json("backend/Services/Notification/Notification.Api/appsettings.Development.json", {
+              "Logging": {"LogLevel": {"Default": "Warning"}},
+              "InternalSecret": internal,
+              "AppOptions": app_cfg,
+              "OutboxEncryption": outbox_cfg,
+              "RabbitMq": rmq,
+              "SmtpOptions": smtp,
+              "ConnectionStrings": {
+                  "DefaultConnection": f"Server=localhost,1433;Database=NotificationDb;User Id=sa;Password={sa};TrustServerCertificate=True;MultipleActiveResultSets=true"
+              },
+          })
+          PY
+
+      - name: Restore & Build backend
+        run: |
+          dotnet restore backend/eProject.slnx
+          dotnet build backend/eProject.slnx -c Release --no-restore --nologo
+
+      - name: Install frontend dependencies & Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start backend microservices & frontend
+        run: |
+          dotnet run -c Release --project backend/Services/Notification/Notification.Api/Notification.Api.csproj --no-build --launch-profile http >/tmp/Notification.Api.log 2>&1 &
+          dotnet run -c Release --project backend/Services/Identity/Identity.Api/Identity.Api.csproj --no-build --launch-profile http >/tmp/Identity.Api.log 2>&1 &
+          dotnet run -c Release --project backend/Services/Donation/Donation.Api/Donation.Api.csproj --no-build --launch-profile http >/tmp/Donation.Api.log 2>&1 &
+          dotnet run -c Release --project backend/Services/Content/Content.Api/Content.Api.csproj --no-build --launch-profile http >/tmp/Content.Api.log 2>&1 &
+          dotnet run -c Release --project backend/Gateway/ApiGateway/ApiGateway.csproj --no-build --launch-profile http >/tmp/ApiGateway.log 2>&1 &
+          npm --prefix frontend run dev >/tmp/Frontend.log 2>&1 &
+
+          urls=("http://localhost:5121/health" "http://localhost:5131/health" "http://localhost:5141/health" "http://localhost:5151/health" "http://localhost:5169/health" "http://localhost:5173")
+          deadline=$((SECONDS + 90))
+          for url in "${urls[@]}"; do
+            while ! curl -sf "$url" >/dev/null 2>&1; do
+              if [[ $SECONDS -ge $deadline ]]; then
+                echo "Timeout waiting for $url"
+                exit 1
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Seed ephemeral CI admin user
+        run: |
+          curl -sf -X POST http://localhost:5169/api/auth/register \
+            -H "Content-Type: application/json" \
+            -d "{\"fullName\":\"E2E Ephemeral Admin\",\"email\":\"$E2E_ADMIN_EMAIL\",\"password\":\"$E2E_ADMIN_PASSWORD\",\"confirmPassword\":\"$E2E_ADMIN_PASSWORD\"}" >/dev/null
+          docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q \
+            "USE IdentityDb; UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='$E2E_ADMIN_EMAIL'; DECLARE @uid NVARCHAR(450)=(SELECT Id FROM AspNetUsers WHERE Email='$E2E_ADMIN_EMAIL'); DECLARE @rid NVARCHAR(450)=(SELECT Id FROM AspNetRoles WHERE NormalizedName='ADMIN'); IF @uid IS NOT NULL AND @rid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM AspNetUserRoles WHERE UserId=@uid AND RoleId=@rid) INSERT INTO AspNetUserRoles(UserId,RoleId) VALUES(@uid,@rid)"
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend
+        run: npm run e2e
+
+      - name: Upload Playwright report & failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
+      - name: Teardown CI containers & generated configs
+        if: always()
+        run: |
+          docker rm -f giveaid-ci-mssql giveaid-ci-rabbitmq giveaid-ci-mailpit giveaid-ci-redis >/dev/null 2>&1 || true
+          rm -f backend/Gateway/ApiGateway/appsettings.Development.json \
+                backend/Services/Identity/Identity.Api/appsettings.Development.json \
+                backend/Services/Donation/Donation.Api/appsettings.Development.json \
+                backend/Services/Content/Content.Api/appsettings.Development.json \
+                backend/Services/Notification/Notification.Api/appsettings.Development.json

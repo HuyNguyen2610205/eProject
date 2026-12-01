@@ -129,12 +129,17 @@ public class ContentDbContext : DbContext
             entity.HasIndex(qr => qr.QueryId);
         });
 
-        // EmailInvitation
+        // EmailInvitation (R-06)
         modelBuilder.Entity<EmailInvitation>(entity =>
         {
-            entity.ToTable("EmailInvitations");
-            entity.HasKey(ei => ei.Id);
-            entity.HasIndex(ei => ei.SenderUserId);
+            entity.ToTable("EmailInvitations", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_EmailInvitations_Status",
+                    "[Status] IN (N'Queued', N'Sent', N'Failed')");
+            });
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.SenderUserId);
         });
 
         // MassTransit Transactional Outbox tables

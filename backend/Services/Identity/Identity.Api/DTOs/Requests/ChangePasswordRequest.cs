@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Identity.Api.Configurations;
 
 namespace Identity.Api.DTOs.Requests;
 
@@ -8,7 +9,8 @@ public class ChangePasswordRequest
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Mật khẩu mới không được để trống")]
-    [MinLength(6, ErrorMessage = "Mật khẩu mới phải có ít nhất 6 ký tự")]
+    [MinLength(PasswordPolicy.MinimumLength, ErrorMessage = "Mật khẩu mới phải có ít nhất 8 ký tự")]
+    [StrongPassword]
     public string NewPassword { get; set; } = string.Empty;
 
     [Compare("NewPassword", ErrorMessage = "Mật khẩu xác nhận không khớp")]

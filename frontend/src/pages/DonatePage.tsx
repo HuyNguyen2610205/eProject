@@ -9,6 +9,8 @@ import { Campaign } from '@/types/charity'
 import { donationService } from '@/services/donationService'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { calculateProgress } from '@/utils/charityCalculations'
+import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { StoryDetailModal } from '@/components/causes/StoryDetailModal'
 import { FooterSection } from '@/components/home/FooterSection'
 import { ROUTES } from '@/routes/route-paths'
@@ -131,6 +133,7 @@ export function DonatePage() {
   const isEn = i18n.language.startsWith('en')
   const [searchParams] = useSearchParams()
   const { user, isAuthenticated } = useAuth()
+  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey()
   const { addDonation, campaigns: contextCampaigns } = useDonationModal()
 
   // Navigation steps: 2 = Choose your gift, 3 = Donor Information, 4 = Confirmation & Receipt
@@ -416,7 +419,7 @@ export function DonatePage() {
 
   const handleFillDemoCard = () => {
     setCardHolderName('MAYA THOMPSON')
-    setCardNumberDisplay('4532 0150 1234 5678')
+    setCardNumberDisplay('4242 4242 4242 4242')
     setExpiryDate('12/28')
     setCvv('888')
     if (!donorName) setDonorName('Maya Thompson')
@@ -507,29 +510,44 @@ export function DonatePage() {
         return
       }
 
-      if (!/^[0-9]{16}$/.test(cleanCardNumber)) {
-        setErrorMessage(isEn ? 'Card number must be exactly 16 digits.' : 'Số thẻ thanh toán phải có đủ 16 chữ số.')
+      if (!isValidLuhn(cleanCardNumber)) {
+        setErrorMessage(
+          isEn
+            ? 'Card number must be 16 digits and pass Luhn validation.'
+            : 'Số thẻ thanh toán phải gồm 16 chữ số và hợp lệ theo thuật toán Luhn.'
+        )
         return
       }
 
-      if (!/^(0[1-9]|1[0-2])\/?([0-9]{2})$/.test(validExpiry)) {
-        setErrorMessage(isEn ? 'Expiry date must follow MM/YY format (e.g. 12/28).' : 'Hạn thẻ phải theo định dạng MM/YY (ví dụ: 12/28).')
+      if (!isValidExpiryDate(validExpiry)) {
+        setErrorMessage(
+          isEn
+            ? 'Card has expired or expiry date format is invalid (MM/YY).'
+            : 'Thẻ thanh toán đã hết hạn hoặc định dạng MM/YY không hợp lệ.'
+        )
         return
       }
 
-      if (!/^[0-9]{3,4}$/.test(validCvv)) {
+      if (!isValidCvv(validCvv)) {
         setErrorMessage(isEn ? 'CVV security code must be 3 or 4 digits.' : 'Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.')
         return
       }
     } else {
-      // Demo fallback cho PayPal và Bank Transfer
-      cleanCardNumber = '4532015012345678'
+      // Demo fallback cho PayPal và Bank Transfer (Luhn valid)
+      cleanCardNumber = '4242424242424242'
       validCardHolder = donorName.toUpperCase()
       validExpiry = '12/28'
       validCvv = '888'
     }
 
     setIsSubmitting(true)
+    const idempotencyKey = getOrCreateKey({
+      causeId: Number(selectedCauseId),
+      amount,
+      donorEmail: donorEmail.trim(),
+      paymentMethod: 'MockCard',
+      cardLastFour: cleanCardNumber.slice(-4),
+    })
 
     try {
       const response = await donationService.donate({
@@ -539,6 +557,7 @@ export function DonatePage() {
         donorPhone: donorPhone.trim() || undefined,
         amount,
         notes: notes.trim() || undefined,
+        idempotencyKey,
         cardHolderName: validCardHolder,
         cardNumber: cleanCardNumber,
         expiryDate: validExpiry,
@@ -546,6 +565,7 @@ export function DonatePage() {
       })
 
       if (response.success && response.data) {
+        resetKey()
         setSuccessDonation(response.data)
         setStep(4)
         toast.success(isEn ? 'Donation successful! Thank you for your kindness.' : 'Quyên góp thành công! Cảm ơn tấm lòng của bạn.')
@@ -582,10 +602,16 @@ export function DonatePage() {
 
         window.scrollTo({ top: 100, behavior: 'smooth' })
       } else {
+        resetKey()
         setErrorMessage(response.message || (isEn ? 'Payment processing failed.' : 'Giao dịch quyên góp không thành công.'))
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
+        // Chỉ cấp key mới nếu Backend trả lỗi nghiệp vụ/xung đột (400/409/422);
+        // giữ nguyên key nếu mất mạng / timeout / 5xx để người dùng retry an toàn.
+        if (err.response && [400, 409, 422].includes(err.response.status)) {
+          resetKey()
+        }
         if (err.response?.data?.message) {
           setErrorMessage(err.response.data.message)
         } else if (err.response?.data?.errors) {
@@ -1495,7 +1521,7 @@ export function DonatePage() {
                               maxLength={19}
                               value={cardNumberDisplay}
                               onChange={handleCardNumberChange}
-                              placeholder="4532 0150 1234 5678"
+                              placeholder="4242 4242 4242 4242"
                               className="w-full rounded-xl border border-ink/15 bg-white py-3 px-3.5 text-sm font-mono font-semibold tracking-wider text-ink outline-none focus:border-forest"
                             />
                           </div>

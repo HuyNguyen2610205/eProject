@@ -30,7 +30,25 @@
     "logout": "Logout",
     "backToHome": "Return to Rooted Together Home",
     "accountFallback": "Account",
-    "adminConsole": "Admin Workspace"
+    "adminConsole": "Admin Workspace",
+    "mailpit": "Mailpit Inbox",
+    "inviteFriend": "Invite Friends"
+  },
+  "inviteFriend": {
+    "title": "Invite Friends",
+    "subtitle": "Share the mission and grow the Rooted Together community.",
+    "emailLabel": "Friend's Email",
+    "emailPlaceholder": "friend@example.com",
+    "messageLabel": "Personal Message (Optional)",
+    "messagePlaceholder": "Join me on Give-AID to support transparent charitable causes!",
+    "submit": "Send Invitation",
+    "sending": "Sending...",
+    "invalidEmail": "Please enter a valid recipient email address.",
+    "selfInviteError": "You cannot send an invitation to your own email address.",
+    "messageTooLong": "Personal message must not exceed 500 characters.",
+    "rateLimited": "You have sent too many invitations. Please try again in a few minutes.",
+    "genericError": "Unable to send invitation right now.",
+    "successToast": "Invitation sent to your friend!"
   },
   "footer": {
     "quickLinks": "Quick Links",

@@ -1,4 +1,5 @@
 using GiveAid.Shared.Events;
+using GiveAid.Shared.Security;
 using MassTransit;
 using MassTransit.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,8 +20,11 @@ public class NotificationConsumerTests
             .Setup(x => x.SendEmailAsync(It.IsAny<EmailSendRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
+        var protector = AesGcmOutboxPayloadProtector.CreateForTests();
+
         await using var provider = new ServiceCollection()
             .AddLogging()
+            .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg =>
             {
@@ -31,16 +35,17 @@ public class NotificationConsumerTests
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
+        var msgId = Guid.NewGuid();
         var evt = new DonationCompletedEvent(
             Guid.NewGuid(),
             "GD-20261126-0001",
-            "Tran Thi B",
-            "donor@test.com",
+            protector.Protect("Tran Thi B", msgId, nameof(DonationCompletedEvent), 1),
+            protector.Protect("donor@test.com", msgId, nameof(DonationCompletedEvent), 1),
             100m,
             "Emergency Relief",
             DateTime.UtcNow);
 
-        await harness.Bus.Publish(evt);
+        await harness.Bus.Publish(evt, ctx => { ctx.MessageId = msgId; });
 
         Assert.True(await harness.Consumed.Any<DonationCompletedEvent>());
 
@@ -62,8 +67,11 @@ public class NotificationConsumerTests
             .Setup(x => x.SendVerificationEmailAsync(It.IsAny<SendVerificationEmailRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
+        var protector = AesGcmOutboxPayloadProtector.CreateForTests();
+
         await using var provider = new ServiceCollection()
             .AddLogging()
+            .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg =>
             {
@@ -74,18 +82,23 @@ public class NotificationConsumerTests
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
+        var userId = Guid.NewGuid();
+        var msgId = Guid.NewGuid();
+        var link = $"http://localhost:5173/verify-email?userId={userId}&token=verify-token-123";
         await harness.Bus.Publish(new UserRegisteredVerificationEvent(
-            "newuser@test.com",
-            "New User",
-            "verify-token-123",
-            "http://localhost:5173/verify?token=verify-token-123",
-            DateTime.UtcNow));
+            userId,
+            protector.Protect("newuser@test.com", msgId, nameof(UserRegisteredVerificationEvent), 1),
+            protector.Protect("New User", msgId, nameof(UserRegisteredVerificationEvent), 1),
+            protector.Protect("verify-token-123", msgId, nameof(UserRegisteredVerificationEvent), 1),
+            protector.Protect(link, msgId, nameof(UserRegisteredVerificationEvent), 1),
+            DateTime.UtcNow), ctx => { ctx.MessageId = msgId; });
 
         Assert.True(await harness.Consumed.Any<UserRegisteredVerificationEvent>());
 
         emailSenderMock.Verify(
             x => x.SendVerificationEmailAsync(
                 It.Is<SendVerificationEmailRequest>(r =>
+                    r.UserId == userId &&
                     r.Email == "newuser@test.com" &&
                     r.Token == "verify-token-123"),
                 It.IsAny<CancellationToken>()),

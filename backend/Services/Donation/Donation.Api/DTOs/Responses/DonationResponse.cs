@@ -23,6 +23,21 @@ public class DonationResponse
     public DateTime? CompletedAt { get; set; }
 }
 
+/// <summary>
+/// Response trả về duy nhất một lần ngay sau khi tạo quyên góp thành công (bao gồm TrackingToken gốc để lưu giữ/tra cứu).
+/// Không sử dụng cho các API danh sách hoặc tra cứu công khai.
+/// </summary>
+public class DonationReceiptResponse : DonationResponse
+{
+    public string? TrackingToken { get; set; }
+}
+
+public class TrackingTokenRotateResponse
+{
+    public string TransactionCode { get; set; } = string.Empty;
+    public string TrackingToken { get; set; } = string.Empty;
+}
+
 public class DonationSummaryResponse
 {
     public decimal TotalAmountRaised { get; set; }

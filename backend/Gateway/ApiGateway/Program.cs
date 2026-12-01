@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using GiveAid.Shared.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -132,7 +133,8 @@ builder.Services.AddReverseProxy()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 5. Rate Limiting (chống brute-force đăng nhập và spam request)
+// 5. Distributed Rate Limiting (Redis-backed qua GiveAid.Shared khi cấu hình Redis, fallback In-Memory single-instance Dev)
+builder.Services.AddGiveAidDistributedRateLimiting(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -149,35 +151,82 @@ builder.Services.AddRateLimiter(options =>
     };
 
     options.AddPolicy("auth-limit", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 20,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var partitionKey = $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-auth",
+            partitionKey,
+            store,
+            builder.Configuration.GetValue<int?>("RateLimiting:AuthPermitLimit") ?? 20,
+            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:AuthWindowMinutes") ?? 1));
+    });
+
+    options.AddPolicy("email-action-limit", httpContext =>
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var partitionKey = $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-email-action",
+            partitionKey,
+            store,
+            builder.Configuration.GetValue<int?>("RateLimiting:EmailActionPermitLimit") ?? 3,
+            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:EmailActionWindowMinutes") ?? 5));
+    });
+
+    options.AddPolicy("tracking-limit", httpContext =>
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var partitionKey = $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-tracking",
+            partitionKey,
+            store,
+            builder.Configuration.GetValue<int?>("RateLimiting:TrackingPermitLimit") ?? 10,
+            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:TrackingWindowMinutes") ?? 1));
+    });
+
+    options.AddPolicy("invitation-limit", httpContext =>
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                  ?? httpContext.User.FindFirst("sub")?.Value;
+        var partitionKey = !string.IsNullOrWhiteSpace(userId)
+            ? $"user:{userId.Trim().ToLowerInvariant()}"
+            : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-invitation",
+            partitionKey,
+            store,
+            builder.Configuration.GetValue<int?>("RateLimiting:InvitationPermitLimit") ?? 10,
+            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:InvitationWindowMinutes") ?? 15));
+    });
 
     options.AddPolicy("general-limit", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 120,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var partitionKey = $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-general",
+            partitionKey,
+            store,
+            120,
+            TimeSpan.FromMinutes(1));
+    });
 });
 
-// 6. CORS — chỉ cho phép frontend origin (browser gọi trực tiếp Gateway khi production)
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"];
+// 6. CORS — chỉ cho phép frontend origin cụ thể và AllowCredentials cho HttpOnly Cookie
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173", "http://127.0.0.1:5173"];
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
 });
 
@@ -210,3 +259,5 @@ app.UseRateLimiter();
 app.MapReverseProxy();
 
 app.Run();
+
+public partial class Program { }

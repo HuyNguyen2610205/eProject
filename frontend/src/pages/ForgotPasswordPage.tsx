@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
@@ -10,7 +10,7 @@ import { authService } from '@/services/authService'
 import { ROUTES } from '@/routes/route-paths'
 import { toast } from 'sonner'
 import axios from 'axios'
-import { Loader2, ArrowLeft, KeyRound, Copy, Check, ArrowRight } from 'lucide-react'
+import { Loader2, ArrowLeft, KeyRound } from 'lucide-react'
 
 // Regex chuẩn kiểm tra định dạng email
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
@@ -20,23 +20,7 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [successData, setSuccessData] = useState<{
-    message: string
-    email?: string
-    resetToken?: string
-  } | null>(null)
-  const [copied, setCopied] = useState(false)
-
-  const navigate = useNavigate()
-
-  const handleCopyToken = () => {
-    if (successData?.resetToken) {
-      navigator.clipboard.writeText(successData.resetToken)
-      setCopied(true)
-      toast.success(t('forgotPassword.copiedToken'))
-      setTimeout(() => setCopied(false), 2500)
-    }
-  }
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -44,13 +28,8 @@ export function ForgotPasswordPage() {
 
     const trimmedEmail = email.trim()
 
-    if (!trimmedEmail) {
-      setErrorMessage(t('login.emailLabel'))
-      return
-    }
-
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setErrorMessage(t('login.emailLabel'))
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setErrorMessage(t('register.validation.emailInvalid'))
       return
     }
 
@@ -58,23 +37,17 @@ export function ForgotPasswordPage() {
 
     try {
       const response = await authService.forgotPassword({ email: trimmedEmail })
-
-      const data = response.data
-      setSuccessData({
-        message: data?.message || response.message || t('forgotPassword.successTitle'),
-        email: data?.email || trimmedEmail,
-        resetToken: data?.resetToken,
-      })
-
+      const msg = response.data?.message || response.message || t('forgotPassword.successTitle')
+      setSuccessMessage(msg)
       toast.success(t('forgotPassword.successTitle'))
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         if (err.code === 'ERR_NETWORK') {
-          setErrorMessage('Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.')
+          setErrorMessage(t('login.networkError'))
         } else if (err.response?.status && err.response.status >= 500) {
-          setErrorMessage('Máy chủ hệ thống đang gặp sự cố. Vui lòng thử lại sau.')
+          setErrorMessage(t('login.serverError'))
         } else if (err.response?.data?.message) {
-          setErrorMessage(err.response.data.message)
+          setErrorMessage(String(err.response.data.message))
         } else {
           setErrorMessage('Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau.')
         }
@@ -83,15 +56,6 @@ export function ForgotPasswordPage() {
       }
     } finally {
       setIsSubmitting(false)
-    }
-  }
-
-  const handleGoToReset = () => {
-    if (successData) {
-      const targetUrl = `${ROUTES.RESET_PASSWORD}?email=${encodeURIComponent(
-        successData.email || email.trim()
-      )}${successData.resetToken ? `&token=${encodeURIComponent(successData.resetToken)}` : ''}`
-      navigate(targetUrl)
     }
   }
 
@@ -112,73 +76,23 @@ export function ForgotPasswordPage() {
         </CardDescription>
       </CardHeader>
 
-      {successData ? (
+      {successMessage ? (
         <CardContent className="space-y-4 font-inter">
           <Alert variant="success">
             <AlertTitle className="font-inter font-bold text-emerald-800 dark:text-emerald-300">
               {t('forgotPassword.successTitle')}
             </AlertTitle>
             <AlertDescription className="text-emerald-700 dark:text-emerald-400 mt-1">
-              {successData.message}
+              {successMessage}
             </AlertDescription>
           </Alert>
 
-          {/* Hỗ trợ Dev Mode: Hiển thị token trực tiếp khi chưa tích hợp dịch vụ gửi Mail SMTP */}
-          {successData.resetToken && (
-            <div className="rounded-2xl border border-[#DEC0B7] bg-[#EFF5ED] p-4 text-xs text-[#171D18] dark:border-[#3A453C] dark:bg-[#151D16] dark:text-[#ECF2EA] space-y-3">
-              <div className="flex items-center gap-1.5 font-bold text-[#3A674F] dark:text-[#BCEECF]">
-                <KeyRound className="h-4 w-4" />
-                <span>{t('forgotPassword.devTokenLabel')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={successData.resetToken}
-                  className="w-full rounded-xl border border-[#DEC0B7] bg-white px-3 py-2 font-mono text-[11px] text-[#171D18] select-all dark:border-[#3A453C] dark:bg-[#1A221C] dark:text-[#ECF2EA]"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyToken}
-                  className="h-9 shrink-0 px-3 text-xs rounded-xl border-[#DEC0B7] dark:border-[#3A453C]"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-4 w-4 text-[#3A674F]" />
-                  )}
-                </Button>
-              </div>
-
-              <Button
-                type="button"
-                onClick={handleGoToReset}
-                className="w-full mt-2 bg-[#3A674F] hover:bg-[#224F39] text-white font-bold rounded-xl shadow-xs py-2.5 transition-colors cursor-pointer"
-              >
-                <span>{t('forgotPassword.proceedToReset')}</span>
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </div>
-          )}
-
           <div className="pt-2 flex flex-col space-y-2">
-            {!successData.resetToken && (
-              <Button
-                type="button"
-                onClick={handleGoToReset}
-                className="w-full py-3 bg-[#3A674F] hover:bg-[#224F39] text-white font-bold rounded-xl shadow-xs transition-colors"
-              >
-                {t('forgotPassword.proceedToReset')}
-              </Button>
-            )}
-
             <Button
               type="button"
               variant="outline"
               onClick={() => {
-                setSuccessData(null)
+                setSuccessMessage(null)
                 setEmail('')
               }}
               className="w-full text-xs rounded-xl border-[#DEC0B7] dark:border-[#3A453C]"

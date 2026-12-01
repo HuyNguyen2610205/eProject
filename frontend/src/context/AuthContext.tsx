@@ -44,7 +44,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         throw new Error(response.message || 'Không thể lấy thông tin người dùng')
       }
     } catch {
-      // Khi không lấy được profile hợp lệ, dọn sạch session để đảm bảo tính nhất quán
       tokenStorage.clearTokens()
       setUser(null)
       setIsAuthenticated(false)
@@ -54,23 +53,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Đăng nhập
   const login = useCallback(
     async (credentials: LoginCredentials) => {
-      // 1. Dọn dẹp session cũ để tránh xung đột dữ liệu tài khoản trước
       tokenStorage.clearTokens()
       setUser(null)
       setIsAuthenticated(false)
 
-      // 2. Gửi yêu cầu đăng nhập lên backend
       const response = await authService.login(credentials)
       if (!response.success || !response.data) {
         throw new Error(response.message || 'Đăng nhập không thành công')
       }
 
-      const { accessToken, refreshToken, userId, email, fullName, roles, permissions } = response.data
+      const { accessToken, csrfToken, userId, email, fullName, roles, permissions } = response.data
 
-      // 3. Lưu trữ token phiên mới
-      tokenStorage.setTokens(accessToken, refreshToken)
+      // Lưu Access Token và CSRF Token trong memory; Refresh Token được lưu trong HttpOnly Cookie
+      tokenStorage.setAccessToken(accessToken)
+      if (csrfToken) {
+        tokenStorage.setCsrfToken(csrfToken)
+      }
 
-      // 4. Cập nhật state người dùng từ dữ liệu thực tế do backend trả về
       setUser({
         userId,
         id: userId,
@@ -81,7 +80,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       })
       setIsAuthenticated(true)
 
-      // 5. Tự động tải thông tin hồ sơ đầy đủ (số điện thoại, nghề nghiệp, ngày tham gia...)
       try {
         const profileRes = await authService.getProfile()
         if (profileRes.success && profileRes.data) {
@@ -127,15 +125,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Đăng xuất
   const logout = useCallback(async () => {
-    const refreshToken = tokenStorage.getRefreshToken()
     try {
-      if (refreshToken) {
-        await authService.logout(refreshToken)
-      }
+      await authService.logout()
     } catch (error) {
       console.warn('Lỗi thu hồi token phía backend khi đăng xuất:', error)
     } finally {
-      // Luôn dọn sạch triệt để storage và state ở frontend
       tokenStorage.clearTokens()
       setUser(null)
       setIsAuthenticated(false)
@@ -147,30 +141,44 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser((prev) => (prev ? { ...prev, ...updated } : null))
   }, [])
 
-  // Khởi tạo và lắng nghe phiên làm việc khi load trang
+  // Khởi tạo phiên làm việc khi reload trang thông qua silent refresh (HttpOnly Cookie)
   useEffect(() => {
+    let mounted = true
+
     const initAuth = async () => {
-      const refreshToken = tokenStorage.getRefreshToken()
-      const accessToken = tokenStorage.getAccessToken()
-
-      if (!refreshToken && !accessToken) {
-        setUser(null)
-        setIsAuthenticated(false)
-        setIsLoading(false)
-        return
+      try {
+        if (!tokenStorage.getAccessToken()) {
+          await authService.refreshToken()
+        }
+        if (mounted && tokenStorage.getAccessToken()) {
+          await refreshProfile()
+        } else if (mounted) {
+          setUser(null)
+          setIsAuthenticated(false)
+        }
+      } catch {
+        if (mounted) {
+          tokenStorage.clearTokens()
+          setUser(null)
+          setIsAuthenticated(false)
+        }
+      } finally {
+        if (mounted) {
+          setIsLoading(false)
+        }
       }
-
-      await refreshProfile()
-      setIsLoading(false)
     }
 
-    // Đăng ký callback khi refresh token thất bại
     setOnSessionExpiredCallback(() => {
       setUser(null)
       setIsAuthenticated(false)
     })
 
-    initAuth()
+    void initAuth()
+
+    return () => {
+      mounted = false
+    }
   }, [refreshProfile])
 
   return (

@@ -48,11 +48,11 @@ export function useMyDonationHistoryQuery(enabled = true) {
   })
 }
 
-export function useTrackDonationQuery(transactionCode: string, enabled = false) {
+export function useTrackDonationQuery(transactionCode: string, token?: string, enabled = false) {
   return useQuery({
-    queryKey: ['donations', 'track', transactionCode],
+    queryKey: ['donations', 'track', transactionCode, token ?? null],
     queryFn: async () => {
-      const res = await donationService.trackDonation(transactionCode)
+      const res = await donationService.trackDonation(transactionCode, token)
       if (!res.success || !res.data) {
         throw new Error(res.message || 'Không tìm thấy giao dịch quyên góp')
       }

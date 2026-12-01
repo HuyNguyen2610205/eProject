@@ -20,7 +20,7 @@ INNER JOIN sys.partitions p ON t.object_id = p.object_id AND p.index_id IN (0,1)
 WHERE t.name IN (
     'AspNetUsers', 'Causes', 'Ngos', 'NgoCauses', 'Programmes', 
     'ProgrammeRegistrations', 'Donations', 'Partners', 'AboutPages', 
-    'Galleries', 'Queries', 'QueryReplies', 'EmailInvitations'
+    'Galleries', 'Queries', 'QueryReplies'
 )
 ORDER BY t.name;
 

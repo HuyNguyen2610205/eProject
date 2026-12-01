@@ -1,6 +1,9 @@
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using Donation.Api.Data;
 using Donation.Api.Services.Implementations;
 using Donation.Api.Services.Interfaces;
+using GiveAid.Shared;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -29,6 +32,9 @@ builder.Services.AddStandardJwtBearer(builder.Configuration);
 builder.Services.AddAuthorization();
 
 // 3. Đăng ký Domain Services & Event Bus (MassTransit + RabbitMQ + EF Core Outbox)
+builder.Services.Configure<DonationSecurityOptions>(builder.Configuration.GetSection(DonationSecurityOptions.SectionName));
+builder.Services.AddSingleton<IDonationFingerprintHelper, HmacDonationFingerprintHelper>();
+builder.Services.AddSingleton<ITransactionCodeGenerator, RandomTransactionCodeGenerator>();
 builder.Services.AddScoped<ICauseService, CauseService>();
 builder.Services.AddScoped<IDonationService, DonationService>();
 builder.Services.AddScoped<INotificationClient, NotificationClient>();
@@ -56,7 +62,39 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 5. Cấu hình Controllers, HealthChecks & OpenAPI
+// 5. Cấu hình Controllers, Rate Limiting, HealthChecks & OpenAPI
+var trackingPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:TrackingPermitLimit") ?? 10;
+var trackingWindowMinutes = builder.Configuration.GetValue<int?>("RateLimiting:TrackingWindowMinutes") ?? 1;
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        var payload = ApiResponse<object>.Fail(
+            "Bạn gửi yêu cầu tra cứu quá nhanh. Vui lòng thử lại sau ít phút.",
+            new List<string> { "RATE_LIMITED" });
+        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
+    };
+
+    options.AddPolicy("tracking-limit", httpContext =>
+    {
+        var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
+                 ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                 ?? "unknown";
+        var code = httpContext.Request.RouteValues["transactionCode"]?.ToString()?.ToUpperInvariant() ?? "";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"{ip}:{code}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, trackingPermitLimit),
+                Window = TimeSpan.FromMinutes(Math.Max(1, trackingWindowMinutes)),
+                QueueLimit = 0
+            });
+    });
+});
+
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
@@ -81,8 +119,11 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

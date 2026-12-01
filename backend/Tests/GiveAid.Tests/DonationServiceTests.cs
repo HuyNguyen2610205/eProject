@@ -20,7 +20,7 @@ public class DonationServiceTests
     }
 
     [Fact]
-    public async Task ProcessDonationAsync_ValidRequest_SavesDonationAndQueuesNotification()
+    public async Task ProcessDonationAsync_ValidRequest_SavesDonationHashAndQueuesNotification()
     {
         await using var db = CreateInMemoryDb();
         db.Causes.Add(new Cause
@@ -33,7 +33,21 @@ public class DonationServiceTests
         });
         await db.SaveChangesAsync();
 
+        string? capturedTrackingToken = null;
         var notificationMock = new Mock<INotificationClient>();
+        notificationMock
+            .Setup(n => n.SendDonationThankYouEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, tok, _, _) => capturedTrackingToken = tok)
+            .ReturnsAsync(true);
         var service = new DonationService(db, notificationMock.Object, NullLogger<DonationService>.Instance);
 
         var request = new DonateRequest
@@ -43,7 +57,9 @@ public class DonationServiceTests
             DonorEmail = "donor@example.com",
             Amount = 50m,
             CardHolderName = "NGUYEN VAN A",
-            CardNumber = "4242424242424242"
+            CardNumber = "4242424242424242",
+            ExpiryDate = "12/28",
+            Cvv = "888"
         };
 
         var result = await service.ProcessDonationAsync(request, Guid.NewGuid());
@@ -53,7 +69,13 @@ public class DonationServiceTests
         Assert.Equal("Successful", result.Data!.Status);
         Assert.Equal(50m, result.Data.Amount);
         Assert.StartsWith("GD-", result.Data.TransactionCode);
-        Assert.Equal(1, await db.Donations.CountAsync());
+        // R-01 v2.2: raw TrackingToken MUST NEVER be returned in HTTP response (sent only via protected Outbox email)
+        Assert.Null(result.Data.TrackingToken);
+        Assert.False(string.IsNullOrWhiteSpace(capturedTrackingToken));
+
+        var saved = await db.Donations.SingleAsync();
+        Assert.NotNull(saved.TrackingTokenHash);
+        Assert.Equal(32, saved.TrackingTokenHash!.Length);
 
         notificationMock.Verify(
             n => n.SendDonationThankYouEmailAsync(
@@ -61,7 +83,10 @@ public class DonationServiceTests
                 "Nguyen Van A",
                 result.Data.TransactionCode,
                 50m,
-                "Clean Water"),
+                "Clean Water",
+                capturedTrackingToken,
+                saved.Id,
+                It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -82,7 +107,9 @@ public class DonationServiceTests
             DonorEmail = "fail@example.com",
             Amount = 25m,
             CardHolderName = "TEST DONOR",
-            CardNumber = "4242424242420000"
+            CardNumber = "4242424242420000",
+            ExpiryDate = "12/28",
+            Cvv = "888"
         };
 
         var result = await service.ProcessDonationAsync(request);
@@ -93,7 +120,14 @@ public class DonationServiceTests
 
         notificationMock.Verify(
             n => n.SendDonationThankYouEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>()),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -114,10 +148,94 @@ public class DonationServiceTests
             DonorEmail = "a@b.com",
             Amount = 10m,
             CardHolderName = "DONOR",
-            CardNumber = "4242424242424242"
+            CardNumber = "4242424242424242",
+            ExpiryDate = "12/28",
+            Cvv = "888"
         });
 
         Assert.False(result.Success);
         Assert.Equal(0, await db.Donations.CountAsync());
+    }
+
+    [Fact]
+    public async Task TrackDonationAsync_EnforcesTokenAndOmitsPii()
+    {
+        await using var db = CreateInMemoryDb();
+        db.Causes.Add(new Cause { Id = 4, Name = "Health Care", Slug = "health-care", IsActive = true });
+        await db.SaveChangesAsync();
+
+        string? capturedToken = null;
+        var notificationMock = new Mock<INotificationClient>();
+        notificationMock
+            .Setup(n => n.SendDonationThankYouEmailAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, tok, _, _) => capturedToken = tok)
+            .ReturnsAsync(true);
+        var service = new DonationService(db, notificationMock.Object, NullLogger<DonationService>.Instance);
+        var ownerId = Guid.NewGuid();
+
+        var created = await service.ProcessDonationAsync(new DonateRequest
+        {
+            CauseId = 4,
+            DonorName = "Secret Donor",
+            DonorEmail = "secret@example.com",
+            DonorPhone = "0901234567",
+            Amount = 120m,
+            Notes = "Private note",
+            CardHolderName = "SECRET DONOR",
+            CardNumber = "4242424242424242",
+            ExpiryDate = "12/28",
+            Cvv = "888"
+        }, ownerId);
+
+        Assert.True(created.Success);
+        Assert.Null(created.Data!.TrackingToken);
+        var code = created.Data.TransactionCode;
+        var token = capturedToken!;
+
+        // 1. Anonymous without token -> rejected
+        var missingTokenRes = await service.TrackDonationAsync(code, null);
+        Assert.False(missingTokenRes.Success);
+
+        // 2. Anonymous with wrong token -> rejected
+        var wrongTokenRes = await service.TrackDonationAsync(code, "wrong-token-value");
+        Assert.False(wrongTokenRes.Success);
+
+        // 3. Another authenticated user without token -> rejected
+        var otherUserRes = await service.TrackDonationAsync(code, null, Guid.NewGuid(), isAdmin: false);
+        Assert.False(otherUserRes.Success);
+
+        // 4. Anonymous with valid token -> succeeds with public fields only
+        var validTokenRes = await service.TrackDonationAsync(code, token);
+        Assert.True(validTokenRes.Success);
+        Assert.NotNull(validTokenRes.Data);
+        Assert.Equal(code, validTokenRes.Data!.TransactionCode);
+        Assert.Equal("Health Care", validTokenRes.Data.CauseName);
+        Assert.Equal(120m, validTokenRes.Data.Amount);
+
+        var publicProps = validTokenRes.Data.GetType().GetProperties().Select(p => p.Name).ToHashSet();
+        Assert.DoesNotContain("DonorName", publicProps);
+        Assert.DoesNotContain("DonorEmail", publicProps);
+        Assert.DoesNotContain("DonorPhone", publicProps);
+        Assert.DoesNotContain("UserId", publicProps);
+        Assert.DoesNotContain("Notes", publicProps);
+        Assert.DoesNotContain("CardLastFour", publicProps);
+
+        // 5. Owner or Admin without token -> allowed
+        var ownerRes = await service.TrackDonationAsync(code, null, ownerId, isAdmin: false);
+        Assert.True(ownerRes.Success);
+
+        var adminRes = await service.TrackDonationAsync(code, null, Guid.NewGuid(), isAdmin: true);
+        Assert.True(adminRes.Success);
+
+        // 6. Rotate token invalidates old token
+        var rotated = await service.RotateTrackingTokenAsync(code, ownerId);
+        Assert.True(rotated.Success);
+        var oldTokenAfterRotate = await service.TrackDonationAsync(code, token);
+        Assert.False(oldTokenAfterRotate.Success);
+        var newTokenAfterRotate = await service.TrackDonationAsync(code, rotated.Data!.TrackingToken);
+        Assert.True(newTokenAfterRotate.Success);
     }
 }

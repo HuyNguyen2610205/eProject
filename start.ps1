@@ -4,6 +4,54 @@ $ErrorActionPreference = "Stop"
 $RootDir = $PSScriptRoot
 Set-Location $RootDir
 
+function New-RandomSecret {
+    param([int]$ByteLength = 32)
+    $bytes = New-Object byte[] $ByteLength
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($bytes)
+    } finally {
+        $rng.Dispose()
+    }
+    return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
+}
+
+function Test-LocalPort {
+    param([int]$Port)
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne(500, $false)) {
+            $client.EndConnect($iar)
+            return $true
+        }
+        return $false
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
+function Load-DotEnv {
+    param([string]$EnvPath)
+    $map = @{}
+    if (Test-Path $EnvPath) {
+        foreach ($line in Get-Content $EnvPath) {
+            $trimmed = $line.Trim()
+            if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith("#")) { continue }
+            $parts = $trimmed -split '=', 2
+            if ($parts.Length -eq 2) {
+                $key = $parts[0].Trim()
+                $val = $parts[1].Trim()
+                $map[$key] = $val
+                [Environment]::SetEnvironmentVariable($key, $val, "Process")
+            }
+        }
+    }
+    return $map
+}
+
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "   GIVE-AID / ROOTED TOGETHER - 1-CLICK STARTUP SCRIPT      " -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
@@ -16,7 +64,6 @@ foreach ($cmd in @("dotnet", "node", "npm", "docker")) {
     }
 }
 
-# Kiểm tra Docker daemon đang chạy
 $prevPref = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
 docker info *> $null
@@ -28,7 +75,7 @@ if ($dockerExit -ne 0) {
     exit 1
 }
 
-# 2. Cài đặt node_modules nếu chưa có (máy mới clone)
+# 2. Cài đặt node_modules nếu chưa có
 if (-not (Test-Path "$RootDir\frontend\node_modules")) {
     Write-Host "[1/6] Chưa có frontend/node_modules -> Đang chạy npm install..." -ForegroundColor Yellow
     npm --prefix "$RootDir\frontend" install
@@ -37,66 +84,256 @@ if (-not (Test-Path "$RootDir\frontend\node_modules")) {
     Write-Host "[1/6] Frontend dependencies đã sẵn sàng." -ForegroundColor Green
 }
 
-# 3. Tự động tạo appsettings.Development.json nếu thiếu (vì file này nằm trong .gitignore)
-Write-Host "[2/6] Kiểm tra cấu hình môi trường Development..." -ForegroundColor Yellow
-$devJwtSecret = "SuperSecretKeyForAuthenticationAndJwtValidation2026!eProjectSecureKey#"
-$devInternalSecret = "eProject_Internal_Secret_Key_2026_Secure!"
+# 3. Nạp hoặc tự khởi tạo .env local từ .env.example (không hardcode secret trong script)
+$envFile = "$RootDir\.env"
+if (-not (Test-Path $envFile)) {
+    Write-Host "[2/6] Chưa có .env -> Đang tạo mới .env local với secret ngẫu nhiên..." -ForegroundColor Yellow
+    $generatedJwt = New-RandomSecret -ByteLength 48
+    $generatedInternal = New-RandomSecret -ByteLength 32
+    $generatedOutboxKey = New-RandomSecret -ByteLength 32
+    $generatedDonationFpKey = New-RandomSecret -ByteLength 32
+    $generatedRmqPass = New-RandomSecret -ByteLength 20
+    $generatedSqlPass = "GiveAid!" + (New-RandomSecret -ByteLength 10)
+
+    @(
+        "# Auto-generated local development environment (gitignored)"
+        "JWT_SECRET=$generatedJwt"
+        "INTERNAL_SECRET=$generatedInternal"
+        "OUTBOX_ENCRYPTION_KEY_ID=outbox-v1"
+        "OUTBOX_ENCRYPTION_KEY=$generatedOutboxKey"
+        "DONATION_FINGERPRINT_KEY_ID=donation-fp-v1"
+        "DONATION_FINGERPRINT_KEY=$generatedDonationFpKey"
+        "FRONTEND_BASE_URL=http://localhost:5173"
+        "RABBITMQ_HOST=localhost"
+        "RABBITMQ_PORT=5672"
+        "RABBITMQ_VHOST=/"
+        "RABBITMQ_USER=giveaid_app"
+        "RABBITMQ_PASS=$generatedRmqPass"
+        "RABBITMQ_USE_SSL=false"
+        "REDIS_CONNECTION_STRING=localhost:6379,abortConnect=false"
+        "REDIS_REQUIRED=false"
+        "MSSQL_SA_PASSWORD=$generatedSqlPass"
+        "SMTP_HOST=localhost"
+        "SMTP_PORT=1025"
+        "SMTP_USER="
+        "SMTP_PASS="
+        "SMTP_ENABLE_SSL=false"
+        "SMTP_ENABLE_STARTTLS=false"
+        "SMTP_SENDER_EMAIL=noreply@giveaid.local"
+        "SMTP_SENDER_NAME=Give-AID Platform"
+    ) | Set-Content -Path $envFile -Encoding UTF8
+} else {
+    Write-Host "[2/6] Đang nạp biến môi trường từ .env..." -ForegroundColor Yellow
+}
+
+$envMap = Load-DotEnv -EnvPath $envFile
+
+# Bảo toàn key cũ qua các lần restart; chỉ bổ sung 1 lần nếu .env cũ còn thiếu key mới của v2.2
+$appendedEnvLines = @()
+if ([string]::IsNullOrWhiteSpace($envMap["OUTBOX_ENCRYPTION_KEY_ID"])) {
+    $envMap["OUTBOX_ENCRYPTION_KEY_ID"] = "outbox-v1"
+    $appendedEnvLines += "OUTBOX_ENCRYPTION_KEY_ID=outbox-v1"
+}
+if ([string]::IsNullOrWhiteSpace($envMap["OUTBOX_ENCRYPTION_KEY"])) {
+    $newOutboxKey = New-RandomSecret -ByteLength 32
+    $envMap["OUTBOX_ENCRYPTION_KEY"] = $newOutboxKey
+    [Environment]::SetEnvironmentVariable("OUTBOX_ENCRYPTION_KEY", $newOutboxKey, "Process")
+    $appendedEnvLines += "OUTBOX_ENCRYPTION_KEY=$newOutboxKey"
+}
+if ([string]::IsNullOrWhiteSpace($envMap["DONATION_FINGERPRINT_KEY_ID"])) {
+    $envMap["DONATION_FINGERPRINT_KEY_ID"] = "donation-fp-v1"
+    $appendedEnvLines += "DONATION_FINGERPRINT_KEY_ID=donation-fp-v1"
+}
+if ([string]::IsNullOrWhiteSpace($envMap["DONATION_FINGERPRINT_KEY"])) {
+    $newFpKey = New-RandomSecret -ByteLength 32
+    $envMap["DONATION_FINGERPRINT_KEY"] = $newFpKey
+    [Environment]::SetEnvironmentVariable("DONATION_FINGERPRINT_KEY", $newFpKey, "Process")
+    $appendedEnvLines += "DONATION_FINGERPRINT_KEY=$newFpKey"
+}
+if ([string]::IsNullOrWhiteSpace($envMap["REDIS_CONNECTION_STRING"])) {
+    $envMap["REDIS_CONNECTION_STRING"] = "localhost:6379,abortConnect=false"
+    $appendedEnvLines += "REDIS_CONNECTION_STRING=localhost:6379,abortConnect=false"
+}
+if ($appendedEnvLines.Count -gt 0) {
+    Add-Content -Path $envFile -Value ("`r`n" + ($appendedEnvLines -join "`r`n")) -Encoding UTF8
+    Write-Host "   + Đã bổ sung key v2.2 (OUTBOX_ENCRYPTION_KEY / DONATION_FINGERPRINT_KEY) vào .env hiện có." -ForegroundColor DarkCyan
+}
+
+$devJwtSecret = $envMap["JWT_SECRET"]
+$devInternalSecret = $envMap["INTERNAL_SECRET"]
+$outboxKeyId = if ($envMap["OUTBOX_ENCRYPTION_KEY_ID"]) { $envMap["OUTBOX_ENCRYPTION_KEY_ID"] } else { "outbox-v1" }
+$outboxKey = $envMap["OUTBOX_ENCRYPTION_KEY"]
+$donationFpKeyId = if ($envMap["DONATION_FINGERPRINT_KEY_ID"]) { $envMap["DONATION_FINGERPRINT_KEY_ID"] } else { "donation-fp-v1" }
+$donationFpKey = $envMap["DONATION_FINGERPRINT_KEY"]
+$rmqHost = if ($envMap["RABBITMQ_HOST"]) { $envMap["RABBITMQ_HOST"] } else { "localhost" }
+$rmqPort = if ($envMap["RABBITMQ_PORT"]) { [int]$envMap["RABBITMQ_PORT"] } else { 5672 }
+$rmqVhost = if ($envMap["RABBITMQ_VHOST"]) { $envMap["RABBITMQ_VHOST"] } else { "/" }
+$rmqUser = $envMap["RABBITMQ_USER"]
+$rmqPass = $envMap["RABBITMQ_PASS"]
+$rmqUseSsl = ($envMap["RABBITMQ_USE_SSL"] -eq "true")
+$redisConnectionString = if ($envMap["REDIS_CONNECTION_STRING"]) { $envMap["REDIS_CONNECTION_STRING"] } else { "localhost:6379,abortConnect=false" }
+$redisRequired = ($envMap["REDIS_REQUIRED"] -eq "true")
+$frontendBaseUrl = if ($envMap["FRONTEND_BASE_URL"]) { $envMap["FRONTEND_BASE_URL"] } else { "http://localhost:5173" }
+$smtpHost = if ($envMap["SMTP_HOST"]) { $envMap["SMTP_HOST"] } else { "localhost" }
+$smtpPort = if ($envMap["SMTP_PORT"]) { [int]$envMap["SMTP_PORT"] } else { 1025 }
+$smtpEnableSsl = ($envMap["SMTP_ENABLE_SSL"] -eq "true")
+$smtpEnableStartTls = ($envMap["SMTP_ENABLE_STARTTLS"] -eq "true")
+$smtpSenderEmail = if ($envMap["SMTP_SENDER_EMAIL"]) { $envMap["SMTP_SENDER_EMAIL"] } else { "noreply@giveaid.local" }
+$smtpSenderName = if ($envMap["SMTP_SENDER_NAME"]) { $envMap["SMTP_SENDER_NAME"] } else { "Give-AID Platform" }
+
+if ([string]::IsNullOrWhiteSpace($devJwtSecret) -or [string]::IsNullOrWhiteSpace($devInternalSecret) -or [string]::IsNullOrWhiteSpace($rmqUser) -or [string]::IsNullOrWhiteSpace($rmqPass) -or [string]::IsNullOrWhiteSpace($outboxKey) -or [string]::IsNullOrWhiteSpace($donationFpKey)) {
+    Write-Host "[ERROR] .env thiếu JWT_SECRET, INTERNAL_SECRET, OUTBOX_ENCRYPTION_KEY, DONATION_FINGERPRINT_KEY, RABBITMQ_USER hoặc RABBITMQ_PASS." -ForegroundColor Red
+    exit 1
+}
+
+$rmqConfig = @{ Host = $rmqHost; Port = $rmqPort; VirtualHost = $rmqVhost; Username = $rmqUser; Password = $rmqPass; UseSsl = $rmqUseSsl }
+$redisConfig = @{ ConnectionString = $redisConnectionString; RequireDistributed = $redisRequired }
+$appConfig = @{ FrontendBaseUrl = $frontendBaseUrl }
+$outboxConfig = @{ CurrentKeyId = $outboxKeyId; CurrentKey = $outboxKey }
+$donationSecurityConfig = @{ FingerprintKeyId = $donationFpKeyId; FingerprintKey = $donationFpKey }
 
 $devConfigs = @{
     "$RootDir\backend\Gateway\ApiGateway\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }
         JwtOptions = @{ Secret = $devJwtSecret }
+        Redis = $redisConfig
+        # Nới lỏng rate-limit cho môi trường Development / E2E (không áp dụng Production)
+        RateLimiting = @{
+            EmailActionPermitLimit = 50
+            EmailActionWindowMinutes = 1
+            TrackingPermitLimit = 100
+            TrackingWindowMinutes = 1
+            AuthPermitLimit = 300
+            AuthWindowMinutes = 1
+            InvitationPermitLimit = 50
+            InvitationWindowMinutes = 1
+        }
     }
     "$RootDir\backend\Services\Identity\Identity.Api\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }
         JwtOptions = @{ Secret = $devJwtSecret }
         InternalSecret = $devInternalSecret
+        AppOptions = $appConfig
+        OutboxEncryption = $outboxConfig
+        RabbitMq = $rmqConfig
     }
     "$RootDir\backend\Services\Donation\Donation.Api\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }
         JwtOptions = @{ Secret = $devJwtSecret }
         InternalSecret = $devInternalSecret
+        AppOptions = $appConfig
+        DonationSecurity = $donationSecurityConfig
+        OutboxEncryption = $outboxConfig
+        RabbitMq = $rmqConfig
     }
     "$RootDir\backend\Services\Content\Content.Api\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }
         JwtOptions = @{ Secret = $devJwtSecret }
         InternalSecret = $devInternalSecret
+        OutboxEncryption = $outboxConfig
+        RabbitMq = $rmqConfig
+        Redis = $redisConfig
+        RateLimiting = @{
+            InvitationPermitLimit = 50
+            InvitationWindowMinutes = 1
+        }
     }
     "$RootDir\backend\Services\Notification\Notification.Api\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }
         InternalSecret = $devInternalSecret
+        AppOptions = $appConfig
+        OutboxEncryption = $outboxConfig
+        RabbitMq = $rmqConfig
+        SmtpOptions = @{
+            Host = $smtpHost
+            Port = $smtpPort
+            Username = $envMap["SMTP_USER"]
+            Password = $envMap["SMTP_PASS"]
+            SenderEmail = $smtpSenderEmail
+            SenderName = $smtpSenderName
+            EnableSsl = $smtpEnableSsl
+            EnableStartTls = $smtpEnableStartTls
+        }
     }
 }
 
 foreach ($path in $devConfigs.Keys) {
-    if (-not (Test-Path $path)) {
-        $devConfigs[$path] | ConvertTo-Json -Depth 5 | Set-Content -Path $path -Encoding UTF8
-        Write-Host "   + Đã tạo mới: $path" -ForegroundColor DarkGray
-    }
+    $devConfigs[$path] | ConvertTo-Json -Depth 6 | Set-Content -Path $path -Encoding UTF8
 }
+Write-Host "   + Đã đồng bộ cấu hình appsettings.Development.json (gitignored) từ .env." -ForegroundColor DarkGray
 
-# 4. Bật RabbitMQ qua Docker Compose
-Write-Host "[3/6] Khởi động RabbitMQ Docker container..." -ForegroundColor Yellow
-docker compose -f "$RootDir\docker-compose.yml" up -d rabbitmq | Out-Null
+# 4. Bật RabbitMQ, Mailpit & Redis qua Docker Compose
+Write-Host "[3/6] Khởi động RabbitMQ, Mailpit & Redis Docker containers..." -ForegroundColor Yellow
+$prevPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+docker compose -f "$RootDir\docker-compose.yml" up -d rabbitmq mailpit redis | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Start-Sleep -Seconds 2
+    docker compose -f "$RootDir\docker-compose.yml" up -d rabbitmq mailpit redis | Out-Null
+}
+$composeExit = $LASTEXITCODE
+$ErrorActionPreference = $prevPref
+if ($composeExit -ne 0) {
+    Write-Host "[ERROR] Không thể khởi động RabbitMQ / Mailpit / Redis qua Docker Compose." -ForegroundColor Red
+    exit 1
+}
 
 $rmqReady = $false
 for ($i = 0; $i -lt 30; $i++) {
-    $tcp = Test-NetConnection -ComputerName localhost -Port 5672 -WarningAction SilentlyContinue
-    if ($tcp.TcpTestSucceeded) { $rmqReady = $true; break }
+    if (Test-LocalPort -Port $rmqPort) {
+        $prevPref = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        docker exec giveaid-rabbitmq rabbitmq-diagnostics -q ping *> $null
+        $pingOk = ($LASTEXITCODE -eq 0)
+        $ErrorActionPreference = $prevPref
+        if ($pingOk) { $rmqReady = $true; break }
+    }
     Start-Sleep -Seconds 1
 }
 if (-not $rmqReady) {
-    Write-Host "[ERROR] RabbitMQ không phản hồi trên cổng 5672." -ForegroundColor Red
+    Write-Host "[ERROR] RabbitMQ không phản hồi trên cổng $rmqPort." -ForegroundColor Red
     exit 1
 }
-Write-Host "   + RabbitMQ đã sẵn sàng trên cổng 5672 (UI: http://localhost:15672)." -ForegroundColor Green
+
+# Đồng bộ user ứng dụng RabbitMQ (trường hợp volume cũ từng tạo guest/guest)
+$prevPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+$rmqUsersOut = docker exec giveaid-rabbitmq rabbitmqctl list_users -q 2>$null
+if ($rmqUsersOut -match "(?m)^$([regex]::Escape($rmqUser))\s") {
+    docker exec giveaid-rabbitmq rabbitmqctl change_password $rmqUser $rmqPass *> $null
+} else {
+    docker exec giveaid-rabbitmq rabbitmqctl add_user $rmqUser $rmqPass *> $null
+}
+docker exec giveaid-rabbitmq rabbitmqctl set_user_tags $rmqUser administrator *> $null
+docker exec giveaid-rabbitmq rabbitmqctl set_permissions -p $rmqVhost $rmqUser ".*" ".*" ".*" *> $null
+if ($rmqUser -ne "guest" -and ($rmqUsersOut -match "(?m)^guest\s")) {
+    docker exec giveaid-rabbitmq rabbitmqctl delete_user guest *> $null
+}
+$ErrorActionPreference = $prevPref
+Write-Host "   + RabbitMQ đã sẵn sàng trên cổng $rmqPort (user: $rmqUser)." -ForegroundColor Green
+Write-Host "   + Mailpit SMTP (:1025) & Web UI (http://localhost:8025) đã sẵn sàng." -ForegroundColor Green
+
+$redisReady = $false
+for ($i = 0; $i -lt 15; $i++) {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $pong = docker exec giveaid-redis redis-cli ping 2>$null
+    $ErrorActionPreference = $prevPref
+    if ($pong -match "PONG") { $redisReady = $true; break }
+    Start-Sleep -Seconds 1
+}
+if ($redisReady) {
+    Write-Host "   + Redis (:6379) đã sẵn sàng cho Distributed Rate Limiting." -ForegroundColor Green
+} else {
+    Write-Host "   [WARN] Redis chưa phản hồi ping; Rate Limiter sẽ fallback In-Memory." -ForegroundColor Yellow
+}
 
 # 5. Kiểm tra SQL Server (Ưu tiên SQL Server local nếu đã có; nếu chưa có thì tự bật SQL Server Docker)
 Write-Host "[4/6] Kiểm tra SQL Server & Khởi tạo Database..." -ForegroundColor Yellow
-$sqlLocalCheck = Test-NetConnection -ComputerName localhost -Port 1433 -WarningAction SilentlyContinue
+$sqlLocalAvailable = Test-LocalPort -Port 1433
 $useDockerSql = $false
 
-if ($sqlLocalCheck.TcpTestSucceeded) {
+if ($sqlLocalAvailable) {
     $dockerSqlRunning = docker ps --filter "name=giveaid-mssql" --format "{{.Names}}"
     if ($dockerSqlRunning -eq "giveaid-mssql") {
         $useDockerSql = $true
@@ -117,30 +354,66 @@ if ($sqlLocalCheck.TcpTestSucceeded) {
     Write-Host "   + SQL Server Docker đã sẵn sàng." -ForegroundColor Green
 }
 
-# Khởi tạo 3 database nếu chưa tồn tại (An toàn 100% nhờ IF DB_ID IS NULL)
 $dbScripts = @(
     @{ Name = "IdentityDb"; File = "$RootDir\database\01_IdentityDb_Full.sql" },
     @{ Name = "DonationDb"; File = "$RootDir\database\02_DonationDb_Full.sql" },
-    @{ Name = "ContentDb"; File = "$RootDir\database\03_ContentDb_Full.sql" }
+    @{ Name = "ContentDb"; File = "$RootDir\database\03_ContentDb_Full.sql" },
+    @{ Name = "NotificationDb"; File = "$RootDir\database\04_NotificationDb_Full.sql" }
 )
 
 if ($useDockerSql) {
+    $saPass = $envMap["MSSQL_SA_PASSWORD"]
+    if ([string]::IsNullOrWhiteSpace($saPass)) {
+        Write-Host "[ERROR] MSSQL_SA_PASSWORD chưa được cấu hình trong .env." -ForegroundColor Red
+        exit 1
+    }
     foreach ($db in $dbScripts) {
-        $exists = docker exec giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "YourStrong@Passw0rd" -C -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID('$($db.Name)') IS NULL THEN 0 ELSE 1 END"
+        $exists = docker exec giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID('$($db.Name)') IS NULL THEN 0 ELSE 1 END"
         if ($exists.Trim() -eq "0") {
             Write-Host "   + Đang khởi tạo database [$($db.Name)] trong Docker..." -ForegroundColor DarkCyan
-            Get-Content $db.File -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "YourStrong@Passw0rd" -C -I | Out-Null
+            Get-Content $db.File -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -I | Out-Null
         }
     }
-    $env:ConnectionStrings__DefaultConnection_Identity = "Server=localhost,1433;Database=IdentityDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true"
-    $env:ConnectionStrings__DefaultConnection_Donation = "Server=localhost,1433;Database=DonationDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true"
-    $env:ConnectionStrings__DefaultConnection_Content = "Server=localhost,1433;Database=ContentDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    if (Test-Path "$RootDir\database\migrations") {
+        $ensureHistSql = "USE [ContentDb]; IF OBJECT_ID(N'[dbo].[AppliedSqlMigrations]', N'U') IS NULL CREATE TABLE [dbo].[AppliedSqlMigrations] ([FileName] nvarchar(260) NOT NULL PRIMARY KEY, [AppliedAtUtc] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());"
+        docker exec giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -Q $ensureHistSql | Out-Null
+
+        Get-ChildItem "$RootDir\database\migrations\*.sql" | Sort-Object Name | ForEach-Object {
+            $migName = $_.Name
+            $alreadyApplied = docker exec giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -h -1 -Q "USE [ContentDb]; SET NOCOUNT ON; SELECT COUNT(1) FROM [dbo].[AppliedSqlMigrations] WHERE [FileName] = N'$migName'"
+            if ($alreadyApplied.Trim() -eq "0") {
+                Get-Content $_.FullName -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -I | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    docker exec giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -Q "USE [ContentDb]; INSERT INTO [dbo].[AppliedSqlMigrations]([FileName]) VALUES (N'$migName');" | Out-Null
+                }
+            }
+        }
+    }
+    $env:ConnectionStrings__DefaultConnection_Identity = "Server=localhost,1433;Database=IdentityDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    $env:ConnectionStrings__DefaultConnection_Donation = "Server=localhost,1433;Database=DonationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    $env:ConnectionStrings__DefaultConnection_Content = "Server=localhost,1433;Database=ContentDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    $env:ConnectionStrings__DefaultConnection_Notification = "Server=localhost,1433;Database=NotificationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
 } elseif (Get-Command sqlcmd -ErrorAction SilentlyContinue) {
     foreach ($db in $dbScripts) {
         $exists = sqlcmd -S localhost -E -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID('$($db.Name)') IS NULL THEN 0 ELSE 1 END"
         if ($exists -and $exists.Trim() -eq "0") {
             Write-Host "   + Đang khởi tạo database [$($db.Name)] trên SQL Server local..." -ForegroundColor DarkCyan
             sqlcmd -S localhost -E -I -i $db.File | Out-Null
+        }
+    }
+    if (Test-Path "$RootDir\database\migrations") {
+        $ensureHistSql = "USE [ContentDb]; IF OBJECT_ID(N'[dbo].[AppliedSqlMigrations]', N'U') IS NULL CREATE TABLE [dbo].[AppliedSqlMigrations] ([FileName] nvarchar(260) NOT NULL PRIMARY KEY, [AppliedAtUtc] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());"
+        sqlcmd -S localhost -E -Q $ensureHistSql | Out-Null
+
+        Get-ChildItem "$RootDir\database\migrations\*.sql" | Sort-Object Name | ForEach-Object {
+            $migName = $_.Name
+            $alreadyApplied = sqlcmd -S localhost -E -h -1 -Q "USE [ContentDb]; SET NOCOUNT ON; SELECT COUNT(1) FROM [dbo].[AppliedSqlMigrations] WHERE [FileName] = N'$migName'"
+            if ($alreadyApplied -and $alreadyApplied.Trim() -eq "0") {
+                sqlcmd -S localhost -E -I -i $_.FullName | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    sqlcmd -S localhost -E -Q "USE [ContentDb]; INSERT INTO [dbo].[AppliedSqlMigrations]([FileName]) VALUES (N'$migName');" | Out-Null
+                }
+            }
         }
     }
 }
@@ -160,7 +433,7 @@ $logsDir = "$RootDir\.logs"
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir | Out-Null }
 
 $services = @(
-    @{ Name = "Notification.Api"; Proj = "$RootDir\backend\Services\Notification\Notification.Api\Notification.Api.csproj"; Env = $null },
+    @{ Name = "Notification.Api"; Proj = "$RootDir\backend\Services\Notification\Notification.Api\Notification.Api.csproj"; Env = $env:ConnectionStrings__DefaultConnection_Notification },
     @{ Name = "Identity.Api";     Proj = "$RootDir\backend\Services\Identity\Identity.Api\Identity.Api.csproj";         Env = $env:ConnectionStrings__DefaultConnection_Identity },
     @{ Name = "Donation.Api";     Proj = "$RootDir\backend\Services\Donation\Donation.Api\Donation.Api.csproj";         Env = $env:ConnectionStrings__DefaultConnection_Donation },
     @{ Name = "Content.Api";      Proj = "$RootDir\backend\Services\Content\Content.Api\Content.Api.csproj";             Env = $env:ConnectionStrings__DefaultConnection_Content },
@@ -181,7 +454,6 @@ foreach ($svc in $services) {
 }
 Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue
 
-# Khởi chạy Frontend Vite
 $feOutLog = "$logsDir\Frontend.log"
 $feErrLog = "$logsDir\Frontend.err.log"
 $feProc = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm --prefix `"$RootDir\frontend`" run dev" -WorkingDirectory $RootDir -WindowStyle Hidden -RedirectStandardOutput $feOutLog -RedirectStandardError $feErrLog -PassThru
@@ -190,7 +462,6 @@ Write-Host "   + Started Frontend (PID: $($feProc.Id))" -ForegroundColor Green
 
 $pids | ConvertTo-Json | Set-Content -Path "$RootDir\.running-pids.json" -Encoding UTF8
 
-# Kiểm tra nhanh /health của 5 Backend Services (tối đa 35s cho cold-start đồng thời)
 Write-Host "   + Đang chờ các Microservices sẵn sàng (/health)..." -ForegroundColor Yellow
 $healthUrls = @(
     @{ Name = "Notification.Api"; Url = "http://localhost:5121/health" },
@@ -223,8 +494,8 @@ Write-Host "   HỆ THỐNG ĐÃ SẴN SÀNG!                                   
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "  - Frontend App  : http://localhost:5173"
 Write-Host "  - API Gateway   : http://localhost:5169"
-Write-Host "  - RabbitMQ UI   : http://localhost:15672 (guest / guest)"
-Write-Host "  - Admin mặc định: admin@eproject.com / Admin@123"
+Write-Host "  - Mailpit UI    : http://localhost:8025"
+Write-Host "  - RabbitMQ UI   : http://localhost:15672 (xem .env)"
 Write-Host ""
 Write-Host "  Để dừng toàn bộ hệ thống, chạy lệnh: .\stop.ps1" -ForegroundColor Yellow
 Write-Host "============================================================" -ForegroundColor Green

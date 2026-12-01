@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { authService } from '@/services/authService'
 import { ROUTES } from '@/routes/route-paths'
+import { useNoReferrerMeta } from '@/hooks/useNoReferrerMeta'
+import { getAuthPasswordErrorKey, validatePasswordPolicy } from '@/utils/passwordPolicy'
 import { toast } from 'sonner'
 import axios from 'axios'
 import { Loader2, ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react'
@@ -21,8 +23,8 @@ export function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('')
-  const [token, setToken] = useState('')
+  const [email, setEmail] = useState(() => searchParams.get('email') || '')
+  const [token, setToken] = useState(() => searchParams.get('token') || '')
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
 
@@ -30,18 +32,14 @@ export function ResetPasswordPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
 
-  // Khởi tạo giá trị email và token từ query parameters (nếu được truyền từ link hoặc trang ForgotPassword)
-  useEffect(() => {
-    const queryEmail = searchParams.get('email')
-    const queryToken = searchParams.get('token')
+  useNoReferrerMeta()
 
-    if (queryEmail) {
-      setEmail(queryEmail)
+  // Xóa token khỏi thanh địa chỉ trình duyệt ngay sau khi đã nạp vào state
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname)
     }
-    if (queryToken) {
-      setToken(queryToken)
-    }
-  }, [searchParams])
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -66,21 +64,11 @@ export function ResetPasswordPage() {
       return
     }
 
-    // 3. Kiểm tra Mật khẩu mới
-    if (!newPassword) {
-      setErrorMessage(t('resetPassword.newPasswordLabel'))
-      return
-    }
-    if (newPassword.length < 6) {
-      setErrorMessage(t('register.passwordTooShort'))
-      return
-    }
-    if (!/[a-z]/.test(newPassword)) {
-      setErrorMessage('Mật khẩu phải chứa ít nhất 1 chữ cái viết thường (a-z).')
-      return
-    }
-    if (!/[0-9]/.test(newPassword)) {
-      setErrorMessage('Mật khẩu phải chứa ít nhất 1 chữ số (0-9).')
+    // 3. Kiểm tra Mật khẩu mới theo Password Policy thống nhất
+    const passwordCheck = validatePasswordPolicy(newPassword)
+    if (!passwordCheck.valid) {
+      const passwordErrorKey = getAuthPasswordErrorKey(passwordCheck.errorKey)
+      setErrorMessage(passwordErrorKey ? t(passwordErrorKey) : t('resetPassword.newPasswordLabel'))
       return
     }
 

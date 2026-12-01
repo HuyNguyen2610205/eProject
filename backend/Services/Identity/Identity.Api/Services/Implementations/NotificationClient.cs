@@ -1,4 +1,5 @@
 using GiveAid.Shared.Events;
+using GiveAid.Shared.Security;
 using Identity.Api.Data;
 using MassTransit;
 
@@ -7,24 +8,37 @@ namespace Identity.Api.Services.Implementations;
 public class NotificationClient(
     IPublishEndpoint publishEndpoint,
     AppIdentityDbContext dbContext,
+    IOutboxPayloadProtector payloadProtector,
     ILogger<NotificationClient> logger) : Interfaces.INotificationClient
 {
     public async Task<bool> SendVerificationEmailAsync(
+        Guid userId,
         string email,
         string? fullName,
         string token,
         string? confirmationLink = null,
+        bool saveChanges = true,
         CancellationToken cancellationToken = default)
     {
-        await publishEndpoint.Publish(new UserRegisteredVerificationEvent(
-            email,
-            fullName,
-            token,
-            confirmationLink,
-            DateTime.UtcNow), cancellationToken);
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(UserRegisteredVerificationEvent);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Đã đưa sự kiện UserRegisteredVerificationEvent vào Outbox/RabbitMQ cho {Email}", email);
+        await publishEndpoint.Publish(new UserRegisteredVerificationEvent(
+            userId,
+            payloadProtector.Protect(email, messageId, eventType, payloadVersion),
+            payloadProtector.ProtectOptional(fullName, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(token, messageId, eventType, payloadVersion),
+            payloadProtector.ProtectOptional(confirmationLink, messageId, eventType, payloadVersion),
+            DateTime.UtcNow,
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+
+        if (saveChanges)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        logger.LogInformation("Đã đưa sự kiện UserRegisteredVerificationEvent vào Outbox/RabbitMQ cho UserId {UserId}.", userId);
         return true;
     }
 
@@ -33,17 +47,27 @@ public class NotificationClient(
         string? fullName,
         string token,
         string? resetLink = null,
+        bool saveChanges = true,
         CancellationToken cancellationToken = default)
     {
-        await publishEndpoint.Publish(new PasswordResetRequestedEvent(
-            email,
-            fullName,
-            token,
-            resetLink,
-            DateTime.UtcNow), cancellationToken);
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(PasswordResetRequestedEvent);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Đã đưa sự kiện PasswordResetRequestedEvent vào Outbox/RabbitMQ cho {Email}", email);
+        await publishEndpoint.Publish(new PasswordResetRequestedEvent(
+            payloadProtector.Protect(email, messageId, eventType, payloadVersion),
+            payloadProtector.ProtectOptional(fullName, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(token, messageId, eventType, payloadVersion),
+            payloadProtector.ProtectOptional(resetLink, messageId, eventType, payloadVersion),
+            DateTime.UtcNow,
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+
+        if (saveChanges)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        logger.LogInformation("Đã đưa sự kiện PasswordResetRequestedEvent vào Outbox/RabbitMQ.");
         return true;
     }
 }

@@ -84,7 +84,7 @@ public class EmailInvitation
 
     [Required]
     [MaxLength(50)]
-    public string Status { get; set; } = "Sent"; // Sent, Failed
+    public string Status { get; set; } = "Queued"; // Queued, Sent, Failed
 
     public DateTime SentAt { get; set; } = DateTime.UtcNow;
 }

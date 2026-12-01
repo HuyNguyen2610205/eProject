@@ -1,10 +1,12 @@
 using GiveAid.Shared.Events;
+using GiveAid.Shared.Security;
 using MassTransit;
 
 namespace Content.Api.Services.Implementations;
 
 public class NotificationClient(
     IPublishEndpoint publishEndpoint,
+    IOutboxPayloadProtector payloadProtector,
     ILogger<NotificationClient> logger) : Interfaces.INotificationClient
 {
     public async Task<bool> SendQueryReplyEmailAsync(
@@ -14,14 +16,19 @@ public class NotificationClient(
         string replyMessage,
         CancellationToken cancellationToken = default)
     {
-        await publishEndpoint.Publish(new QueryRepliedEvent(
-            toEmail,
-            fullName,
-            querySubject,
-            replyMessage,
-            DateTime.UtcNow), cancellationToken);
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(QueryRepliedEvent);
 
-        logger.LogInformation("Đã phát sự kiện QueryRepliedEvent tới RabbitMQ cho {Email}", toEmail);
+        await publishEndpoint.Publish(new QueryRepliedEvent(
+            payloadProtector.Protect(toEmail, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(fullName, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(querySubject, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(replyMessage, messageId, eventType, payloadVersion),
+            DateTime.UtcNow,
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+
+        logger.LogInformation("Đã đưa sự kiện QueryRepliedEvent vào Outbox/RabbitMQ.");
         return true;
     }
 
@@ -31,13 +38,18 @@ public class NotificationClient(
         string? message,
         CancellationToken cancellationToken = default)
     {
-        await publishEndpoint.Publish(new FriendInvitationRequestedEvent(
-            toEmail,
-            senderName,
-            message,
-            DateTime.UtcNow), cancellationToken);
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(FriendInvitationRequestedEvent);
 
-        logger.LogInformation("Đã phát sự kiện FriendInvitationRequestedEvent tới RabbitMQ cho {Email}", toEmail);
+        await publishEndpoint.Publish(new FriendInvitationRequestedEvent(
+            payloadProtector.Protect(toEmail, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(senderName, messageId, eventType, payloadVersion),
+            payloadProtector.ProtectOptional(message, messageId, eventType, payloadVersion),
+            DateTime.UtcNow,
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+
+        logger.LogInformation("Đã đưa sự kiện FriendInvitationRequestedEvent vào Outbox/RabbitMQ.");
         return true;
     }
 }

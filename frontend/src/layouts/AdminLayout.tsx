@@ -21,9 +21,12 @@ import {
   Bell,
   ArrowLeft,
   Sparkles,
+  Mail,
+  ExternalLink,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { ROUTES } from '@/routes/route-paths'
+import { getMailpitUrl } from '@/constants/externalUrls'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { cn } from '@/utils/cn'
 
@@ -68,6 +71,8 @@ export function AdminLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const isAdmin = Boolean(user?.roles?.some((r) => r.toLowerCase() === 'admin'))
+  const mailpitUrl = isAdmin ? getMailpitUrl() : null
 
   const handleLogout = async () => {
     await logout()
@@ -149,6 +154,21 @@ export function AdminLayout() {
           <span className="text-xs text-white/60 font-medium">{t('topbar.language')}:</span>
           <LanguageSwitcher variant="compact" />
         </div>
+
+        {isAdmin && mailpitUrl && (
+          <a
+            href={mailpitUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs text-white/80 hover:text-white hover:bg-white/5 transition-all"
+          >
+            <span className="flex items-center gap-3">
+              <Mail className="w-4 h-4 text-leaf" />
+              <span>Mailpit</span>
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+          </a>
+        )}
 
         <Link
           to={ROUTES.HOME}

@@ -365,26 +365,6 @@ BEGIN
 END
 GO
 
--- 11. Bảng EmailInvitations
-IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[EmailInvitations]') AND type = 'U')
-BEGIN
-    CREATE TABLE [dbo].[EmailInvitations] (
-        [Id] INT IDENTITY(1,1) NOT NULL,
-        [SenderUserId] UNIQUEIDENTIFIER NULL,
-        [SenderName] NVARCHAR(150) NOT NULL,
-        [SenderEmail] NVARCHAR(256) NOT NULL,
-        [RecipientEmail] NVARCHAR(256) NOT NULL,
-        [Message] NVARCHAR(1000) NULL,
-        [Status] NVARCHAR(50) NOT NULL DEFAULT N'Sent',
-        [SentAt] DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT [PK_EmailInvitations] PRIMARY KEY CLUSTERED ([Id] ASC),
-        CONSTRAINT [CK_EmailInvitations_Status] CHECK ([Status] IN (N'Sent', N'Failed'))
-    );
-    CREATE NONCLUSTERED INDEX [IX_EmailInvitations_SenderUserId] ON [dbo].[EmailInvitations] ([SenderUserId] ASC);
-    PRINT N'[OK] Đã tạo bảng [EmailInvitations] trong [ContentDb].';
-END
-GO
-
 -- 12. Di cư dữ liệu từ IdentityDb sang ContentDb
 IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'IdentityDb')
 BEGIN
@@ -494,17 +474,6 @@ BEGIN
         FROM [IdentityDb].[dbo].[QueryReplies];
         SET IDENTITY_INSERT [ContentDb].[dbo].[QueryReplies] OFF;
         PRINT N'[OK] Đã di cư dữ liệu [QueryReplies] sang [ContentDb].';
-    END
-
-    -- EmailInvitations
-    IF NOT EXISTS (SELECT 1 FROM [ContentDb].[dbo].[EmailInvitations])
-    BEGIN
-        SET IDENTITY_INSERT [ContentDb].[dbo].[EmailInvitations] ON;
-        INSERT INTO [ContentDb].[dbo].[EmailInvitations] ([Id], [SenderUserId], [SenderName], [SenderEmail], [RecipientEmail], [Message], [Status], [SentAt])
-        SELECT [Id], [SenderUserId], [SenderName], [SenderEmail], [RecipientEmail], [Message], [Status], [SentAt]
-        FROM [IdentityDb].[dbo].[EmailInvitations];
-        SET IDENTITY_INSERT [ContentDb].[dbo].[EmailInvitations] OFF;
-        PRINT N'[OK] Đã di cư dữ liệu [EmailInvitations] sang [ContentDb].';
     END
 END
 GO

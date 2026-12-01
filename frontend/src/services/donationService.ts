@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient'
 import { ApiResponse } from '@/types/api'
-import { Cause, DonateRequest, DonationResponse } from '@/types/donation'
+import { Cause, DonateRequest, DonationResponse, PublicDonationTrackResponse } from '@/types/donation'
 
 /** Thống kê tổng hợp dòng tiền quyên góp (FR-26, dùng cho Admin Dashboard) */
 export interface CauseStatisticItem {
@@ -93,11 +93,12 @@ export const donationService = {
   },
 
   /**
-   * Tra cứu thông tin giao dịch quyên góp bằng mã giao dịch
+   * Tra cứu trạng thái giao dịch quyên góp công khai (không lộ PII, cần tracking token hoặc quyền chủ sở hữu)
    */
-  async trackDonation(transactionCode: string): Promise<ApiResponse<DonationResponse>> {
-    const response = await apiClient.get<ApiResponse<DonationResponse>>(
-      `/donations/track/${transactionCode}`
+  async trackDonation(transactionCode: string, token?: string): Promise<ApiResponse<PublicDonationTrackResponse>> {
+    const response = await apiClient.get<ApiResponse<PublicDonationTrackResponse>>(
+      `/donations/track/${encodeURIComponent(transactionCode)}`,
+      token ? { params: { token } } : undefined
     )
     return response.data
   },

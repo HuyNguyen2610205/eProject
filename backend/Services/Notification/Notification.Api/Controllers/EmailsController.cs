@@ -22,7 +22,7 @@ public class EmailsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SendEmail([FromBody] EmailSendRequest request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Nhận yêu cầu gửi email tới: {ToEmail}, Tiêu đề: {Subject}", request.ToEmail, request.Subject);
+        _logger.LogInformation("Nhận yêu cầu gửi email với tiêu đề: {Subject}", request.Subject);
         var success = await _emailSender.SendEmailAsync(request, cancellationToken);
 
         if (!success)
@@ -38,7 +38,7 @@ public class EmailsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SendVerificationEmail([FromBody] SendVerificationEmailRequest request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Nhận yêu cầu gửi email xác thực tới: {Email}", request.Email);
+        _logger.LogInformation("Nhận yêu cầu gửi email xác thực cho UserId {UserId}.", request.UserId);
         var success = await _emailSender.SendVerificationEmailAsync(request, cancellationToken);
 
         if (!success)
@@ -54,7 +54,7 @@ public class EmailsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SendPasswordResetEmail([FromBody] SendPasswordResetEmailRequest request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Nhận yêu cầu gửi email đặt lại mật khẩu tới: {Email}", request.Email);
+        _logger.LogInformation("Nhận yêu cầu gửi email đặt lại mật khẩu.");
         var success = await _emailSender.SendPasswordResetEmailAsync(request, cancellationToken);
 
         if (!success)

@@ -177,3 +177,18 @@ export interface NgoRequest {
   displayOrder: number
   causeIds?: number[]
 }
+
+/** Gửi lời mời bạn bè tham gia nền tảng (R-06 / FR-07) */
+export interface SendInvitationRequest {
+  recipientEmail: string
+  message?: string | null
+}
+
+export interface InvitationResponse {
+  id: number
+  senderName: string
+  recipientEmail: string
+  message?: string | null
+  status: string
+  sentAt: string
+}

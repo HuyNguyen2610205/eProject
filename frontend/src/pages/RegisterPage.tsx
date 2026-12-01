@@ -22,6 +22,11 @@ import {
 } from 'lucide-react'
 import axios from 'axios'
 import { cn } from '@/utils/cn'
+import {
+  calculatePasswordStrength,
+  getAuthPasswordErrorKey,
+  validatePasswordPolicy,
+} from '@/utils/passwordPolicy'
 
 // Regex kiểm tra định dạng email
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
@@ -65,16 +70,6 @@ export function RegisterPage() {
   const fromState = (location.state as { from?: { pathname: string; search?: string; hash?: string } } | null)?.from
   const isFromDonation = fromState?.pathname === ROUTES.DONATE || fromState?.pathname?.includes('/donate')
 
-  // Tính toán độ mạnh mật khẩu (0 -> 3)
-  const calculatePasswordStrength = (pass: string) => {
-    if (!pass) return 0
-    let score = 0
-    if (pass.length >= 6) score += 1
-    if (/\d/.test(pass) && /[a-z]/.test(pass)) score += 1
-    if (pass.length >= 10 || /[^a-zA-Z0-9]/.test(pass)) score += 1
-    return score // 1: weak, 2: medium, 3: strong
-  }
-
   const passwordStrength = calculatePasswordStrength(password)
 
   // Hàm kiểm tra tính hợp lệ của toàn bộ form
@@ -105,15 +100,11 @@ export function RegisterPage() {
       errors.email = tAuth('register.validation.emailInvalid')
     }
 
-    // 3. Kiểm tra Mật khẩu
-    if (!currentPass) {
-      errors.password = tAuth('register.validation.passwordRequired')
-    } else if (currentPass.length < 6) {
-      errors.password = tAuth('register.validation.passwordTooShort')
-    } else if (!/\d/.test(currentPass)) {
-      errors.password = tAuth('register.validation.passwordNeedNumber')
-    } else if (!/[a-z]/.test(currentPass)) {
-      errors.password = tAuth('register.validation.passwordNeedLetter')
+    // 3. Kiểm tra Mật khẩu theo Password Policy thống nhất (tối thiểu 8 ký tự, hoa/thường/số/đặc biệt)
+    const passwordCheck = validatePasswordPolicy(currentPass)
+    const passwordErrorKey = getAuthPasswordErrorKey(passwordCheck.errorKey)
+    if (!passwordCheck.valid && passwordErrorKey) {
+      errors.password = tAuth(passwordErrorKey)
     }
 
     // 4. Kiểm tra Mật khẩu xác nhận
@@ -183,18 +174,15 @@ export function RegisterPage() {
 
       setFormStatus('success')
 
-      const successMsg =
-        tAuth('register.successMessage') ||
-        (tAuth('portal.headline')
-          ? 'Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.'
-          : 'Registration successful! You may sign in now.')
-      toast.success(successMsg, { duration: 5000 })
+      const successMsg = tAuth('register.successMessage')
+      toast.success(successMsg, { duration: 6000 })
 
-      // Điều hướng về trang Đăng nhập và truyền thông điệp thành công cùng email đã đăng ký và fromState
+      // Điều hướng về trang Đăng nhập kèm thông báo xác thực email
       navigate(ROUTES.LOGIN, {
         state: {
           successMessage: successMsg,
           email: trimmedEmail,
+          requiresVerification: true,
           from: fromState,
         },
         replace: true,

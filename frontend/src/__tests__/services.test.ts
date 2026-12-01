@@ -18,14 +18,16 @@ describe('Frontend Service Layer', () => {
     spy.mockRestore()
   })
 
-  it('donationService.trackDonation calls GET /donations/track/:code', async () => {
+  it('donationService.trackDonation calls GET /donations/track/:code with token param', async () => {
     const spy = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
       data: { success: true, data: { transactionCode: 'GD-20261126-0001' }, message: 'OK', errors: [] },
     })
 
-    const res = await donationService.trackDonation('GD-20261126-0001')
+    const res = await donationService.trackDonation('GD-20261126-0001', 'tok-123')
 
-    expect(spy).toHaveBeenCalledWith('/donations/track/GD-20261126-0001')
+    expect(spy).toHaveBeenCalledWith('/donations/track/GD-20261126-0001', {
+      params: { token: 'tok-123' },
+    })
     expect(res.data?.transactionCode).toBe('GD-20261126-0001')
     spy.mockRestore()
   })

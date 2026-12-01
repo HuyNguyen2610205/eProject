@@ -1,20 +1,29 @@
-import { apiClient } from './apiClient'
+import { apiClient, ensureCsrfToken, refreshSessionToken } from './apiClient'
 import { ApiResponse } from '@/types/api'
 import {
   AuthResponseData,
+  RegisterResponseData,
   LoginCredentials,
   RegisterCredentials,
   RefreshTokenRequest,
-  LogoutRequest,
   ForgotPasswordRequest,
   ForgotPasswordResponseData,
   ResetPasswordRequest,
+  VerifyEmailRequest,
+  ResendVerificationEmailRequest,
   ChangePasswordRequest,
   UpdateProfileRequest,
 } from '@/types/auth'
 import { UserProfile } from '@/types/user'
 
 export const authService = {
+  /**
+   * Lấy CSRF token mới cho các thao tác xác thực dùng cookie
+   */
+  async getCsrfToken(): Promise<string | null> {
+    return ensureCsrfToken(true)
+  },
+
   /**
    * Đăng nhập với email và mật khẩu
    */
@@ -27,17 +36,17 @@ export const authService = {
   },
 
   /**
-   * Đăng ký tài khoản người dùng mới (hỗ trợ 200 OK, 201 Created và 204 No Content)
+   * Đăng ký tài khoản người dùng mới (không cấp token khi chưa xác thực email)
    */
-  async register(credentials: RegisterCredentials): Promise<ApiResponse<AuthResponseData | null>> {
-    const response = await apiClient.post<ApiResponse<AuthResponseData>>(
+  async register(credentials: RegisterCredentials): Promise<ApiResponse<RegisterResponseData | null>> {
+    const response = await apiClient.post<ApiResponse<RegisterResponseData>>(
       '/auth/register',
       credentials
     )
     if (response.status === 204 || !response.data) {
       return {
         success: true,
-        message: 'Đăng ký tài khoản thành công.',
+        message: 'Đăng ký tài khoản thành công. Vui lòng kiểm tra email để xác thực tài khoản.',
         data: null,
         errors: null,
       }
@@ -46,23 +55,47 @@ export const authService = {
   },
 
   /**
-   * Làm mới Access Token thông qua cặp Access Token cũ và Refresh Token
+   * Xác thực địa chỉ email với UserId và Token
    */
-  async refreshToken(tokens: RefreshTokenRequest): Promise<ApiResponse<AuthResponseData>> {
-    const response = await apiClient.post<ApiResponse<AuthResponseData>>(
-      '/auth/refresh-token',
-      tokens
+  async verifyEmail(data: VerifyEmailRequest): Promise<ApiResponse<boolean>> {
+    const response = await apiClient.post<ApiResponse<boolean>>(
+      '/auth/verify-email',
+      data
     )
     return response.data
   },
 
   /**
-   * Đăng xuất và thu hồi Refresh Token trên backend
+   * Yêu cầu gửi lại email xác thực
    */
-  async logout(refreshToken: string): Promise<ApiResponse<boolean>> {
+  async resendVerificationEmail(
+    data: ResendVerificationEmailRequest
+  ): Promise<ApiResponse<{ message?: string }>> {
+    const response = await apiClient.post<ApiResponse<{ message?: string }>>(
+      '/auth/resend-verification-email',
+      data
+    )
+    return response.data
+  },
+
+  /**
+   * Làm mới Access Token qua HttpOnly Refresh Cookie và CSRF Header
+   */
+  async refreshToken(tokens?: RefreshTokenRequest): Promise<ApiResponse<AuthResponseData>> {
+    return refreshSessionToken(tokens)
+  },
+
+  /**
+   * Đăng xuất, thu hồi Refresh Token trong DB và xóa HttpOnly Cookie
+   */
+  async logout(): Promise<ApiResponse<boolean>> {
+    const csrfToken = await ensureCsrfToken()
     const response = await apiClient.post<ApiResponse<boolean>>(
       '/auth/logout',
-      { refreshToken } as LogoutRequest
+      {},
+      {
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+      }
     )
     return response.data
   },

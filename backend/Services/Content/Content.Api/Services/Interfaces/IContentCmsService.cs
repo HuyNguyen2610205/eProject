@@ -20,6 +20,11 @@ public interface IContentCmsService
     Task<ApiResponse<GalleryResponse>> CreateGalleryItemAsync(CreateGalleryRequest request);
     Task<ApiResponse<bool>> DeleteGalleryItemAsync(int id);
 
-    // Invitations
-    Task<ApiResponse<InvitationResponse>> SendFriendInvitationAsync(SendInvitationRequest request, Guid? senderUserId = null);
+    // Friend Invitations (R-06)
+    Task<ApiResponse<InvitationResponse>> SendFriendInvitationAsync(
+        Guid senderUserId,
+        string? senderEmail,
+        string? senderName,
+        SendInvitationRequest request,
+        CancellationToken cancellationToken = default);
 }

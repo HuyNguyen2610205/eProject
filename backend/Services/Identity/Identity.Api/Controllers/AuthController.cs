@@ -1,9 +1,11 @@
 using System.Security.Claims;
+using Identity.Api.Configurations;
 using Identity.Api.DTOs.Requests;
 using Identity.Api.DTOs.Responses;
 using Identity.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Identity.Api.Controllers;
 
@@ -12,15 +14,27 @@ namespace Identity.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ICsrfTokenService _csrfTokenService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, ICsrfTokenService csrfTokenService)
     {
         _authService = authService;
+        _csrfTokenService = csrfTokenService;
+    }
+
+    [HttpGet("csrf-token")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public IActionResult GetCsrfToken()
+    {
+        var token = _csrfTokenService.GenerateToken();
+        Response.Cookies.Append(_csrfTokenService.CsrfCookieName, token, _csrfTokenService.BuildCsrfCookieOptions(HttpContext));
+        return Ok(ApiResponse<object>.Ok(new { csrfToken = token }, "CSRF token đã được khởi tạo."));
     }
 
     [HttpPost("register")]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<RegisterResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<RegisterResponse>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var result = await _authService.RegisterAsync(request);
@@ -40,48 +54,62 @@ public class AuthController : ControllerBase
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
         var result = await _authService.LoginAsync(request, ipAddress);
 
-        if (!result.Success)
+        if (!result.Success || result.Data == null)
         {
             return BadRequest(result);
         }
 
+        IssueAuthCookies(result.Data);
         return Ok(result);
     }
 
     [HttpPost("refresh-token")]
+    [AllowAnonymous]
+    [ValidateCookieCsrf]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request)
+    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest? request = null)
     {
-        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-        var result = await _authService.RefreshTokenAsync(request, ipAddress);
-
-        if (!result.Success)
+        var cookieRefreshToken = Request.Cookies[_csrfTokenService.RefreshCookieName];
+        if (string.IsNullOrWhiteSpace(cookieRefreshToken))
         {
-            return BadRequest(result);
+            return Unauthorized(ApiResponse<AuthResponse>.Fail("Không tìm thấy phiên làm mới (Refresh Cookie)."));
         }
 
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await _authService.RefreshTokenAsync(cookieRefreshToken, request?.AccessToken, ipAddress);
+
+        if (!result.Success || result.Data == null)
+        {
+            ClearAuthCookies();
+            return Unauthorized(result);
+        }
+
+        IssueAuthCookies(result.Data);
         return Ok(result);
     }
 
     [HttpPost("logout")]
+    [AllowAnonymous]
+    [ValidateCookieCsrf]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Logout([FromBody] LogoutRequest request)
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest? request = null)
     {
+        var refreshToken = Request.Cookies[_csrfTokenService.RefreshCookieName] ?? request?.RefreshToken;
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-        var result = await _authService.RevokeTokenAsync(request.RefreshToken, ipAddress);
 
-        if (!result.Success)
+        if (!string.IsNullOrWhiteSpace(refreshToken))
         {
-            return BadRequest(result);
+            await _authService.RevokeTokenAsync(refreshToken, ipAddress);
         }
 
+        ClearAuthCookies();
         return Ok(ApiResponse<bool>.Ok(true, "Đăng xuất thành công."));
     }
 
     [HttpPost("logout-all")]
     [Authorize]
+    [ValidateCookieCsrf]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LogoutAll()
@@ -94,17 +122,28 @@ public class AuthController : ControllerBase
 
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
         var result = await _authService.RevokeAllTokensAsync(userId, ipAddress);
+        ClearAuthCookies();
 
         return Ok(result);
     }
 
     [HttpPost("revoke-token")]
+    [AllowAnonymous]
+    [ValidateCookieCsrf]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RevokeToken([FromBody] LogoutRequest request)
+    public async Task<IActionResult> RevokeToken([FromBody] LogoutRequest? request = null)
     {
+        var refreshToken = Request.Cookies[_csrfTokenService.RefreshCookieName] ?? request?.RefreshToken;
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            ClearAuthCookies();
+            return BadRequest(ApiResponse<bool>.Fail("RefreshToken không tồn tại."));
+        }
+
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-        var result = await _authService.RevokeTokenAsync(request.RefreshToken, ipAddress);
+        var result = await _authService.RevokeTokenAsync(refreshToken, ipAddress);
+        ClearAuthCookies();
 
         if (!result.Success)
         {
@@ -181,10 +220,21 @@ public class AuthController : ControllerBase
 
     [HttpPost("forgot-password")]
     [AllowAnonymous]
+    [EnableRateLimiting("email-action-limit")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
         var result = await _authService.ForgotPasswordAsync(request);
+        if (!result.Success)
+        {
+            if (result.Errors?.Contains("RATE_LIMITED") == true)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, result);
+            }
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
+        }
+
         return Ok(result);
     }
 
@@ -220,16 +270,49 @@ public class AuthController : ControllerBase
 
     [HttpPost("resend-verification-email")]
     [AllowAnonymous]
+    [EnableRateLimiting("email-action-limit")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> ResendVerificationEmail([FromBody] ResendVerificationEmailRequest request)
     {
         var result = await _authService.ResendVerificationEmailAsync(request);
         if (!result.Success)
         {
-            return BadRequest(result);
+            if (result.Errors?.Contains("RATE_LIMITED") == true)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, result);
+            }
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
         }
 
         return Ok(result);
+    }
+
+    private void IssueAuthCookies(AuthResponse authData)
+    {
+        Response.Cookies.Append(
+            _csrfTokenService.RefreshCookieName,
+            authData.RefreshToken,
+            _csrfTokenService.BuildRefreshCookieOptions(HttpContext, authData.RefreshTokenExpiresAt));
+
+        var csrfToken = _csrfTokenService.GenerateToken();
+        Response.Cookies.Append(
+            _csrfTokenService.CsrfCookieName,
+            csrfToken,
+            _csrfTokenService.BuildCsrfCookieOptions(HttpContext));
+
+        authData.CsrfToken = csrfToken;
+    }
+
+    private void ClearAuthCookies()
+    {
+        Response.Cookies.Delete(
+            _csrfTokenService.RefreshCookieName,
+            _csrfTokenService.BuildRefreshCookieOptions(HttpContext));
+
+        Response.Cookies.Delete(
+            _csrfTokenService.CsrfCookieName,
+            _csrfTokenService.BuildCsrfCookieOptions(HttpContext));
     }
 }
