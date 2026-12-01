@@ -28,18 +28,22 @@ Nhóm dự án đã hoàn tất toàn bộ giai đoạn khắc phục bảo mậ
   - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 13 tests Passed**, `vite build` thành công.
   - **Frontend Playwright E2E (Chromium headless trên stack thật):** **4/4 test cases trên 2 spec files Passed** (`49.3s`, `0 skipped`, `E2E_REQUIRE_ADMIN=true`).
   - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`).
-  - **Secret Scan (`Gitleaks`):** Quét toàn bộ 13 commits lịch sử Git (`3.10 MB`) — `no leaks found` (exit code 0), cộng thêm job `secret-scan` trong CI.
+  - **Secret Scan (`Gitleaks`):** Quét toàn bộ 17 commits lịch sử Git (`3.87 MB`) và gói source sạch (`12.18 MB`) — `no leaks found` (exit code 0). Toàn bộ secret dev cục bộ trong `.env` không trùng với bất kỳ giá trị mẫu lịch sử nào.
+  - **GitHub Actions CI trên nhánh `develop` (`R-07`):** Đã commit (`aaa725aad3f608a1e90329664778494e8dae8436`) và push lên `origin/develop`. Toàn bộ **5/5 jobs PASS** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`):
+    - **Push Run ID:** [`46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) (`completed / success`)
+    - **PR Run ID:** [`46605144001`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605144001) (`completed / success`)
 
-- **Bộ Hồ sơ Bàn giao Đã Hoàn thiện (`docs/`):**
+- **Bộ Hồ sơ Bàn giao Đã Hoàn thiện (`docs/` & `Downloads` tách riêng theo `R-09`):**
   - [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục, kèm vị trí đính kèm Certificate chính thức)
   - [DATABASE_DOCUMENTATION.md](./DATABASE_DOCUMENTATION.md) + 4 ERD nguồn ([IdentityDb.mmd](./erd/IdentityDb.mmd), [DonationDb.mmd](./erd/DonationDb.mmd), [ContentDb.mmd](./erd/ContentDb.mmd), [NotificationDb.mmd](./erd/NotificationDb.mmd))
-  - [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md) (20 AC SRS + Ma trận 29 tiêu chí cuối)
+  - [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md) (20 AC SRS + Ma trận 29/29 tiêu chí cuối đều PASS)
   - [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) & [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)
 
-## 3. Đầu việc Cuối cùng Trước Buổi Nghiệm thu
+## 3. Đầu việc Cuối cùng Phía Chủ Repository / Hội đồng
 
-1. Commit & push nhánh `develop` để kích hoạt workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) chạy toàn bộ 5 jobs (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) trên GitHub Actions và lưu Link/Run ID chứng nhận CI xanh.
-2. Đính kèm bản Certificate of Completion chính thức vào Báo cáo tổng hợp khi được Hội đồng cấp.
+1. Vào **GitHub Repository Settings -> Code security** của `HuyNguyen2610205/eProject` xác nhận/bật **Secret Scanning** và **Push Protection** trên GitHub UI (`R-10`).
+2. Đính kèm bản **Certificate of Completion** chính thức vào `docs/certificates/` và Mục 1 của [PROJECT_REPORT.md](./PROJECT_REPORT.md) khi được Hội đồng cấp (khi bàn giao, nộp tách biệt gói source sạch và gói artifacts + 4 file `.bak` + SHA-256 theo `R-09`).
+3. Trước khi vận hành Staging/Production thực tế (`R-08`), cấu hình và kiểm thử kết nối SMTP provider có TLS/CA thật.
 
 Trân trọng,  
 Nhóm Phát triển Dự án Give-AID

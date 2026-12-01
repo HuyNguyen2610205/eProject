@@ -177,7 +177,7 @@ Hệ thống thiết kế tuân thủ tài liệu chuẩn [DESIGN.md](../DESIGN.
 | 17 | P1 | Backend Unit Tests + Vitest | `GiveAid.Tests` (56 tests), `frontend/src/__tests__` (13 tests / 5 files) | **Đạt** |
 | 18 | P1 | Backend Integration Tests | `GiveAid.IntegrationTests` (10 tests trên SQL Server, RabbitMQ, Redis & Mailpit thật) | **Đạt** |
 | 19 | P1 | Frontend Playwright E2E | `frontend/e2e/auth-security.spec.ts`, `donation-programmes-admin.spec.ts` (4/4 test cases, `E2E_REQUIRE_ADMIN=true`) | **Đạt (0 skipped)** |
-| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (cộng job `secret-scan` Gitleaks) | **Đã cập nhật file; Chờ push chạy trên GitHub** |
+| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, commit `aaa725a`) | **Đạt ([Run 46605133570](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) — 5/5 jobs `success`)** |
 | 21–26 | P2 | Tài liệu, ERD, Testing Docs, Demo, Deploy, Đóng gói | `docs/*.md`, `docs/erd/*.mmd` (4 ERDs), `README.md`, `BACKLOG.md`, `ROADMAP.md` | **Đạt (01/12/2026)** |
 
 ---
@@ -227,7 +227,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 
 Chi tiết bằng chứng đối chiếu từng tiêu chí được trình bày đầy đủ tại mục **Bảng Ma trận 29 Tiêu chí Nghiệm thu** trong [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md).
 
-- **Đã đạt trên local (28/29 tiêu chí):** Tiêu chí #1–#19, #21–#29 (bao gồm Backend Release Build, Frontend lint/typecheck/build/Vitest, Docker Compose Dev+Prod+Redis, **56** Backend Unit Tests + Coverage, **10** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E test cases trên 2 spec files** với Friend Invitation & Admin CRUD bắt buộc, Backup + SHA-256 + Trial Restore **4 DBs**, Gitleaks `no leaks found`, và bộ tài liệu v2.2 không link tuyệt đối).
-- **Chờ xác minh trên hạ tầng ngoài (1/29 tiêu chí + phạm vi R-08):**
-  - **Tiêu chí #20 (`GitHub Actions CI đạt trên nhánh mục tiêu`):** Workflow `.github/workflows/ci.yml` đã hoàn thiện 5 jobs (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`), cần commit & push lên GitHub để ghi nhận Link/Run ID thực tế.
+- **Đã đạt trên cả local và GitHub Actions CI (29/29 tiêu chí):** Tiêu chí #1–#29 (bao gồm Backend Release Build, Frontend lint/typecheck/build/Vitest, Docker Compose Dev+Prod+Redis, **56** Backend Unit Tests + Coverage, **10** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E test cases trên 2 spec files**, **GitHub Actions CI Run [`46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570)** với 5/5 jobs xanh, Backup + SHA-256 + Trial Restore **4 DBs**, Gitleaks `17 commits / no leaks found`, và bộ tài liệu v2.2 không link tuyệt đối).
+- **Lưu ý vận hành & thủ công ngoài mã nguồn (`R-08`, `R-09`, `R-10`):**
   - **Phạm vi SMTP Production/Staging (`R-08`):** Toàn bộ luồng email đã kiểm thử thực tế qua Mailpit Dev (`localhost:1025`/`8025`), giữ nguyên TLS + certificate validation trong `MailKitEmailSender`; **kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này**.
+  - **GitHub UI & Chứng nhận (`R-09`, `R-10`):** Chủ repository xác nhận bật **Secret Scanning / Push Protection** trong GitHub Web UI; Certificate of Completion chính thức sẽ đính kèm vào `docs/certificates/` sau khi Hội đồng cấp.

@@ -84,4 +84,4 @@ Toàn bộ 5 Backend Services trả về HTTP `200 Healthy`:
 * `http://localhost:5169/health` (`ApiGateway`)
 
 ### GitHub Actions CI & Secret Scan
-Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. Quét cục bộ bằng **Gitleaks** ghi nhận `0 leaks` trên toàn bộ lịch sử Git.
+Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. Quét **Gitleaks** ghi nhận `0 leaks` trên toàn bộ 17 commits lịch sử Git; lượt chạy CI trên `develop` (commit `aaa725a`) đạt **5/5 jobs `success`** ([Run `46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570)).
