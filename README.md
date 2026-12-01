@@ -59,13 +59,13 @@ Yêu cầu: **.NET 10 SDK**, **Node.js 22+**, **Docker Desktop** đang mở và 
 # Build Release toàn bộ giải pháp
 dotnet build backend/eProject.slnx -c Release --nologo
 
-# Backend Unit & Consumer Tests (56/56 Passed) + XPlat Code Coverage
+# Backend Unit & Consumer Tests (68/68 Passed) + XPlat Code Coverage
 dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=unit-tests.trx"
 
-# Backend Integration Tests (10/10 Passed — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
+# Backend Integration Tests (12/12 Passed — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
 dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build --logger "trx;LogFileName=integration-tests.trx"
 
-# Frontend Lint, TypeCheck, Vitest (13/13 Passed) & Production Build
+# Frontend Lint, TypeCheck, Vitest (15/15 Passed) & Production Build
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend test -- --run
@@ -84,4 +84,4 @@ Toàn bộ 5 Backend Services trả về HTTP `200 Healthy`:
 * `http://localhost:5169/health` (`ApiGateway`)
 
 ### GitHub Actions CI & Secret Scan
-Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. Quét **Gitleaks** ghi nhận `0 leaks` trên toàn bộ 17 commits lịch sử Git; lượt chạy CI trên `develop` (commit `aaa725a`) đạt **5/5 jobs `success`** ([Run `46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570)).
+Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. Quét **Gitleaks** ghi nhận `0 leaks` trên toàn bộ 20 commits lịch sử Git; lượt chạy CI trên `develop` (commit `1e42fb7`) đạt **5/5 jobs `success`** ([Run `46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)).

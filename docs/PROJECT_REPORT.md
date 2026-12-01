@@ -76,7 +76,7 @@ Dự án hoàn thiện theo trình tự **P0 → P1 Chức năng/Kỹ thuật �
 | **Giai đoạn 1 — P0 Security Fixes (Mục 1–6)** | Bảo mật & khôi phục luồng lõi | Sửa Email Verification end-to-end, Resend/Forgot chống enumeration & rate limit, `PublicDonationTrackResponse` + SHA-256 token, bỏ bypass SSL SMTP, link Reset Password dùng `FrontendBaseUrl`, tách toàn bộ secret khỏi source/scripts. | **Hoàn thành** |
 | **Giai đoạn 2 — P1 Chức năng & Kỹ thuật (Mục 7–16)** | Auth, Cookie, Card, Outbox, Docker | Enforce `EmailConfirmed` & `IsActive`, Lockout 5/5, Password Policy 8 ký tự, HttpOnly Cookie + CSRF + single-flight refresh, Luhn 16 số + Expiry + CVV, HTML/URL encoding email, Retry SQL collision + `IdempotencyKey`, Outbox/RabbitMQ user riêng + DLQ, Docker Compose Dev + `docker-compose.prod.yml`. | **Hoàn thành** |
 | **Giai đoạn 3 — Nâng cấp v2.2 (`R-01` → `R-10`)** | Hardening kiến trúc, DB & tính năng | `NotificationDb` (`InitialNotificationDb`), AES-256-GCM AAD Outbox encryption, `DonationService` `IdempotencyScope` + HMAC `409` + bỏ raw `TrackingToken` khỏi HTTP response, khôi phục **Friend Invitation** (`EmailInvitations`, BE, FE) + **Redis distributed rate limiter**, Playwright E2E không bỏ qua + Gitleaks scan + đồng bộ 4-DB backup & tài liệu không link tuyệt đối. | **Hoàn thành & Xác minh Local 100%** |
-| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử đa tầng & Bàn giao | **68** Backend Unit Tests, **15** Vitest, **12** Integration Tests (Testcontainers SQL 2022/RabbitMQ/Mailpit/Redis), baseline **4/4 Playwright E2E** + Gitleaks `no leaks found` + Backup/Restore **4 DBs** (`aaa725a`). | **Local v2.3 PASS — Chờ commit/push lại CI sau `FIX-01..09`** |
+| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử đa tầng & Bàn giao | **68** Backend Unit Tests, **15** Vitest, **12** Integration Tests (Testcontainers SQL 2022/RabbitMQ/Mailpit/Redis), **4/4 Playwright E2E** (`38.4s` CI) + Gitleaks (`20 commits / no leaks`) + Backup/Restore **4 DBs** (`20261201_220258`). | **PASS 100% Local & CI Run `46674211300` — Chờ SMTP Prod (`R-08`)** |
 
 ---
 
@@ -177,7 +177,7 @@ Hệ thống thiết kế tuân thủ tài liệu chuẩn [DESIGN.md](../DESIGN.
 | 17 | P1 | Backend Unit Tests + Vitest | `GiveAid.Tests` (**68/68 Passed**), `frontend/src/__tests__` (**15/15 Passed** / 5 files) | **Đạt** |
 | 18 | P1 | Backend Integration Tests | `GiveAid.IntegrationTests` (**12/12 Passed** trên SQL Server, RabbitMQ, Redis & Mailpit thật) | **Đạt** |
 | 19 | P1 | Frontend Playwright E2E | `frontend/e2e/auth-security.spec.ts`, `donation-programmes-admin.spec.ts` (4/4 test cases, `E2E_REQUIRE_ADMIN=true`) | **Đạt (0 skipped)** |
-| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, commit `aaa725a`) | **Đạt ([Run 46605133570](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) — 5/5 jobs `success`)** |
+| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, commit `1e42fb7`) | **Đạt ([Run 46674211300](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) — 5/5 jobs `success`)** |
 | 21–26 | P2 | Tài liệu, ERD, Testing Docs, Demo, Deploy, Đóng gói | `docs/*.md`, `docs/erd/*.mmd` (4 ERDs), `README.md`, `BACKLOG.md`, `ROADMAP.md` | **Đạt (01/12/2026)** |
 
 ---
@@ -219,7 +219,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 | **AC-17** | User/Guest đăng ký tham gia Programme, chống đăng ký trùng lặp | `ContentDb` unique filtered index `(ProgrammeId, UserId)` + E2E Scenario 14 (bắt buộc chạy & verify duplicate block) | **PASS** |
 | **AC-18** | User thường bị chặn khi truy cập Admin bằng URL | `PermissionTests`, `ApiGatewayYarpSecurityTests`, E2E Scenario 15a | **PASS** |
 | **AC-19** | Lỗi trả `ApiResponse` rõ ràng, không lộ stack/token | Unit & Integration Tests across Identity/Donation/Content/Notification | **PASS** |
-| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | Playwright E2E `4/4` test cases trên `2` spec files hoàn thành trong `49.3s` (`0 skipped`) | **PASS** |
+| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | Playwright E2E `4/4` test cases trên `2` spec files hoàn thành trong `38.4s` trên CI (`0 skipped`) | **PASS** |
 
 ---
 
@@ -227,7 +227,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 
 Chi tiết bằng chứng đối chiếu từng tiêu chí được trình bày đầy đủ tại mục **Bảng Ma trận 29 Tiêu chí Nghiệm thu** trong [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md).
 
-- **Đã đạt trên cả local và GitHub Actions CI (29/29 tiêu chí):** Tiêu chí #1–#29 (bao gồm Backend Release Build, Frontend lint/typecheck/build/Vitest, Docker Compose Dev+Prod+Redis, **56** Backend Unit Tests + Coverage, **10** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E test cases trên 2 spec files**, **GitHub Actions CI Run [`46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570)** với 5/5 jobs xanh, Backup + SHA-256 + Trial Restore **4 DBs**, Gitleaks `17 commits / no leaks found`, và bộ tài liệu v2.2 không link tuyệt đối).
+- **Đã đạt trên cả local và GitHub Actions CI (29/29 tiêu chí):** Tiêu chí #1–#29 (bao gồm Backend Release Build, Frontend lint/typecheck/build/Vitest, Docker Compose Dev+Prod+Redis, **68** Backend Unit Tests + Coverage, **12** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E test cases trên 2 spec files**, **GitHub Actions CI Run [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)** với 5/5 jobs xanh, Backup + SHA-256 + Trial Restore **4 DBs**, Gitleaks `20 commits / no leaks found`, và bộ tài liệu v2.3 không link tuyệt đối).
 - **Lưu ý vận hành & thủ công ngoài mã nguồn (`R-08`, `R-09`, `R-10`):**
   - **Phạm vi SMTP Production/Staging (`R-08`):** Toàn bộ luồng email đã kiểm thử thực tế qua Mailpit Dev (`localhost:1025`/`8025`), giữ nguyên TLS + certificate validation trong `MailKitEmailSender`; **kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này**.
   - **GitHub UI & Chứng nhận (`R-09`, `R-10`):** Chủ repository xác nhận bật **Secret Scanning / Push Protection** trong GitHub Web UI; Certificate of Completion chính thức sẽ đính kèm vào `docs/certificates/` sau khi Hội đồng cấp.

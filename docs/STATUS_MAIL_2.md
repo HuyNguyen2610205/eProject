@@ -21,17 +21,17 @@ Nhóm dự án đã hoàn tất toàn bộ giai đoạn khắc phục bảo mậ
   - **Khôi phục Friend Invitation & Redis Fail-Closed (`R-06`, `FIX-08`, `FIX-09`):** Khôi phục toàn vẹn `EmailInvitations` (forward migration `20261201_Restore_EmailInvitations.sql`), API `POST /api/content/invitations`, `InviteFriendModal`, **Redis 7 distributed rate limiter** (fail-closed + auth password ngoài Development) và phản hồi HTTP `429` kèm `Retry-After` không auto-retry ở FE.
   - **Phạm vi SMTP (`R-08`):** Nghiệm thu toàn bộ luồng email qua **Mailpit** (`localhost:1025` / `http://localhost:8025`); `MailKitEmailSender` giữ nguyên enforcement bắt buộc TLS + kiểm chứng certificate ở Staging/Production. *(Lưu ý minh bạch: Kết nối SMTP Provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu local này).*
 
-- **Kết quả Kiểm thử Tự động Mới nhất (01/12/2026 — sau `FIX-01` → `FIX-09`):**
+- **Kết quả Kiểm thử Tự động Mới nhất (01/12/2026 — Commit `1e42fb7`, sau `FIX-01` → `FIX-09`):**
   - **Backend Release Build:** `0 Warnings, 0 Errors`.
-  - **Backend Unit Tests (`GiveAid.Tests`):** **68/68 Passed** (`0 Failed`, `0 Skipped`).
+  - **Backend Unit Tests (`GiveAid.Tests`):** **68/68 Passed** (`0 Failed`, `0 Skipped`) kèm XPlat Code Coverage (`coverage.cobertura.xml`).
   - **Backend Integration Tests (`GiveAid.IntegrationTests` — Testcontainers SQL Server 2022, RabbitMQ, Mailpit, Redis, YARP):** **12/12 Passed** (`0 Failed`, `0 Skipped`).
   - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 15 tests Passed**, `vite build` thành công.
-  - **Frontend Playwright E2E (Baseline commit `aaa725a`):** **4/4 test cases trên 2 spec files Passed** (`49.3s`, `0 skipped`, `E2E_REQUIRE_ADMIN=true`) *(cần chạy lại E2E & push CI cho nhánh sửa `FIX-01..09` trước khi đóng gói bàn giao cuối)*.
-  - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`).
-  - **Secret Scan (`Gitleaks`):** Quét toàn bộ 17 commits lịch sử Git (`3.87 MB`) và gói source sạch (`12.18 MB`) — `no leaks found` (exit code 0). Toàn bộ secret dev cục bộ trong `.env` không trùng với bất kỳ giá trị mẫu lịch sử nào.
-  - **GitHub Actions CI trên nhánh `develop` (`R-07`):** Đã commit (`aaa725aad3f608a1e90329664778494e8dae8436`) và push lên `origin/develop`. Toàn bộ **5/5 jobs PASS** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`):
-    - **Push Run ID:** [`46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) (`completed / success`)
-    - **PR Run ID:** [`46605144001`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605144001) (`completed / success`)
+  - **Frontend Playwright E2E (Chromium headless trên stack thật):** **4/4 test cases trên 2 spec files Passed** (`38.4s` trên CI, `0 skipped`, `E2E_REQUIRE_ADMIN=true`).
+  - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb` — batch `20261201_220258`).
+  - **Secret Scan (`Gitleaks`):** Quét toàn bộ 20 commits lịch sử Git trên CI (`secret-scan`) & bản source sạch — `no leaks found` (exit code 0). Toàn bộ secret dev cục bộ trong `.env` không trùng với bất kỳ giá trị mẫu lịch sử nào.
+  - **GitHub Actions CI trên nhánh `develop` (`R-07`):** Đã commit (`1e42fb7105656f759d901e12102c969494a9a9d5`) và push lên `origin/develop`. Toàn bộ **5/5 jobs PASS** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`):
+    - **Push Run ID:** [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) (`completed / success`)
+    - **PR Run ID:** [`46674224717`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674224717) (`completed / success`)
 
 - **Bộ Hồ sơ Bàn giao Đã Hoàn thiện (`docs/` & `Downloads` tách riêng theo `R-09`):**
   - [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục, kèm vị trí đính kèm Certificate chính thức)

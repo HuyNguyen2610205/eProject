@@ -21,7 +21,7 @@
 | USER: donate mock USD ($1–$100.000, Luhn 16 số, expiry, CVV) & Idempotency `409` | ✅ Hoàn thành (`DonationFingerprintHelper` HMAC-SHA256, `useDonationIdempotencyKey`, không trả `TrackingToken` qua HTTP, tra cứu `/donations/track`) |
 | USER: mời bạn bè qua email (*Invite Friend*) | ✅ **Đã khôi phục đầy đủ (`R-06`):** `EmailInvitation` (`20261201_Restore_EmailInvitations.sql`), `InvitationsController`, Outbox AES-GCM, **Redis 7 rate limiting**, `InviteFriendModal.tsx` |
 | USER: raise query & đăng ký tham gia Programme | ✅ Hoàn thành (`ContactPage`, `HelpCentreSection`, `ProgrammesPage` guard tải danh sách & chống trùng lặp) |
-| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local post-audit v2.3: **68/68** Unit, **15/15** Vitest, **12/12** Integration; baseline commit `aaa725a` đạt `4/4` E2E & CI `5/5` (chờ commit/push đợt sửa `FIX-01..09`) |
+| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local & CI (`1e42fb7`): **68/68** Unit, **15/15** Vitest, **12/12** Integration, **4/4** Playwright E2E (`38.4s`), Gitleaks `20 commits / 0 leaks`, CI Run [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) **5/5 Green** |
 
 ---
 
@@ -50,8 +50,8 @@
 ### P1 — Testing & Quality Assurance (Hạng mục 17–20) — ✅ ĐẠT LOCAL & GITHUB ACTIONS CI (01/12/2026)
 - [x] **Item 17:** Backend Unit Tests (**68/68 Passed**) & Frontend Vitest (**15/15 Passed** trên `5` files).
 - [x] **Item 18:** Backend Integration Tests (**12/12 Passed** trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật).
-- [x] **Item 19 (`R-04`):** Frontend Playwright E2E (`4/4` test cases trên `2` spec files Passed trong `49.3s`, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, cleanup theo `TestRunId`).
-- [x] **Item 20 (`R-07`, `R-10`):** Đẩy lên `origin/develop` (commit `aaa725a`) — `.github/workflows/ci.yml` chạy thành công **5/5 jobs** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`): [Push Run `46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) · [PR Run `46605144001`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605144001).
+- [x] **Item 19 (`R-04`):** Frontend Playwright E2E (`4/4` test cases trên `2` spec files Passed trong `38.4s` trên CI, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, cleanup theo `TestRunId`).
+- [x] **Item 20 (`R-07`, `R-10`):** Đẩy lên `origin/develop` (commit `1e42fb7`) — `.github/workflows/ci.yml` chạy thành công **5/5 jobs** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`): [Push Run `46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) · [PR Run `46674224717`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674224717).
   - [ ] *Chủ repo xác minh trên GitHub Web UI:* Bật/kiểm tra `Secret Scanning` & `Push Protection` trong Settings của repository (`R-10`).
 
 ### P2 — Tài liệu & Bàn giao eProject (Hạng mục 21–26, `R-05`, `R-08`, `R-09`) — ✅ HOÀN TẤT HỒ SƠ (01/12/2026)
@@ -67,6 +67,6 @@
 
 ## III. TỔNG KẾT HIỆN TRẠNG (01/12/2026)
 
-- **Code, Bảo mật & Kiểm thử tự động (Local & CI):** **100% đạt** (`56` Unit Tests, `13` Vitest, `10` Integration Tests, `4/4` Playwright E2E test cases, GitHub Actions CI Run `46605133570` **5/5 jobs green**, Gitleaks `17 commits / 0 leaks`, `0` lỗi build/lint/typecheck).
+- **Code, Bảo mật & Kiểm thử tự động (Local & CI):** **100% đạt** (`68` Unit Tests, `15` Vitest, `12` Integration Tests, `4/4` Playwright E2E test cases, GitHub Actions CI Run `46674211300` **5/5 jobs green**, Gitleaks `20 commits / 0 leaks`, `0` lỗi build/lint/typecheck).
 - **Hồ sơ Tài liệu Bàn giao (`docs/` & gói tách riêng `R-09`):** **100% hoàn thành** theo v2.2 (`R-01`–`R-10`) với 4 ERD, **0** absolute local paths, và gói artifacts/backups tách riêng khỏi mã nguồn sạch.
 - **Đầu việc hành chính / vận hành còn lại:** Chủ repo xác minh Secret Scanning/Push Protection trên GitHub UI (`R-10`), đính kèm Certificate chính thức khi được cấp (`R-09`), và kiểm thử SMTP TLS provider thật khi deploy Production (`R-08`).

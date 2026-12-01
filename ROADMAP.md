@@ -5,7 +5,7 @@
 > **Ngày cập nhật:** 01/12/2026  
 > **Phiên bản hệ thống:** `v2.2-hardened`  
 > **Kiến trúc:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) + YARP API Gateway (`:5169`) + Redis 7 Distributed Rate Limiting + RabbitMQ/MassTransit Transactional Outbox (AES-256-GCM AAD) + Mailpit (Dev) + React 19 Client (`:5173`)  
-> **Trạng thái tổng thể:** Đã hoàn tất **100% Phần I–IV, Hardening v2.2 (`R-01`–`R-10`) và CI trên nhánh `develop`** — bao gồm tách DB `NotificationDb`, khôi phục Friend Invitation (`R-06`), bảo vệ HMAC Donation Idempotency (`R-01`), mã hóa Outbox AES-256-GCM AAD (`R-03`), quét Gitleaks (17 commits, `0 leaks`), backup/trial restore 4 DB, và **GitHub Actions CI Run `46605133570` (`5/5 jobs success`)**. Ghi nhận lưu ý `R-08` (chưa test SMTP TLS provider thật ngoài Staging/Production), bật GitHub Secret Scanning/Push Protection trên UI (`R-10`) và đính kèm Certificate khi được cấp (`R-09`).
+> **Trạng thái tổng thể:** Đã hoàn tất **100% Phần I–IV, Hardening v2.2 & Post-Audit v2.3 (`FIX-01`–`FIX-09`) và CI trên nhánh `develop`** — bao gồm tách DB `NotificationDb` + Lease heartbeat, khôi phục Friend Invitation (`R-06`), bảo vệ HMAC v2 Donation Idempotency (`R-01`, `FIX-02/03`), gỡ bỏ hoàn toàn `TrackingToken` khỏi HTTP (`FIX-01`), mã hóa Outbox AES-256-GCM AAD (`R-03`), Redis fail-closed + `Retry-After` (`FIX-08/09`), quét Gitleaks (`20 commits, 0 leaks`), backup/trial restore 4 DB, và **GitHub Actions CI Run `46674211300` (`5/5 jobs success`)**. Ghi nhận lưu ý `R-08` (chưa test SMTP TLS provider thật ngoài Staging/Production), bật GitHub Secret Scanning/Push Protection trên UI (`R-10`) và đính kèm Certificate khi được cấp (`R-09`).
 
 ---
 
@@ -13,8 +13,8 @@
 
 ```mermaid
 flowchart TD
-    M1["🟢 Phần I (Mục 1–6): P0 Bảo mật Cốt lõi\nEmail Verify, Reset Link, Tracking không PII, SMTP TLS, Secrets"] --> M2["🟢 Phần II & v2.2 (Mục 7–16, R-01..R-06)\nHttpOnly Cookie + CSRF, HMAC Idempotency 409, AES-256-GCM Outbox, NotificationDb, Friend Invitation + Redis 429"]
-    M2 --> M3["🟢 Phần III (Mục 17–20): Kiểm thử & GitHub CI\n56 Unit + 13 Vitest + 10 Integration + 4/4 E2E + Run 46605133570 (5/5 Green)"]
+    M1["🟢 Phần I (Mục 1–6): P0 Bảo mật Cốt lõi\nEmail Verify, Reset Link, Tracking không PII, SMTP TLS, Secrets"] --> M2["🟢 Phần II & v2.2/v2.3 (Mục 7–16, FIX-01..09)\nHttpOnly Cookie + CSRF, HMAC v2 Idempotency 409, AES-256-GCM Outbox, NotificationDb Lease, Redis Fail-Closed"]
+    M2 --> M3["🟢 Phần III (Mục 17–20): Kiểm thử & GitHub CI\n68 Unit + 15 Vitest + 12 Integration + 4/4 E2E + Run 46674211300 (5/5 Green)"]
     M3 --> M4["🟢 Phần IV (Mục 21–26, R-05..R-10): Tài liệu & Bàn giao\nProject Report, 4 ERD, Testing Docs, Backup 4 DB, Clean Source + Separate Artifact ZIP"]
 ```
 
@@ -23,7 +23,7 @@ flowchart TD
 | **Nền tảng & Chức năng Core** | Microservices `Identity.Api`, `Donation.Api`, `Content.Api`, `Notification.Api`, `ApiGateway`; Redis 7; React 19 Client & Admin Portal (Neoclassical Botanical `DESIGN.md`, USD $1–$100.000, i18n VI/EN). | 🟢 **HOÀN THÀNH** | Build & chạy full stack qua `start.ps1` |
 | **Phần I — P0 Bảo mật (Mục 1–6)** | Fix Email Verification E2E, Resend/Forgot chống enumeration, `PublicDonationTrackResponse` + SHA-256 token 256-bit, bỏ bypass SSL SMTP, Password Reset `FrontendBaseUrl`, quản lý `.env`/secrets. | 🟢 **HOÀN THÀNH** | Verified via `P0SecurityTests`, Integration & E2E |
 | **Phần II — P1 Kỹ thuật & Hardening** | Lockout 5/5, Policy 8 ký tự, `HttpOnly` Cookie + CSRF, Luhn/Expiry/CVV, `[Authorize]` HMAC v2 Idempotency `409` + gỡ hoàn toàn `TrackingToken` khỏi HTTP DTOs (`R-01`, `FIX-01`–`FIX-04`), Outbox AES-256-GCM AAD (`R-03`), DB riêng `NotificationDb` + Lease Renewal / No-Memory-Fallback (`R-02`, `FIX-05`–`FIX-07`), Friend Invitation + Redis Fail-Closed + `Retry-After` (`R-06`, `FIX-08`–`FIX-09`), `docker-compose.prod.yml`. | 🟢 **HOÀN THÀNH** | Verified via `V22HardeningTests`, `V22ResilienceAndSecurityTests` & `docker compose config` |
-| **Phần III — Testing, QA & GitHub CI (Mục 17–20)** | Backend Unit + Integration trên SQL Server 2022/RabbitMQ/Redis/Mailpit thật, Vitest/Vite build, Playwright E2E Chromium headless (baseline `aaa725a`), Gitleaks & `.github/workflows/ci.yml`. | 🟢 **LOCAL v2.3 PASS** | **68 Unit, 15 Vitest, 12 Integration Passed** (baseline CI `aaa725a` Run `46605133570`: 5/5 Green) |
+| **Phần III — Testing, QA & GitHub CI (Mục 17–20)** | Backend Unit + Integration trên SQL Server 2022/RabbitMQ/Redis/Mailpit thật, Vitest/Vite build, Playwright E2E Chromium headless (`E2E_REQUIRE_ADMIN=true`), Gitleaks & `.github/workflows/ci.yml`. | 🟢 **ĐẠT LOCAL & CI** | **68 Unit, 15 Vitest, 12 Integration, 4/4 E2E Passed, CI Run `46674211300` (5/5 Green)** |
 | **Phần IV — Tài liệu & Bàn giao (Mục 21–26)** | `docs/PROJECT_REPORT.md`, `docs/DATABASE_DOCUMENTATION.md` + **4 ERD** `.mmd`, `docs/TESTING_DOCUMENTATION.md`, `docs/DEMO_SCRIPT.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/STATUS_MAIL_2.md`, Backup/Trial Restore **4 DB** + SHA-256, 0 absolute local links, đóng gói tách biệt Source & Artifacts. | 🟢 **HOÀN THÀNH** | Toàn bộ tài liệu khớp schema, CI & kết quả test mới nhất |
 
 ---
@@ -106,6 +106,6 @@ flowchart TD
 | **AC-17** | User/Guest đăng ký Programme, chống đăng ký trùng lặp | 🟢 **PASS** | Filtered unique index `ProgrammeRegistrations`, E2E |
 | **AC-18** | User thường bị chặn truy cập Admin qua URL | 🟢 **PASS** | `PermissionTests`, `ApiGatewayYarpSecurityTests`, E2E |
 | **AC-19** | Lỗi trả `ApiResponse` rõ ràng, không lộ thông tin nhạy cảm | 🟢 **PASS** | Unit & Integration Tests (`IDEMPOTENCY_KEY_CONFLICT`, `429`, validation) |
-| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | 🟢 **PASS** | Toàn bộ Playwright E2E `4/4` test cases trên `2` spec files hoàn thành trong `49.3s` (0 skipped) |
+| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | 🟢 **PASS** | Toàn bộ Playwright E2E `4/4` test cases trên `2` spec files hoàn thành trong `38.4s` trên CI (0 skipped) |
 
 > Chi tiết 29 tiêu chí nghiệm thu cuối cùng & bằng chứng từng đợt kiểm thử xem tại [docs/TESTING_DOCUMENTATION.md](./docs/TESTING_DOCUMENTATION.md).
