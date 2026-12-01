@@ -7,7 +7,7 @@ GO
 USE [DonationDb];
 GO
 
-﻿CREATE TABLE [Causes] (
+CREATE TABLE [Causes] (
     [Id] int NOT NULL IDENTITY,
     [Name] nvarchar(150) NOT NULL,
     [Slug] nvarchar(150) NOT NULL,

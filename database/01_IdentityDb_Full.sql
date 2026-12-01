@@ -7,7 +7,7 @@ GO
 USE [IdentityDb];
 GO
 
-﻿CREATE TABLE [AspNetRoles] (
+CREATE TABLE [AspNetRoles] (
     [Id] uniqueidentifier NOT NULL,
     [Description] nvarchar(500) NULL,
     [Name] nvarchar(256) NULL,

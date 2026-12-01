@@ -232,11 +232,11 @@ jobs:
       - name: Initialize databases
         run: |
           for sql in database/01_IdentityDb_Full.sql database/02_DonationDb_Full.sql database/03_ContentDb_Full.sql database/04_NotificationDb_Full.sql; do
-            docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I < "$sql"
+            docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -b < "$sql"
           done
           if ls database/migrations/*.sql 1>/dev/null 2>&1; then
             for m in database/migrations/*.sql; do
-              docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I < "$m"
+              docker exec -i giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -b < "$m"
             done
           fi
 

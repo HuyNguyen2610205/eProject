@@ -7,7 +7,7 @@ GO
 USE [ContentDb];
 GO
 
-﻿CREATE TABLE [AboutPages] (
+CREATE TABLE [AboutPages] (
     [Id] int NOT NULL IDENTITY,
     [Slug] nvarchar(100) NOT NULL,
     [Title] nvarchar(200) NOT NULL,
