@@ -258,6 +258,8 @@ public sealed partial class GiveAidPlatformFixture : IAsyncLifetime
             builder.UseSetting("AppOptions:FrontendBaseUrl", FrontendBaseUrl);
             builder.UseSetting("RateLimiting:EmailActionPermitLimit", "50");
             builder.UseSetting("RateLimiting:EmailActionWindowMinutes", "5");
+            builder.UseSetting("Redis:ConnectionString", RedisConnectionString);
+            builder.UseSetting("Redis:RequireDistributed", "true");
             ApplyJwtSettings(builder);
             ApplyOutboxEncryptionSettings(builder);
             ApplyRabbitMqSettings(builder);
@@ -274,6 +276,8 @@ public sealed partial class GiveAidPlatformFixture : IAsyncLifetime
             builder.UseSetting("DonationSecurity:FingerprintKey", DonationFingerprintKey);
             builder.UseSetting("RateLimiting:TrackingPermitLimit", "100");
             builder.UseSetting("RateLimiting:TrackingWindowMinutes", "1");
+            builder.UseSetting("Redis:ConnectionString", RedisConnectionString);
+            builder.UseSetting("Redis:RequireDistributed", "true");
             ApplyJwtSettings(builder);
             ApplyOutboxEncryptionSettings(builder);
             ApplyRabbitMqSettings(builder);

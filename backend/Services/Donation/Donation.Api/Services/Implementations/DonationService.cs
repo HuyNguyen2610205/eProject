@@ -168,9 +168,9 @@ public class DonationService : IDonationService
                 _logger.LogInformation("Đã xử lý quyên góp {Status}. Mã GD: {Code}, Số tiền: ${Amount:N0} USD.",
                     donation.Status, donation.TransactionCode, donation.Amount);
 
-                // Theo R-01 v2.2: không trả raw TrackingToken trong Donation API response kể cả lần đầu tiên;
+                // Theo FIX-01 / DEC-02: không trả raw TrackingToken trong HTTP response;
                 // token chỉ được gửi qua email biên nhận (Outbox đã mã hóa).
-                return BuildOutcomeResponse(donation, cause, trackingToken: null);
+                return BuildOutcomeResponse(donation, cause);
             }
             catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
             {
@@ -256,7 +256,9 @@ public class DonationService : IDonationService
         }
 
         var code = transactionCode.Trim().ToUpperInvariant();
-        var donation = await _dbContext.Donations.FirstOrDefaultAsync(d => d.TransactionCode == code);
+        var donation = await _dbContext.Donations
+            .Include(d => d.Cause)
+            .FirstOrDefaultAsync(d => d.TransactionCode == code);
         if (donation == null)
         {
             return ApiResponse<TrackingTokenRotateResponse>.Fail("Không tìm thấy thông tin giao dịch.");
@@ -268,17 +270,59 @@ public class DonationService : IDonationService
             return ApiResponse<TrackingTokenRotateResponse>.Fail("Bạn không có quyền cấp lại liên kết tra cứu cho giao dịch này.");
         }
 
+        var oldHash = donation.TrackingTokenHash;
         var (newRawToken, newHash) = GenerateTrackingTokenAndHash();
-        donation.TrackingTokenHash = newHash;
-        await _dbContext.SaveChangesAsync();
 
-        _logger.LogInformation("Đã cấp lại TrackingToken mới cho giao dịch {Code}.", donation.TransactionCode);
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync()
+            : null;
+
+        try
+        {
+            donation.TrackingTokenHash = newHash;
+
+            var queued = await _notificationClient.SendTrackingLinkRotatedEmailAsync(
+                donation.DonorEmail,
+                donation.DonorName,
+                donation.TransactionCode,
+                donation.Amount,
+                donation.Cause?.Name ?? string.Empty,
+                newRawToken,
+                donation.Id);
+            if (!queued)
+            {
+                throw new InvalidOperationException("Outbox từ chối tiếp nhận sự kiện cấp lại liên kết tra cứu.");
+            }
+
+            await _dbContext.SaveChangesAsync();
+
+            if (transaction != null)
+            {
+                await transaction.CommitAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (transaction != null)
+            {
+                await transaction.RollbackAsync();
+            }
+
+            donation.TrackingTokenHash = oldHash;
+            _dbContext.ChangeTracker.Clear();
+            _logger.LogError(ex, "Cấp lại liên kết tra cứu thất bại cho giao dịch {Code}; giữ nguyên liên kết hiện tại.", donation.TransactionCode);
+            return ApiResponse<TrackingTokenRotateResponse>.Fail(
+                "Không thể cấp lại liên kết tra cứu lúc này. Liên kết hiện tại vẫn được giữ nguyên.");
+        }
+
+        _logger.LogInformation("Đã ghi nhận yêu cầu cấp lại liên kết tra cứu cho giao dịch {Code} qua Outbox.", donation.TransactionCode);
 
         return ApiResponse<TrackingTokenRotateResponse>.Ok(new TrackingTokenRotateResponse
         {
             TransactionCode = donation.TransactionCode,
-            TrackingToken = newRawToken
-        }, "Đã thu hồi liên kết tra cứu cũ và cấp lại mã tra cứu mới.");
+            RequestAccepted = true,
+            TrackingLinkRequested = true
+        }, "Đã thu hồi liên kết tra cứu cũ. Liên kết mới sẽ được gửi tới email giao dịch.");
     }
 
     public async Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
@@ -404,13 +448,12 @@ public class DonationService : IDonationService
         }
 
         _logger.LogInformation("Idempotent replay cho giao dịch {Code}.", existing.TransactionCode);
-        return BuildOutcomeResponse(existing, cause, trackingToken: null);
+        return BuildOutcomeResponse(existing, cause);
     }
 
     private static ApiResponse<DonationReceiptResponse> BuildOutcomeResponse(
         Data.Entities.Donation donation,
-        Cause cause,
-        string? trackingToken)
+        Cause cause)
     {
         if (!string.Equals(donation.Status, "Successful", StringComparison.OrdinalIgnoreCase))
         {
@@ -419,7 +462,7 @@ public class DonationService : IDonationService
                 new List<string> { "Giao dịch mô phỏng bị từ chối bởi kịch bản kiểm thử thanh toán." });
         }
 
-        var response = MapToReceiptResponse(donation, cause, trackingToken);
+        var response = MapToReceiptResponse(donation, cause);
         return ApiResponse<DonationReceiptResponse>.Ok(response, "Quyên góp thành công! Cảm ơn tấm lòng hảo tâm của bạn.");
     }
 
@@ -492,7 +535,7 @@ public class DonationService : IDonationService
         };
     }
 
-    private static DonationReceiptResponse MapToReceiptResponse(Data.Entities.Donation d, Cause? cause, string? trackingToken)
+    private static DonationReceiptResponse MapToReceiptResponse(Data.Entities.Donation d, Cause? cause)
     {
         return new DonationReceiptResponse
         {
@@ -511,8 +554,7 @@ public class DonationService : IDonationService
             Status = d.Status,
             Notes = d.Notes,
             CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
-            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null,
-            TrackingToken = trackingToken
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
         };
     }
 

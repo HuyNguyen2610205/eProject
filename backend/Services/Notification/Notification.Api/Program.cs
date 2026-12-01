@@ -16,15 +16,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
 builder.Services.Configure<NotificationRetentionOptions>(builder.Configuration.GetSection(NotificationRetentionOptions.SectionName));
-builder.Services.Configure<NotificationDeduplicationOptions>(builder.Configuration.GetSection(NotificationDeduplicationOptions.SectionName));
+builder.Services.AddOptions<NotificationDeduplicationOptions>()
+    .Bind(builder.Configuration.GetSection(NotificationDeduplicationOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection (NotificationDb) chưa được cấu hình.");
 builder.Services.AddDbContext<NotificationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Đăng ký Durable Deduplication Store, Retention Worker, MemoryCache & EmailSender Service
-builder.Services.AddMemoryCache();
+// 2. Đăng ký Durable Deduplication Store (bắt buộc không dùng MemoryCache fallback), Retention Worker & EmailSender
 builder.Services.AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>();
 builder.Services.AddHostedService<ProcessedMessageCleanupService>();
 builder.Services.AddScoped<IEmailSender, MailKitEmailSender>();

@@ -100,12 +100,18 @@ public static class MessagingExtensions
                     }
                 });
 
-                // Cấu hình Retry / Exponential Backoff mặc định dùng chung toàn hệ thống (thất bại chuyển sang *_error queue)
-                cfg.UseMessageRetry(r => r.Exponential(
-                    3,
-                    TimeSpan.FromSeconds(2),
-                    TimeSpan.FromSeconds(15),
-                    TimeSpan.FromSeconds(3)));
+                // Cấu hình Retry / Exponential Backoff trong 1 lượt delivery RabbitMQ
+                // (1 lần chạy chính + tối đa 3 lần retry ngắn trước khi đưa về *_error queue).
+                // Lỗi vĩnh viễn (decrypt/payload hỏng) bỏ qua retry để đẩy thẳng tới Dead-Letter.
+                cfg.UseMessageRetry(r =>
+                {
+                    r.Ignore<PermanentNotificationException>();
+                    r.Exponential(
+                        3,
+                        TimeSpan.FromSeconds(2),
+                        TimeSpan.FromSeconds(15),
+                        TimeSpan.FromSeconds(3));
+                });
 
                 configureRabbitMq?.Invoke(cfg, context);
                 cfg.ConfigureEndpoints(context);
@@ -113,5 +119,16 @@ public static class MessagingExtensions
         });
 
         return services;
+    }
+}
+
+public sealed class PermanentNotificationException : InvalidOperationException
+{
+    public string ErrorCode { get; }
+
+    public PermanentNotificationException(string errorCode, string message, Exception? innerException = null)
+        : base(message, innerException)
+    {
+        ErrorCode = errorCode;
     }
 }

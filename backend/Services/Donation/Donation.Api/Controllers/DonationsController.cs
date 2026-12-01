@@ -106,6 +106,14 @@ public class DonationsController : ControllerBase
             {
                 return StatusCode(StatusCodes.Status403Forbidden, result);
             }
+            if (result.Message.Contains("không hợp lệ", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(result);
+            }
+            if (result.Message.Contains("Không thể cấp lại", StringComparison.OrdinalIgnoreCase))
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, result);
+            }
             return NotFound(result);
         }
 

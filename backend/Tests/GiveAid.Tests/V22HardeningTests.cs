@@ -44,7 +44,7 @@ public class DonationIdempotencyTests
     }
 
     [Fact]
-    public void HmacFingerprint_CanonicalizesCaseAndWhitespace_IgnoresCardPanAndCvv_AndDetectsMismatch()
+    public void HmacFingerprint_CanonicalizesCaseAndWhitespace_IgnoresCvv_AndDetectsMismatchIncludingPan()
     {
         var helper = HmacDonationFingerprintHelper.CreateForTests("test-hmac-secret-key-minimum-32-bytes!", "fp-v1");
 
@@ -54,21 +54,31 @@ public class DonationIdempotencyTests
             Amount = 100m,
             DonorEmail = "  Alice@Example.COM ",
             DonorName = "  Alice Nguyen ",
-            CardNumber = "4242424242424242",
+            CardNumber = "4242 4242 4242 4242",
             Cvv = "123",
             SimulateFailure = false
         };
-        var req2SameIntentDifferentPan = new DonateRequest
+        var req2SameIntentNormalizedCvvIgnored = new DonateRequest
         {
             CauseId = 1,
             Amount = 100.00m,
             DonorEmail = "alice@example.com",
             DonorName = "Alice Nguyen",
-            CardNumber = "4111111111114242",
+            CardNumber = "4242424242424242",
             Cvv = "999",
             SimulateFailure = false
         };
-        var req3DifferentAmount = new DonateRequest
+        var req3DifferentPanSameLast4 = new DonateRequest
+        {
+            CauseId = 1,
+            Amount = 100.00m,
+            DonorEmail = "alice@example.com",
+            DonorName = "Alice Nguyen",
+            CardNumber = "4111111111174242",
+            Cvv = "123",
+            SimulateFailure = false
+        };
+        var req4DifferentAmount = new DonateRequest
         {
             CauseId = 1,
             Amount = 250m,
@@ -80,14 +90,17 @@ public class DonationIdempotencyTests
         };
 
         var fp1 = helper.Compute(req1, "Card", "4242");
-        var fp2 = helper.Compute(req2SameIntentDifferentPan, "card", "4242");
-        var fp3 = helper.Compute(req3DifferentAmount, "Card", "4242");
+        var fp2 = helper.Compute(req2SameIntentNormalizedCvvIgnored, "card", "4242");
+        var fp3 = helper.Compute(req3DifferentPanSameLast4, "Card", "4242");
+        var fp4 = helper.Compute(req4DifferentAmount, "Card", "4242");
 
         Assert.Equal("fp-v1", fp1.KeyId);
         Assert.Equal(fp1.FingerprintHex, fp2.FingerprintHex);
         Assert.NotEqual(fp1.FingerprintHex, fp3.FingerprintHex);
-        Assert.True(helper.Verify(req2SameIntentDifferentPan, "Card", "4242", fp1.KeyId, fp1.FingerprintHex));
-        Assert.False(helper.Verify(req3DifferentAmount, "Card", "4242", fp1.KeyId, fp1.FingerprintHex));
+        Assert.NotEqual(fp1.FingerprintHex, fp4.FingerprintHex);
+        Assert.True(helper.Verify(req2SameIntentNormalizedCvvIgnored, "Card", "4242", fp1.KeyId, fp1.FingerprintHex));
+        Assert.False(helper.Verify(req3DifferentPanSameLast4, "Card", "4242", fp1.KeyId, fp1.FingerprintHex));
+        Assert.False(helper.Verify(req4DifferentAmount, "Card", "4242", fp1.KeyId, fp1.FingerprintHex));
     }
 
     [Fact]
@@ -159,7 +172,7 @@ public class DonationIdempotencyTests
 
         Assert.True(initial.Success);
         Assert.NotNull(initial.Data);
-        Assert.Null(initial.Data!.TrackingToken);
+        Assert.Null(typeof(Donation.Api.DTOs.Responses.DonationReceiptResponse).GetProperty("TrackingToken"));
 
         var replay = await service.ProcessDonationAsync(new DonateRequest
         {
@@ -175,8 +188,9 @@ public class DonationIdempotencyTests
         }, Guid.NewGuid(), scope);
 
         Assert.True(replay.Success);
-        Assert.Equal(initial.Data.TransactionCode, replay.Data!.TransactionCode);
-        Assert.Null(replay.Data.TrackingToken);
+        Assert.Equal(initial.Data!.TransactionCode, replay.Data!.TransactionCode);
+        var replayJson = System.Text.Json.JsonSerializer.Serialize(replay.Data);
+        Assert.DoesNotContain("trackingToken", replayJson, StringComparison.OrdinalIgnoreCase);
 
         var conflict = await service.ProcessDonationAsync(new DonateRequest
         {
@@ -435,8 +449,14 @@ public class InvitationTests
 
         var protector = AesGcmOutboxPayloadProtector.CreateForTests();
 
+        var dbName = $"v22-invite-consumer-{Guid.NewGuid():N}";
+
         await using var provider = new ServiceCollection()
             .AddLogging()
+            .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
+            .AddSingleton<IOptions<NotificationRetentionOptions>>(Options.Create(new NotificationRetentionOptions()))
+            .AddSingleton<IOptions<NotificationDeduplicationOptions>>(Options.Create(new NotificationDeduplicationOptions()))
+            .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
             .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<FriendInvitationRequestedConsumer>())

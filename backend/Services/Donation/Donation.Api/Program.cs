@@ -1,9 +1,9 @@
 using System.Text.Json;
-using System.Threading.RateLimiting;
 using Donation.Api.Data;
 using Donation.Api.Services.Implementations;
 using Donation.Api.Services.Interfaces;
 using GiveAid.Shared;
+using GiveAid.Shared.RateLimiting;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -58,40 +58,38 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .WithExposedHeaders("Retry-After");
     });
 });
 
-// 5. Cấu hình Controllers, Rate Limiting, HealthChecks & OpenAPI
+// 5. Cấu hình Controllers, Distributed Rate Limiting, HealthChecks & OpenAPI
 var trackingPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:TrackingPermitLimit") ?? 10;
 var trackingWindowMinutes = builder.Configuration.GetValue<int?>("RateLimiting:TrackingWindowMinutes") ?? 1;
+builder.Services.AddGiveAidDistributedRateLimiting(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.OnRejected = async (context, cancellationToken) =>
-    {
-        context.HttpContext.Response.ContentType = "application/json";
-        var payload = ApiResponse<object>.Fail(
+    options.OnRejected = (context, cancellationToken) =>
+        DistributedRateLimitingServiceCollectionExtensions.WriteRateLimitRejectedResponseAsync(
+            context,
             "Bạn gửi yêu cầu tra cứu quá nhanh. Vui lòng thử lại sau ít phút.",
-            new List<string> { "RATE_LIMITED" });
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
-    };
+            fallbackSeconds: Math.Max(1, trackingWindowMinutes) * 60,
+            cancellationToken: cancellationToken);
 
     options.AddPolicy("tracking-limit", httpContext =>
     {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
         var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
                  ?? httpContext.Connection.RemoteIpAddress?.ToString()
                  ?? "unknown";
         var code = httpContext.Request.RouteValues["transactionCode"]?.ToString()?.ToUpperInvariant() ?? "";
-        return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: $"{ip}:{code}",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, trackingPermitLimit),
-                Window = TimeSpan.FromMinutes(Math.Max(1, trackingWindowMinutes)),
-                QueueLimit = 0
-            });
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "donation-tracking",
+            $"{ip}:{code}",
+            store,
+            Math.Max(1, trackingPermitLimit),
+            TimeSpan.FromMinutes(Math.Max(1, trackingWindowMinutes)));
     });
 });
 

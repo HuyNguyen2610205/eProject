@@ -2,10 +2,14 @@ using GiveAid.Shared.Events;
 using GiveAid.Shared.Security;
 using MassTransit;
 using MassTransit.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using Notification.Api.Consumers;
+using Notification.Api.Data;
 using Notification.Api.DTOs.Requests;
+using Notification.Api.Services.Implementations;
 using Notification.Api.Services.Interfaces;
 
 namespace GiveAid.Tests;
@@ -21,9 +25,14 @@ public class NotificationConsumerTests
             .ReturnsAsync(true);
 
         var protector = AesGcmOutboxPayloadProtector.CreateForTests();
+        var dbName = $"notif-consumer-{Guid.NewGuid():N}";
 
         await using var provider = new ServiceCollection()
             .AddLogging()
+            .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
+            .AddSingleton(Options.Create(new NotificationRetentionOptions()))
+            .AddSingleton(Options.Create(new NotificationDeduplicationOptions()))
+            .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
             .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg =>
@@ -68,9 +77,14 @@ public class NotificationConsumerTests
             .ReturnsAsync(true);
 
         var protector = AesGcmOutboxPayloadProtector.CreateForTests();
+        var dbName = $"notif-consumer-{Guid.NewGuid():N}";
 
         await using var provider = new ServiceCollection()
             .AddLogging()
+            .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
+            .AddSingleton(Options.Create(new NotificationRetentionOptions()))
+            .AddSingleton(Options.Create(new NotificationDeduplicationOptions()))
+            .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
             .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg =>

@@ -10,6 +10,7 @@ import { donationService } from '@/services/donationService'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { calculateProgress } from '@/utils/charityCalculations'
 import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { StoryDetailModal } from '@/components/causes/StoryDetailModal'
 import { FooterSection } from '@/components/home/FooterSection'
@@ -133,7 +134,7 @@ export function DonatePage() {
   const isEn = i18n.language.startsWith('en')
   const [searchParams] = useSearchParams()
   const { user, isAuthenticated } = useAuth()
-  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey()
+  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey('donate-page')
   const { addDonation, campaigns: contextCampaigns } = useDonationModal()
 
   // Navigation steps: 2 = Choose your gift, 3 = Donor Information, 4 = Confirmation & Receipt
@@ -418,6 +419,7 @@ export function DonatePage() {
   }
 
   const handleFillDemoCard = () => {
+    resetKey()
     setCardHolderName('MAYA THOMPSON')
     setCardNumberDisplay('4242 4242 4242 4242')
     setExpiryDate('12/28')
@@ -429,10 +431,12 @@ export function DonatePage() {
   }
 
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    resetKey()
     setCardNumberDisplay(formatCardNumber(e.target.value))
   }
 
   const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    resetKey()
     setExpiryDate(formatExpiryDate(e.target.value))
   }
 
@@ -541,10 +545,14 @@ export function DonatePage() {
     }
 
     setIsSubmitting(true)
+    const effectiveDonorName = isAnonymous ? (isEn ? 'Anonymous Supporter' : 'Nhà Hảo Tâm Ẩn Danh') : donorName.trim()
     const idempotencyKey = getOrCreateKey({
       causeId: Number(selectedCauseId),
       amount,
+      donorName: effectiveDonorName,
       donorEmail: donorEmail.trim(),
+      donorPhone: donorPhone.trim(),
+      notes: notes.trim(),
       paymentMethod: 'MockCard',
       cardLastFour: cleanCardNumber.slice(-4),
     })
@@ -606,7 +614,10 @@ export function DonatePage() {
         setErrorMessage(response.message || (isEn ? 'Payment processing failed.' : 'Giao dịch quyên góp không thành công.'))
       }
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, !isEn)
+      if (rateLimitMessage) {
+        setErrorMessage(rateLimitMessage)
+      } else if (axios.isAxiosError(err)) {
         // Chỉ cấp key mới nếu Backend trả lỗi nghiệp vụ/xung đột (400/409/422);
         // giữ nguyên key nếu mất mạng / timeout / 5xx để người dùng retry an toàn.
         if (err.response && [400, 409, 422].includes(err.response.status)) {
@@ -1409,7 +1420,10 @@ export function DonatePage() {
                               name="paymentMethod"
                               value="credit-card"
                               checked={paymentMethod === 'credit-card'}
-                              onChange={() => setPaymentMethod('credit-card')}
+                              onChange={() => {
+                                resetKey()
+                                setPaymentMethod('credit-card')
+                              }}
                               className="accent-[#2D7B56] w-4 h-4 cursor-pointer"
                             />
                             <CreditCard className="w-5 h-5 text-forest" />
@@ -1428,7 +1442,10 @@ export function DonatePage() {
                               name="paymentMethod"
                               value="debit-card"
                               checked={paymentMethod === 'debit-card'}
-                              onChange={() => setPaymentMethod('debit-card')}
+                              onChange={() => {
+                                resetKey()
+                                setPaymentMethod('debit-card')
+                              }}
                               className="accent-[#2D7B56] w-4 h-4 cursor-pointer"
                             />
                             <CreditCard className="w-5 h-5 text-ink/60" />
@@ -1447,7 +1464,10 @@ export function DonatePage() {
                               name="paymentMethod"
                               value="paypal"
                               checked={paymentMethod === 'paypal'}
-                              onChange={() => setPaymentMethod('paypal')}
+                              onChange={() => {
+                                resetKey()
+                                setPaymentMethod('paypal')
+                              }}
                               className="accent-[#2D7B56] w-4 h-4 cursor-pointer"
                             />
                             <WalletCards className="w-5 h-5 text-ink/60" />
@@ -1466,7 +1486,10 @@ export function DonatePage() {
                               name="paymentMethod"
                               value="bank-transfer"
                               checked={paymentMethod === 'bank-transfer'}
-                              onChange={() => setPaymentMethod('bank-transfer')}
+                              onChange={() => {
+                                resetKey()
+                                setPaymentMethod('bank-transfer')
+                              }}
                               className="accent-[#2D7B56] w-4 h-4 cursor-pointer"
                             />
                             <Landmark className="w-5 h-5 text-ink/60" />
@@ -1500,7 +1523,10 @@ export function DonatePage() {
                               type="text"
                               required
                               value={cardHolderName}
-                              onChange={(e) => setCardHolderName(e.target.value.toUpperCase())}
+                              onChange={(e) => {
+                                resetKey()
+                                setCardHolderName(e.target.value.toUpperCase())
+                              }}
                               placeholder="MAYA THOMPSON"
                               className="w-full rounded-xl border border-ink/15 bg-white py-3 px-3.5 text-sm font-semibold tracking-wider text-ink outline-none focus:border-forest uppercase"
                             />
@@ -1551,7 +1577,10 @@ export function DonatePage() {
                                 required
                                 maxLength={4}
                                 value={cvv}
-                                onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                onChange={(e) => {
+                                  resetKey()
+                                  setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))
+                                }}
                                 placeholder="888"
                                 className="w-full rounded-xl border border-ink/15 bg-white py-3 px-3.5 text-sm font-mono font-semibold text-center text-ink outline-none focus:border-forest"
                               />

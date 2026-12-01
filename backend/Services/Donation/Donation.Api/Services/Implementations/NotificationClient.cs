@@ -38,4 +38,34 @@ public class NotificationClient(
             transactionCode);
         return true;
     }
+
+    public async Task<bool> SendTrackingLinkRotatedEmailAsync(
+        string toEmail,
+        string donorName,
+        string transactionCode,
+        decimal amount,
+        string causeName,
+        string trackingToken,
+        Guid? donationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        const int payloadVersion = 1;
+        var messageId = NewId.NextGuid();
+        var eventType = nameof(DonationTrackingRotatedEvent);
+
+        await publishEndpoint.Publish(new DonationTrackingRotatedEvent(
+            donationId ?? Guid.Empty,
+            transactionCode,
+            payloadProtector.Protect(donorName, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(toEmail, messageId, eventType, payloadVersion),
+            amount,
+            causeName,
+            DateTime.UtcNow,
+            payloadProtector.Protect(trackingToken, messageId, eventType, payloadVersion),
+            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+
+        logger.LogInformation("Đã đưa sự kiện DonationTrackingRotatedEvent vào Outbox/RabbitMQ (Mã GD: {Code}).",
+            transactionCode);
+        return true;
+    }
 }

@@ -276,12 +276,16 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         Assert.NotNull(processedRow);
         Assert.Equal(ProcessedMessageStatus.Succeeded, processedRow!.Status);
 
-        // At-least-once boundary: mô phỏng crash sau khi SMTP gửi nhưng trước MarkSucceeded -> khi hết lease, worker khác reclaim
+        // At-least-once + lease heartbeat boundary trên SQL Server thật:
+        // RenewLeaseAsync kéo dài lease cho worker1 -> reclaim sau khi hết hạn -> worker cũ (lease1) bị từ chối LeaseLost
         var crashMsgId = Guid.NewGuid();
         var dedupStore = dbScope.ServiceProvider.GetRequiredService<INotificationDeduplicationStore>();
         var tCrash = DateTime.UtcNow;
         var lease1 = await dedupStore.TryAcquireAsync(crashMsgId, "DonationCompletedConsumer", null, tCrash);
         Assert.Equal(LeaseAcquisitionStatus.Acquired, lease1.Status);
+
+        var renewOutcome = await dedupStore.RenewLeaseAsync(crashMsgId, "DonationCompletedConsumer", lease1.LeaseId!.Value, tCrash.AddSeconds(20));
+        Assert.Equal(LeaseMutationOutcome.Updated, renewOutcome);
 
         var leaseDuringActive = await dedupStore.TryAcquireAsync(crashMsgId, "DonationCompletedConsumer", null, tCrash.AddSeconds(30));
         Assert.Equal(LeaseAcquisitionStatus.InFlightByAnotherWorker, leaseDuringActive.Status);
@@ -289,6 +293,11 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         var leaseAfterExpire = await dedupStore.TryAcquireAsync(crashMsgId, "DonationCompletedConsumer", null, tCrash.AddMinutes(10));
         Assert.Equal(LeaseAcquisitionStatus.Acquired, leaseAfterExpire.Status);
         Assert.Equal(2, leaseAfterExpire.AttemptCount);
+
+        var staleRenewOutcome = await dedupStore.RenewLeaseAsync(crashMsgId, "DonationCompletedConsumer", lease1.LeaseId!.Value, tCrash.AddMinutes(10));
+        Assert.Equal(LeaseMutationOutcome.LeaseLost, staleRenewOutcome);
+        var staleCommitOutcome = await dedupStore.MarkSucceededAsync(crashMsgId, "DonationCompletedConsumer", lease1.LeaseId!.Value, tCrash.AddMinutes(10));
+        Assert.Equal(LeaseMutationOutcome.LeaseLost, staleCommitOutcome);
     }
 
     [Fact]
@@ -358,26 +367,101 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         // Use a dedicated fresh user so previous gateway invitation doesn't affect counter window
         var rateUserJwt = await CreateConfirmedUserAndGetJwtAsync(gatewayClient, "redis-rl-user");
 
-        async Task<HttpStatusCode> SendViaAsync(HttpClient client, string jwt, string targetEmail)
+        async Task<HttpResponseMessage> SendViaAsync(HttpClient client, string jwt, string targetEmail)
         {
             using var msg = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
             {
                 Content = JsonContent.Create(new { recipientEmail = targetEmail, message = "RL check" })
             };
             msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-            var resp = await client.SendAsync(msg);
-            return resp.StatusCode;
+            return await client.SendAsync(msg);
         }
 
         // Requests 1..3 alternate across Inst1 and Inst2 -> all 200 OK
-        Assert.Equal(HttpStatusCode.OK, await SendViaAsync(c1, rateUserJwt, $"rl1-{Guid.NewGuid():N}@example.com"));
-        Assert.Equal(HttpStatusCode.OK, await SendViaAsync(c2, rateUserJwt, $"rl2-{Guid.NewGuid():N}@example.com"));
-        Assert.Equal(HttpStatusCode.OK, await SendViaAsync(c1, rateUserJwt, $"rl3-{Guid.NewGuid():N}@example.com"));
+        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c1, rateUserJwt, $"rl1-{Guid.NewGuid():N}@example.com")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c2, rateUserJwt, $"rl2-{Guid.NewGuid():N}@example.com")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c1, rateUserJwt, $"rl3-{Guid.NewGuid():N}@example.com")).StatusCode);
 
-        // Request 4 hits Inst2 -> shared Redis counter hits 4 > 3 -> 429 TooManyRequests!
-        Assert.Equal(HttpStatusCode.TooManyRequests, await SendViaAsync(c2, rateUserJwt, $"rl4-{Guid.NewGuid():N}@example.com"));
+        // Request 4 hits Inst2 -> shared Redis counter hits 4 > 3 -> 429 TooManyRequests kèm Retry-After!
+        var limitedResp = await SendViaAsync(c2, rateUserJwt, $"rl4-{Guid.NewGuid():N}@example.com");
+        Assert.Equal(HttpStatusCode.TooManyRequests, limitedResp.StatusCode);
+        Assert.True(limitedResp.Headers.RetryAfter?.Delta is { TotalSeconds: >= 1 },
+            "HTTP 429 response must include positive integer Retry-After header.");
 
         // Different user B hitting Inst2 STILL succeeds cleanly (no shared global lockout)
-        Assert.Equal(HttpStatusCode.OK, await SendViaAsync(c2, userBToken, $"rlb-{Guid.NewGuid():N}@example.com"));
+        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c2, userBToken, $"rlb-{Guid.NewGuid():N}@example.com")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductionRateLimiter_WithoutRedisOrWhenDisconnected_FailsClosedWithNoInMemoryFallback()
+    {
+        // 1. Môi trường Production thiếu Redis connection string PHẢI fail-fast ngay khi boot (bỏ qua REDIS_REQUIRED=false)
+        await using var missingRedisGateway = fixture.CreateIsolatedGatewayFactory(new Dictionary<string, string?>
+        {
+            [Microsoft.AspNetCore.Hosting.WebHostDefaults.EnvironmentKey] = "Production",
+            ["REDIS_REQUIRED"] = "false",
+            ["Redis:RequireDistributed"] = "false",
+            ["Redis:ConnectionString"] = string.Empty,
+            ["REDIS_CONNECTION_STRING"] = string.Empty
+        });
+        Assert.ThrowsAny<InvalidOperationException>(() => _ = missingRedisGateway.Services);
+
+        // 2. Khi bắt buộc distributed rate limiter nhưng Redis mất kết nối, request PHẢI fail-closed (503) — không fallback In-Memory 200
+        await using var downRedisContent = fixture.CreateContentFactory(new Dictionary<string, string?>
+        {
+            ["Redis:ConnectionString"] = "127.0.0.1:63999,abortConnect=false,connectTimeout=200",
+            ["Redis:RequireDistributed"] = "true"
+        });
+        using var downClient = downRedisContent.CreateClient();
+        var jwt = await CreateConfirmedUserAndGetJwtAsync(fixture.CreateGatewayClient(), "down-redis-user");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
+        {
+            Content = JsonContent.Create(new { recipientEmail = "someone@example.com", message = "Test fail-closed" })
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+        var resp = await downClient.SendAsync(req);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task CorruptedNotificationPayload_RoutesDirectlyToDeadLettered_WithoutRetry()
+    {
+        await using var worker = fixture.CreateNotificationFactory();
+        _ = worker.Services;
+
+        var badMsgId = Guid.NewGuid();
+        await using (var scope = worker.Services.CreateAsyncScope())
+        {
+            var publisher = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
+            await publisher.Publish(new DonationCompletedEvent(
+                Guid.NewGuid(),
+                "GD-20261201-CORRUPT",
+                "corrupted-not-v1-payload",
+                "corrupt@example.com",
+                10m,
+                "Clean Water",
+                DateTime.UtcNow), ctx => { ctx.MessageId = badMsgId; });
+        }
+
+        ProcessedMessage? deadRow = null;
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (DateTime.UtcNow < deadline)
+        {
+            await using var dbScope = worker.Services.CreateAsyncScope();
+            var notifDb = dbScope.ServiceProvider.GetRequiredService<NotificationDbContext>();
+            deadRow = await notifDb.ProcessedMessages.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.MessageId == badMsgId && x.ConsumerName == "DonationCompletedConsumer");
+            if (deadRow is { Status: ProcessedMessageStatus.DeadLettered })
+            {
+                break;
+            }
+            await Task.Delay(250);
+        }
+
+        Assert.NotNull(deadRow);
+        Assert.Equal(ProcessedMessageStatus.DeadLettered, deadRow!.Status);
+        Assert.Equal(1, deadRow.AttemptCount);
     }
 }

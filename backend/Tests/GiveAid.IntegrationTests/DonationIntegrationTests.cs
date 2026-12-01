@@ -96,13 +96,10 @@ public class DonationIntegrationTests(GiveAidPlatformFixture fixture)
 
         var doc1 = JsonDocument.Parse(await res1.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
         var txCode = doc1.GetProperty("transactionCode").GetString()!;
-        // R-01 v2.2: raw trackingToken MUST NEVER be returned in HTTP Donation API response (neither first nor replay)
-        if (doc1.TryGetProperty("trackingToken", out var tokProp1))
-        {
-            Assert.Equal(JsonValueKind.Null, tokProp1.ValueKind);
-        }
+        // R-01 / FIX-01: trackingToken property is completely removed from Donation HTTP DTOs
+        Assert.False(doc1.TryGetProperty("trackingToken", out _));
 
-        // Gửi lại cùng IdempotencyKey & cùng payload -> replay 200 OK, không tạo giao dịch mới, vẫn ẩn trackingToken
+        // Gửi lại cùng IdempotencyKey & cùng payload -> replay 200 OK, không tạo giao dịch mới, không có trackingToken
         using var req2 = new HttpRequestMessage(HttpMethod.Post, "/api/donations")
         {
             Content = JsonContent.Create(new
@@ -125,12 +122,9 @@ public class DonationIntegrationTests(GiveAidPlatformFixture fixture)
         res2.EnsureSuccessStatusCode();
         var doc2 = JsonDocument.Parse(await res2.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
         Assert.Equal(txCode, doc2.GetProperty("transactionCode").GetString());
-        if (doc2.TryGetProperty("trackingToken", out var tokProp2))
-        {
-            Assert.Equal(JsonValueKind.Null, tokProp2.ValueKind);
-        }
+        Assert.False(doc2.TryGetProperty("trackingToken", out _));
 
-        // Gửi cùng IdempotencyKey nhưng khác payload (amount = 200m) -> 409 Conflict
+        // Gửi cùng IdempotencyKey nhưng khác payload (amount = 200m hoặc donorPhone/notes khác) -> 409 Conflict
         using var reqConflict = new HttpRequestMessage(HttpMethod.Post, "/api/donations")
         {
             Content = JsonContent.Create(new
@@ -138,7 +132,9 @@ public class DonationIntegrationTests(GiveAidPlatformFixture fixture)
                 causeId = cause.Id,
                 donorName = "Tran Thi Donor",
                 donorEmail,
+                donorPhone = "0987654321",
                 amount = 200m,
+                notes = "Confidential note should not leak",
                 cardHolderName = "TRAN THI DONOR",
                 cardNumber = "4242 4242 4242 4242",
                 expiryDate = "12/29",
@@ -149,6 +145,28 @@ public class DonationIntegrationTests(GiveAidPlatformFixture fixture)
         reqConflict.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
         var resConflict = await gatewayClient.SendAsync(reqConflict);
         Assert.Equal(HttpStatusCode.Conflict, resConflict.StatusCode);
+
+        // FIX-02: Đổi notes/donorPhone cùng IdempotencyKey -> 409 Conflict
+        using var reqNotesConflict = new HttpRequestMessage(HttpMethod.Post, "/api/donations")
+        {
+            Content = JsonContent.Create(new
+            {
+                causeId = cause.Id,
+                donorName = "Tran Thi Donor",
+                donorEmail,
+                donorPhone = "0999888777",
+                amount = 150m,
+                notes = "Different note triggers v2 conflict",
+                cardHolderName = "TRAN THI DONOR",
+                cardNumber = "4242 4242 4242 4242",
+                expiryDate = "12/29",
+                cvv = "888",
+                idempotencyKey = idemKey
+            })
+        };
+        reqNotesConflict.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+        var resNotesConflict = await gatewayClient.SendAsync(reqNotesConflict);
+        Assert.Equal(HttpStatusCode.Conflict, resNotesConflict.StatusCode);
 
         var savedRows = await db.Donations.AsNoTracking()
             .Where(d => d.TransactionCode == txCode)
@@ -192,5 +210,40 @@ public class DonationIntegrationTests(GiveAidPlatformFixture fixture)
         Assert.DoesNotContain("Tran Thi Donor", trackRaw);
         Assert.DoesNotContain("Confidential note", trackRaw);
         Assert.DoesNotContain("cardLastFour", trackRaw, StringComparison.OrdinalIgnoreCase);
+
+        // 6. FIX-01: Xoay vòng Tracking Token qua HTTP -> HTTP response không lộ token mới; link mới chỉ gửi qua Mailpit
+        await fixture.ClearMailpitAsync();
+        using var rotateReq = new HttpRequestMessage(HttpMethod.Post, $"/api/donations/track/{txCode}/rotate-token");
+        rotateReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+        var rotateRes = await gatewayClient.SendAsync(rotateReq);
+        rotateRes.EnsureSuccessStatusCode();
+
+        var rotateRaw = await rotateRes.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("trackingToken", rotateRaw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("token=", rotateRaw, StringComparison.OrdinalIgnoreCase);
+        var rotateData = JsonDocument.Parse(rotateRaw).RootElement.GetProperty("data");
+        Assert.True(rotateData.GetProperty("requestAccepted").GetBoolean());
+        Assert.True(rotateData.GetProperty("trackingLinkRequested").GetBoolean());
+
+        var rotatedMailEnvelope = await fixture.WaitForMailpitMessagesAsync(
+            m => m.To.Any(t => string.Equals(t.Address, donorEmail, StringComparison.OrdinalIgnoreCase)),
+            TimeSpan.FromSeconds(25));
+        var rotatedMailMsg = rotatedMailEnvelope.Messages.First(
+            m => m.To.Any(t => string.Equals(t.Address, donorEmail, StringComparison.OrdinalIgnoreCase)));
+        var rotatedMailDetail = await fixture.GetMailpitMessageDetailAsync(rotatedMailMsg.ID);
+        Assert.NotNull(rotatedMailDetail);
+
+        var rotatedMatch = Regex.Match(rotatedMailDetail!.HTML, @"token=([^&""'\s<]+)");
+        Assert.True(rotatedMatch.Success, "Mailpit rotated tracking email must include the new token link.");
+        var newTrackingToken = Uri.UnescapeDataString(rotatedMatch.Groups[1].Value);
+        Assert.NotEqual(trackingToken, newTrackingToken);
+        Assert.DoesNotContain(newTrackingToken, rotateRaw);
+
+        // Token cũ bị vô hiệu hóa ngay lập tức (404), token mới hoạt động bình thường (200)
+        var oldTokenPostRotate = await gatewayClient.GetAsync($"/api/donations/track/{txCode}?token={Uri.EscapeDataString(trackingToken)}");
+        Assert.Equal(HttpStatusCode.NotFound, oldTokenPostRotate.StatusCode);
+
+        var newTokenPostRotate = await gatewayClient.GetAsync($"/api/donations/track/{txCode}?token={Uri.EscapeDataString(newTrackingToken)}");
+        newTokenPostRotate.EnsureSuccessStatusCode();
     }
 }

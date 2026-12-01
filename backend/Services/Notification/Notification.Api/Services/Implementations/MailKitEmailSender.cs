@@ -59,6 +59,7 @@ public class MailKitEmailSender : IEmailSender
             message.Body = bodyBuilder.ToMessageBody();
 
             using var client = new SmtpClient();
+            client.Timeout = Math.Clamp(_smtpOptions.TimeoutSeconds, 5, 120) * 1000;
 
             // Sử dụng cơ chế kiểm tra chứng chỉ TLS/SSL mặc định của hệ thống/MailKit, tuyệt đối không bỏ qua lỗi certificate.
             _logger.LogInformation(

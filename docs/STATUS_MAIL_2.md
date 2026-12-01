@@ -15,18 +15,18 @@ Nhóm dự án đã hoàn tất toàn bộ giai đoạn khắc phục bảo mậ
 
 - **Kiến trúc & Bảo mật Nâng cao (`v2.0` + `v2.2`):**
   - Hoàn thiện xác thực email bắt buộc, quên/đặt lại mật khẩu, Password Policy 8 ký tự, Lockout 5/5 và **HttpOnly Cookie Refresh Token + Rotation/Reuse Detection + Signed CSRF + Single-Flight Refresh**.
-  - **Idempotency quyên góp chuẩn hóa (`R-01`):** Khóa `IdempotencyScope NOT NULL` + chữ ký HMAC-SHA256 `RequestFingerprint` (trả HTTP `409 Conflict` khi dùng lại key với payload khác) và **không trả `TrackingToken` thô trong HTTP `POST /api/donations`** (chỉ gửi qua email biên lai đã mã hóa).
+  - **Idempotency & Tracking quyên góp chuẩn hóa (`R-01`, `FIX-01`–`FIX-04`):** `POST /api/donations` áp dụng `[Authorize]` (`IdempotencyScope = user:<UserId>`, quyết định `DEC-01`) + chữ ký HMAC-SHA256 v2 `RequestFingerprint` (trả HTTP `409 Conflict` khi dùng lại key với payload khác) và **gỡ bỏ hoàn toàn `TrackingToken`** khỏi `DonationReceiptResponse` & `TrackingTokenRotateResponse` (cấp lại link qua `DonationTrackingRotatedEvent` email đã mã hóa).
   - **Bảo vệ Transactional Outbox (`R-03`):** Toàn bộ email, token, link và lời nhắn trong Outbox/RabbitMQ được mã hóa **AES-256-GCM** gắn AAD (`PayloadVersion|EventType|MessageId`), hỗ trợ xoay vòng khóa `PreviousKeys` qua các lần restart.
-  - **Database-per-Service 4 DB (`R-02`):** Tạo database riêng `NotificationDb` (`04_NotificationDb_Full.sql` + EF Core Migration `InitialNotificationDb`) chứa bảng `ProcessedMessages` (Unique Index `(MessageId, ConsumerName)`, Lease/RowVersion CAS, cleanup retention >= 14 ngày) phục vụ **at-least-once delivery kèm durable deduplication**.
-  - **Khôi phục Friend Invitation & Redis Distributed Rate Limiting (`R-06`):** Khôi phục toàn vẹn `EmailInvitations` (forward migration `20261201_Restore_EmailInvitations.sql`), API `POST /api/content/invitations` lấy danh tính từ JWT claims, `InviteFriendModal` trên Frontend, Outbox -> Mailpit và **Redis distributed fixed-window rate limiter** (`StackExchange.Redis`) chia sẻ hạn mức liên instance.
+  - **Database-per-Service 4 DB & Durable Inbox (`R-02`, `FIX-05`–`FIX-07`):** Tạo database riêng `NotificationDb` (`04_NotificationDb_Full.sql` + EF Core Migration `InitialNotificationDb`) chứa bảng `ProcessedMessages` (Unique Index `(MessageId, ConsumerName)`, Lease heartbeat `RenewLeaseAsync`, `LeaseLostException`, RowVersion CAS, bỏ `IMemoryCache` fallback, `PermanentNotificationException` -> `DeadLettered`, bounded SMTP timeout, cleanup retention >= 14 ngày).
+  - **Khôi phục Friend Invitation & Redis Fail-Closed (`R-06`, `FIX-08`, `FIX-09`):** Khôi phục toàn vẹn `EmailInvitations` (forward migration `20261201_Restore_EmailInvitations.sql`), API `POST /api/content/invitations`, `InviteFriendModal`, **Redis 7 distributed rate limiter** (fail-closed + auth password ngoài Development) và phản hồi HTTP `429` kèm `Retry-After` không auto-retry ở FE.
   - **Phạm vi SMTP (`R-08`):** Nghiệm thu toàn bộ luồng email qua **Mailpit** (`localhost:1025` / `http://localhost:8025`); `MailKitEmailSender` giữ nguyên enforcement bắt buộc TLS + kiểm chứng certificate ở Staging/Production. *(Lưu ý minh bạch: Kết nối SMTP Provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu local này).*
 
-- **Kết quả Kiểm thử Tự động Mới nhất (01/12/2026):**
+- **Kết quả Kiểm thử Tự động Mới nhất (01/12/2026 — sau `FIX-01` → `FIX-09`):**
   - **Backend Release Build:** `0 Warnings, 0 Errors`.
-  - **Backend Unit Tests (`GiveAid.Tests`):** **56/56 Passed** (`0 Skipped`) kèm XPlat Code Coverage (`coverage.cobertura.xml`).
-  - **Backend Integration Tests (`GiveAid.IntegrationTests` — Testcontainers SQL Server 2022, RabbitMQ, Mailpit, Redis, YARP):** **10/10 Passed** (`0 Skipped`).
-  - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 13 tests Passed**, `vite build` thành công.
-  - **Frontend Playwright E2E (Chromium headless trên stack thật):** **4/4 test cases trên 2 spec files Passed** (`49.3s`, `0 skipped`, `E2E_REQUIRE_ADMIN=true`).
+  - **Backend Unit Tests (`GiveAid.Tests`):** **68/68 Passed** (`0 Failed`, `0 Skipped`).
+  - **Backend Integration Tests (`GiveAid.IntegrationTests` — Testcontainers SQL Server 2022, RabbitMQ, Mailpit, Redis, YARP):** **12/12 Passed** (`0 Failed`, `0 Skipped`).
+  - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 15 tests Passed**, `vite build` thành công.
+  - **Frontend Playwright E2E (Baseline commit `aaa725a`):** **4/4 test cases trên 2 spec files Passed** (`49.3s`, `0 skipped`, `E2E_REQUIRE_ADMIN=true`) *(cần chạy lại E2E & push CI cho nhánh sửa `FIX-01..09` trước khi đóng gói bàn giao cuối)*.
   - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`).
   - **Secret Scan (`Gitleaks`):** Quét toàn bộ 17 commits lịch sử Git (`3.87 MB`) và gói source sạch (`12.18 MB`) — `no leaks found` (exit code 0). Toàn bộ secret dev cục bộ trong `.env` không trùng với bất kỳ giá trị mẫu lịch sử nào.
   - **GitHub Actions CI trên nhánh `develop` (`R-07`):** Đã commit (`aaa725aad3f608a1e90329664778494e8dae8436`) và push lên `origin/develop`. Toàn bộ **5/5 jobs PASS** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`):

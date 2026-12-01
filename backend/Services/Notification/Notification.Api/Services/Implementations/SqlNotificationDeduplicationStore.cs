@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,10 @@ public sealed class NotificationDeduplicationOptions
 {
     public const string SectionName = "NotificationDeduplication";
 
+    [Range(5, 3600)]
     public int LeaseDurationSeconds { get; set; } = 300;
+
+    [Range(1, 100)]
     public int MaxDeliveryAttempts { get; set; } = 10;
 }
 
@@ -46,6 +50,9 @@ public sealed class SqlNotificationDeduplicationStore(
 
     private readonly NotificationRetentionOptions _retention = retentionOptions?.Value ?? new NotificationRetentionOptions();
     private readonly NotificationDeduplicationOptions _dedup = dedupOptions?.Value ?? new NotificationDeduplicationOptions();
+
+    public TimeSpan LeaseDuration => TimeSpan.FromSeconds(Math.Max(_dedup.LeaseDurationSeconds, 5));
+    public int MaxDeliveryAttempts => Math.Max(_dedup.MaxDeliveryAttempts, 1);
 
     public async Task<LeaseAcquisitionResult> TryAcquireAsync(
         Guid messageId,
@@ -61,11 +68,10 @@ public sealed class SqlNotificationDeduplicationStore(
 
         ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
 
-        var now = utcNow ?? DateTime.UtcNow;
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
         var retentionDays = _retention.ResolveEffectiveRetentionDays();
-        var leaseDuration = TimeSpan.FromSeconds(Math.Max(_dedup.LeaseDurationSeconds, 5));
         var leaseId = Guid.NewGuid();
-        var lockUntil = now.Add(leaseDuration);
+        var lockUntil = now.Add(LeaseDuration);
         var expiresAt = now.AddDays(retentionDays);
 
         if (dbContext.Database.IsRelational())
@@ -176,6 +182,13 @@ public sealed class SqlNotificationDeduplicationStore(
             return LeaseAcquisitionResult.AlreadyProcessed(existing.AttemptCount);
         }
 
+        if (tracked.Status == ProcessedMessageStatus.Processing &&
+            tracked.LockedUntilUtc.HasValue &&
+            tracked.LockedUntilUtc.Value > now)
+        {
+            return LeaseAcquisitionResult.InFlight(tracked.AttemptCount);
+        }
+
         tracked.Status = ProcessedMessageStatus.Processing;
         tracked.AttemptCount = nextAttempt;
         tracked.LeaseId = leaseId;
@@ -188,20 +201,69 @@ public sealed class SqlNotificationDeduplicationStore(
         return LeaseAcquisitionResult.Acquired(leaseId, nextAttempt);
     }
 
-    public async Task MarkSucceededAsync(
+    public async Task<LeaseMutationOutcome> RenewLeaseAsync(
         Guid messageId,
         string consumerName,
         Guid leaseId,
         DateTime? utcNow = null,
         CancellationToken cancellationToken = default)
     {
-        var now = utcNow ?? DateTime.UtcNow;
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
+        var nextLockUntil = now.Add(LeaseDuration);
         var expiresAt = now.AddDays(_retention.ResolveEffectiveRetentionDays());
 
         if (dbContext.Database.IsRelational())
         {
-            await dbContext.ProcessedMessages
-                .Where(x => x.MessageId == messageId && x.ConsumerName == consumerName && x.LeaseId == leaseId)
+            var rowsAffected = await dbContext.ProcessedMessages
+                .Where(x => x.MessageId == messageId
+                            && x.ConsumerName == consumerName
+                            && x.LeaseId == leaseId
+                            && x.Status == ProcessedMessageStatus.Processing)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.LockedUntilUtc, nextLockUntil)
+                    .SetProperty(x => x.LastAttemptAtUtc, now)
+                    .SetProperty(x => x.ExpiresAtUtc, expiresAt),
+                    cancellationToken);
+
+            return rowsAffected == 1 ? LeaseMutationOutcome.Updated : LeaseMutationOutcome.LeaseLost;
+        }
+
+        var tracked = await dbContext.ProcessedMessages
+            .FirstOrDefaultAsync(
+                x => x.MessageId == messageId
+                     && x.ConsumerName == consumerName
+                     && x.LeaseId == leaseId
+                     && x.Status == ProcessedMessageStatus.Processing,
+                cancellationToken);
+        if (tracked == null)
+        {
+            return LeaseMutationOutcome.LeaseLost;
+        }
+
+        tracked.LockedUntilUtc = nextLockUntil;
+        tracked.LastAttemptAtUtc = now;
+        tracked.ExpiresAtUtc = expiresAt;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return LeaseMutationOutcome.Updated;
+    }
+
+    public async Task<LeaseMutationOutcome> MarkSucceededAsync(
+        Guid messageId,
+        string consumerName,
+        Guid leaseId,
+        DateTime? utcNow = null,
+        CancellationToken cancellationToken = default)
+    {
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
+        var expiresAt = now.AddDays(_retention.ResolveEffectiveRetentionDays());
+
+        if (dbContext.Database.IsRelational())
+        {
+            var rowsAffected = await dbContext.ProcessedMessages
+                .Where(x => x.MessageId == messageId
+                            && x.ConsumerName == consumerName
+                            && x.LeaseId == leaseId
+                            && x.Status == ProcessedMessageStatus.Processing)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(x => x.Status, ProcessedMessageStatus.Succeeded)
                     .SetProperty(x => x.ProcessedAtUtc, now)
@@ -209,23 +271,32 @@ public sealed class SqlNotificationDeduplicationStore(
                     .SetProperty(x => x.LastErrorCode, (string?)null)
                     .SetProperty(x => x.ExpiresAtUtc, expiresAt),
                     cancellationToken);
-            return;
+
+            return rowsAffected == 1 ? LeaseMutationOutcome.Updated : LeaseMutationOutcome.LeaseLost;
         }
 
         var tracked = await dbContext.ProcessedMessages
-            .FirstOrDefaultAsync(x => x.MessageId == messageId && x.ConsumerName == consumerName && x.LeaseId == leaseId, cancellationToken);
-        if (tracked != null)
+            .FirstOrDefaultAsync(
+                x => x.MessageId == messageId
+                     && x.ConsumerName == consumerName
+                     && x.LeaseId == leaseId
+                     && x.Status == ProcessedMessageStatus.Processing,
+                cancellationToken);
+        if (tracked == null)
         {
-            tracked.Status = ProcessedMessageStatus.Succeeded;
-            tracked.ProcessedAtUtc = now;
-            tracked.LockedUntilUtc = null;
-            tracked.LastErrorCode = null;
-            tracked.ExpiresAtUtc = expiresAt;
-            await dbContext.SaveChangesAsync(cancellationToken);
+            return LeaseMutationOutcome.LeaseLost;
         }
+
+        tracked.Status = ProcessedMessageStatus.Succeeded;
+        tracked.ProcessedAtUtc = now;
+        tracked.LockedUntilUtc = null;
+        tracked.LastErrorCode = null;
+        tracked.ExpiresAtUtc = expiresAt;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return LeaseMutationOutcome.Updated;
     }
 
-    public async Task MarkFailedAsync(
+    public async Task<LeaseMutationOutcome> MarkFailedAsync(
         Guid messageId,
         string consumerName,
         Guid leaseId,
@@ -234,39 +305,51 @@ public sealed class SqlNotificationDeduplicationStore(
         DateTime? utcNow = null,
         CancellationToken cancellationToken = default)
     {
-        var now = utcNow ?? DateTime.UtcNow;
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
         var expiresAt = now.AddDays(_retention.ResolveEffectiveRetentionDays());
         var sanitizedCode = SanitizeErrorCode(errorCode);
         var nextStatus = isTerminal ? ProcessedMessageStatus.DeadLettered : ProcessedMessageStatus.Failed;
 
         if (dbContext.Database.IsRelational())
         {
-            await dbContext.ProcessedMessages
-                .Where(x => x.MessageId == messageId && x.ConsumerName == consumerName && x.LeaseId == leaseId)
+            var rowsAffected = await dbContext.ProcessedMessages
+                .Where(x => x.MessageId == messageId
+                            && x.ConsumerName == consumerName
+                            && x.LeaseId == leaseId
+                            && x.Status == ProcessedMessageStatus.Processing)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(x => x.Status, nextStatus)
                     .SetProperty(x => x.LockedUntilUtc, (DateTime?)null)
                     .SetProperty(x => x.LastErrorCode, sanitizedCode)
                     .SetProperty(x => x.ExpiresAtUtc, expiresAt),
                     cancellationToken);
-            return;
+
+            return rowsAffected == 1 ? LeaseMutationOutcome.Updated : LeaseMutationOutcome.LeaseLost;
         }
 
         var tracked = await dbContext.ProcessedMessages
-            .FirstOrDefaultAsync(x => x.MessageId == messageId && x.ConsumerName == consumerName && x.LeaseId == leaseId, cancellationToken);
-        if (tracked != null)
+            .FirstOrDefaultAsync(
+                x => x.MessageId == messageId
+                     && x.ConsumerName == consumerName
+                     && x.LeaseId == leaseId
+                     && x.Status == ProcessedMessageStatus.Processing,
+                cancellationToken);
+        if (tracked == null)
         {
-            tracked.Status = nextStatus;
-            tracked.LockedUntilUtc = null;
-            tracked.LastErrorCode = sanitizedCode;
-            tracked.ExpiresAtUtc = expiresAt;
-            await dbContext.SaveChangesAsync(cancellationToken);
+            return LeaseMutationOutcome.LeaseLost;
         }
+
+        tracked.Status = nextStatus;
+        tracked.LockedUntilUtc = null;
+        tracked.LastErrorCode = sanitizedCode;
+        tracked.ExpiresAtUtc = expiresAt;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return LeaseMutationOutcome.Updated;
     }
 
     public async Task<int> PurgeExpiredAsync(DateTime? utcNow = null, CancellationToken cancellationToken = default)
     {
-        var now = utcNow ?? DateTime.UtcNow;
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
         var batchSize = Math.Clamp(_retention.BatchSize, 10, 5000);
 
         if (dbContext.Database.IsRelational())
@@ -298,6 +381,24 @@ public sealed class SqlNotificationDeduplicationStore(
         dbContext.ProcessedMessages.RemoveRange(expired);
         await dbContext.SaveChangesAsync(cancellationToken);
         return expired.Count;
+    }
+
+    private async Task<DateTime> ResolveUtcNowAsync(DateTime? explicitUtcNow, CancellationToken cancellationToken)
+    {
+        if (explicitUtcNow.HasValue)
+        {
+            return explicitUtcNow.Value;
+        }
+
+        if (dbContext.Database.IsRelational() &&
+            string.Equals(dbContext.Database.ProviderName, "Microsoft.EntityFrameworkCore.SqlServer", StringComparison.Ordinal))
+        {
+            return await dbContext.Database
+                .SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]")
+                .FirstAsync(cancellationToken);
+        }
+
+        return DateTime.UtcNow;
     }
 
     internal static string SanitizeErrorCode(string? rawErrorCode)
@@ -333,11 +434,14 @@ public sealed class SqlNotificationDeduplicationStore(
         return len == 0 ? "UNKNOWN_ERROR" : new string(buffer[..len]);
     }
 
-    internal static string ClassifyExceptionErrorCode(Exception ex) => ex switch
+    internal static (string ErrorCode, bool IsPermanent) ClassifyException(Exception ex) => ex switch
     {
-        CryptographicException => "OUTBOX_DECRYPT_FAILED",
-        TimeoutException => "DELIVERY_TIMEOUT",
-        _ => "CONSUMER_EXECUTION_FAILED"
+        PermanentNotificationException p => (p.ErrorCode, true),
+        CryptographicException => ("OUTBOX_DECRYPT_FAILED", true),
+        FormatException => ("INVALID_PAYLOAD_FORMAT", true),
+        ArgumentException => ("INVALID_MESSAGE_ARGUMENT", true),
+        TimeoutException => ("DELIVERY_TIMEOUT", false),
+        _ => ("CONSUMER_EXECUTION_FAILED", false)
     };
 
     private static bool IsUniqueConstraintViolation(DbUpdateException ex)

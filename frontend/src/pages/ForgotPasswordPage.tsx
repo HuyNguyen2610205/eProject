@@ -11,12 +11,14 @@ import { ROUTES } from '@/routes/route-paths'
 import { toast } from 'sonner'
 import axios from 'axios'
 import { Loader2, ArrowLeft, KeyRound } from 'lucide-react'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 
 // Regex chuẩn kiểm tra định dạng email
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
 
 export function ForgotPasswordPage() {
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
+  const isVi = i18n?.language?.startsWith('vi') ?? true
   const [email, setEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -41,6 +43,11 @@ export function ForgotPasswordPage() {
       setSuccessMessage(msg)
       toast.success(t('forgotPassword.successTitle'))
     } catch (err: unknown) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
+      if (rateLimitMessage) {
+        setErrorMessage(rateLimitMessage)
+        return
+      }
       if (axios.isAxiosError(err)) {
         if (err.code === 'ERR_NETWORK') {
           setErrorMessage(t('login.networkError'))

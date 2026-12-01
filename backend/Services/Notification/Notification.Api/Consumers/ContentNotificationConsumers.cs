@@ -3,7 +3,6 @@ using GiveAid.Shared;
 using GiveAid.Shared.Events;
 using GiveAid.Shared.Security;
 using MassTransit;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Notification.Api.DTOs.Requests;
 using Notification.Api.Services.Interfaces;
@@ -14,8 +13,7 @@ public class QueryRepliedConsumer(
     IEmailSender emailSender,
     IOutboxPayloadProtector payloadProtector,
     ILogger<QueryRepliedConsumer> logger,
-    INotificationDeduplicationStore? deduplicationStore = null,
-    IMemoryCache? memoryCache = null) : IConsumer<QueryRepliedEvent>
+    INotificationDeduplicationStore deduplicationStore) : IConsumer<QueryRepliedEvent>
 {
     public async Task Consume(ConsumeContext<QueryRepliedEvent> context)
     {
@@ -23,10 +21,9 @@ public class QueryRepliedConsumer(
         await ConsumerIdempotencyHelper.ExecuteIdempotentlyAsync(
             context,
             deduplicationStore,
-            memoryCache,
             logger,
             nameof(QueryRepliedConsumer),
-            () =>
+            ct =>
             {
                 var messageId = context.MessageId ?? Guid.Empty;
                 var eventType = nameof(QueryRepliedEvent);
@@ -71,7 +68,7 @@ public class QueryRepliedConsumer(
                     Subject = $"[Give-AID] Phản hồi thắc mắc: {querySubject}",
                     Body = htmlBody,
                     IsHtml = true
-                }, context.CancellationToken);
+                }, ct);
             });
     }
 }
@@ -80,11 +77,10 @@ public class FriendInvitationRequestedConsumer(
     IEmailSender emailSender,
     IOutboxPayloadProtector payloadProtector,
     ILogger<FriendInvitationRequestedConsumer> logger,
+    INotificationDeduplicationStore deduplicationStore,
     IOptions<AppOptions>? appOptions = null,
     IConfiguration? configuration = null,
-    IHostEnvironment? environment = null,
-    INotificationDeduplicationStore? deduplicationStore = null,
-    IMemoryCache? memoryCache = null) : IConsumer<FriendInvitationRequestedEvent>
+    IHostEnvironment? environment = null) : IConsumer<FriendInvitationRequestedEvent>
 {
     public async Task Consume(ConsumeContext<FriendInvitationRequestedEvent> context)
     {
@@ -92,10 +88,9 @@ public class FriendInvitationRequestedConsumer(
         await ConsumerIdempotencyHelper.ExecuteIdempotentlyAsync(
             context,
             deduplicationStore,
-            memoryCache,
             logger,
             nameof(FriendInvitationRequestedConsumer),
-            () =>
+            ct =>
             {
                 var messageId = context.MessageId ?? Guid.Empty;
                 var eventType = nameof(FriendInvitationRequestedEvent);
@@ -151,7 +146,7 @@ public class FriendInvitationRequestedConsumer(
                     Subject = $"[Give-AID] {senderName.Trim()} mời bạn tham gia cộng đồng thiện nguyện",
                     Body = htmlBody,
                     IsHtml = true
-                }, context.CancellationToken);
+                }, ct);
             });
     }
 }

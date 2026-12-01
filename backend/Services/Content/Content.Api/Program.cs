@@ -68,7 +68,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .WithExposedHeaders("Retry-After");
     });
 });
 
@@ -79,15 +80,11 @@ builder.Services.AddGiveAidDistributedRateLimiting(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.OnRejected = async (context, cancellationToken) =>
-    {
-        context.HttpContext.Response.ContentType = "application/json";
-        var payload = ApiResponse<object>.Fail(
+    options.OnRejected = (context, cancellationToken) =>
+        DistributedRateLimitingServiceCollectionExtensions.WriteRateLimitRejectedResponseAsync(
+            context,
             "Bạn đã gửi quá nhiều lời mời kết nối. Vui lòng thử lại sau ít phút.",
-            new List<string> { "RATE_LIMITED" });
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
-    };
+            cancellationToken: cancellationToken);
 
     options.AddPolicy("invitation-limit", httpContext =>
     {

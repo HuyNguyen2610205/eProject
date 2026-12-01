@@ -45,7 +45,12 @@ export interface DonationResponse {
   notes?: string | null
   createdAt: string
   completedAt?: string | null
-  trackingToken?: string | null
+}
+
+export interface TrackingTokenRotateResponse {
+  transactionCode: string
+  requestAccepted: boolean
+  trackingLinkRequested: boolean
 }
 
 export interface PublicDonationTrackResponse {

@@ -403,8 +403,11 @@ public class DonationTrackingSecurityTests
         });
 
         Assert.True(created.Success);
-        Assert.Null(created.Data!.TrackingToken);
-        var code = created.Data.TransactionCode;
+        Assert.Null(typeof(Donation.Api.DTOs.Responses.DonationReceiptResponse).GetProperty("TrackingToken"));
+        var receiptJson = JsonSerializer.Serialize(created.Data);
+        Assert.DoesNotContain("trackingToken", receiptJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(capturedToken!, receiptJson);
+        var code = created.Data!.TransactionCode;
         var validToken = capturedToken!;
 
         // Slightly tampered token of identical length must fail constant-time hash comparison

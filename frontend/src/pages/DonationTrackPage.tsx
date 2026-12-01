@@ -8,6 +8,7 @@ import { PublicDonationTrackResponse } from '@/types/donation'
 import { ROUTES } from '@/routes/route-paths'
 import { useNoReferrerMeta } from '@/hooks/useNoReferrerMeta'
 import { formatCurrency, formatDate } from '@/utils/format'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 export function DonationTrackPage() {
@@ -48,6 +49,11 @@ export function DonationTrackPage() {
   const applyLookupError = useCallback(
     (err: unknown) => {
       setResult(null)
+      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
+      if (rateLimitMessage) {
+        setErrorMessage(rateLimitMessage)
+        return
+      }
       if (axios.isAxiosError(err)) {
         const data = err.response?.data as { message?: string } | undefined
         setErrorMessage(

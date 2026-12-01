@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   X,
@@ -18,6 +18,7 @@ import { Campaign, Donation } from '@/types/charity'
 import { CAMPAIGN_ID_TO_CAUSE_ID } from '@/data/initialCharityData'
 import { calculateEstimatedImpact, calculatePlatformFee, formatCurrency } from '@/utils/charityCalculations'
 import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -48,7 +49,8 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   const { t, i18n } = useTranslation(['donate', 'common'])
   const { user, isAuthenticated } = useAuth()
   const navigate = useNavigate()
-  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey()
+  const { getOrCreateKey, resetKey } = useDonationIdempotencyKey('donate-modal')
+  const wasOpenRef = useRef(isOpen)
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
@@ -91,9 +93,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
       if (initialCampaignId) setSelectedCampaignId(initialCampaignId)
       if (initialAmount) setAmount(initialAmount)
       setCreatedDonation(null)
-    } else {
+    } else if (wasOpenRef.current) {
       resetKey()
     }
+    wasOpenRef.current = isOpen
   }, [isOpen, initialCampaignId, initialAmount, resetKey])
 
   // ESC đóng modal + khóa cuộn nền
@@ -174,7 +177,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
     const idempotencyKey = getOrCreateKey({
       causeId: causeIdNum,
       amount: activeAmount,
+      donorName: finalDonorName,
       donorEmail: donorEmail.trim(),
+      donorPhone: donorPhone.trim(),
+      notes: comment.trim(),
       paymentMethod: 'MockCard',
       cardLastFour: cleanCard.slice(-4),
     })
@@ -231,7 +237,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
     } catch (err: unknown) {
       console.error('Lỗi khi xử lý quyên góp:', err)
       const isEnglish = i18n.language.startsWith('en')
-      if (axios.isAxiosError(err)) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, !isEnglish)
+      if (rateLimitMessage) {
+        toast.error(rateLimitMessage)
+      } else if (axios.isAxiosError(err)) {
         if (err.response && [400, 409, 422].includes(err.response.status)) {
           resetKey()
         }
@@ -539,7 +548,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => setPaymentMethod('card')}
+                onClick={() => {
+                  resetKey()
+                  setPaymentMethod('card')
+                }}
                 className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                   paymentMethod === 'card'
                     ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
@@ -551,7 +563,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod('apple_pay')}
+                onClick={() => {
+                  resetKey()
+                  setPaymentMethod('apple_pay')
+                }}
                 className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                   paymentMethod === 'apple_pay'
                     ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
@@ -563,7 +578,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod('bank')}
+                onClick={() => {
+                  resetKey()
+                  setPaymentMethod('bank')
+                }}
                 className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                   paymentMethod === 'bank'
                     ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
@@ -591,7 +609,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                     type="text"
                     required
                     value={cardHolder}
-                    onChange={(e) => setCardHolder(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      resetKey()
+                      setCardHolder(e.target.value.toUpperCase())
+                    }}
                     className="w-full text-xs p-2.5 bg-white dark:bg-[#121713] border border-[#DEC0B7] dark:border-[#2C362F] rounded-xl text-[#171D18] dark:text-[#ECF2EA] uppercase"
                   />
                 </div>
@@ -603,7 +624,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                     type="text"
                     required
                     value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
+                    onChange={(e) => {
+                      resetKey()
+                      setCardNumber(e.target.value)
+                    }}
                     className="w-full text-xs p-2.5 bg-white dark:bg-[#121713] border border-[#DEC0B7] dark:border-[#2C362F] rounded-xl text-[#171D18] dark:text-[#ECF2EA] font-mono"
                   />
                 </div>
@@ -616,7 +640,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                       type="text"
                       required
                       value={cardExp}
-                      onChange={(e) => setCardExp(e.target.value)}
+                      onChange={(e) => {
+                        resetKey()
+                        setCardExp(e.target.value)
+                      }}
                       className="w-full text-xs p-2.5 bg-white dark:bg-[#121713] border border-[#DEC0B7] dark:border-[#2C362F] rounded-xl text-[#171D18] dark:text-[#ECF2EA] font-mono"
                     />
                   </div>
@@ -628,7 +655,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                       type="password"
                       required
                       value={cardCvc}
-                      onChange={(e) => setCardCvc(e.target.value)}
+                      onChange={(e) => {
+                        resetKey()
+                        setCardCvc(e.target.value)
+                      }}
                       className="w-full text-xs p-2.5 bg-white dark:bg-[#121713] border border-[#DEC0B7] dark:border-[#2C362F] rounded-xl text-[#171D18] dark:text-[#ECF2EA] font-mono"
                     />
                   </div>

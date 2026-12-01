@@ -29,12 +29,12 @@
    - `DONATION_FINGERPRINT_KEY_ID` & `DONATION_FINGERPRINT_KEY` (tùy chọn `DONATION_FINGERPRINT_PREVIOUS_KEYS`): khóa HMAC-SHA256 ký `RequestFingerprint` idempotency cho Donation.
    - `FRONTEND_BASE_URL`: `http://localhost:5173` (Dev) hoặc **bắt buộc `https://...`** (Staging/Production).
    - `RABBITMQ_USER`, `RABBITMQ_PASS`, `RABBITMQ_USE_SSL`: tài khoản ứng dụng riêng (ví dụ `giveaid_app`), bật TLS ở môi trường mạng công cộng.
-   - `REDIS_CONNECTION_STRING` (`localhost:6379,abortConnect=false`) & `REDIS_REQUIRED` (`true` bắt buộc khi chạy Production multi-instance).
+   - `REDIS_PASSWORD`, `REDIS_CONNECTION_STRING` (`localhost:6379,abortConnect=false` ở Dev; trong Staging/Production bắt buộc đi kèm `password=<REDIS_PASSWORD>` và luôn fail-closed) & `REDIS_REQUIRED` (chỉ áp dụng ở Development; ngoài Development luôn ép `true`).
    - `MSSQL_SA_PASSWORD`: mật khẩu `sa` mạnh nếu dùng SQL Server Docker.
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ENABLE_SSL`, `SMTP_ENABLE_STARTTLS`, `SMTP_SENDER_EMAIL`, `SMTP_SENDER_NAME`.
 2. Đảm bảo các file chứa secret (`.env`, `appsettings.Development.json`, `appsettings.Local.json`, `*.bak`, `*.pfx`, `*.key`) **đều nằm trong [.gitignore](../.gitignore)** và không bao giờ commit lên Git.
 3. Khi chạy trên **Host (Development)**: `RABBITMQ_HOST=localhost`, `SMTP_HOST=localhost`, `REDIS_CONNECTION_STRING=localhost:6379,abortConnect=false`.  
-   Khi chạy toàn bộ bên trong **Docker Network**: `RABBITMQ_HOST=rabbitmq`, `REDIS_CONNECTION_STRING=redis:6379`, `SMTP_HOST=<production-smtp-host>`.
+   Khi chạy toàn bộ bên trong **Docker Network (Production)**: `RABBITMQ_HOST=rabbitmq`, `REDIS_CONNECTION_STRING=redis:6379,password=${REDIS_PASSWORD},abortConnect=false`, `SMTP_HOST=<production-smtp-host>`.
 
 ---
 
@@ -67,7 +67,7 @@ npm --prefix frontend ci
 | Notification.Api | `http://localhost:5121` | Tiêu thụ RabbitMQ, deduplication trên `NotificationDb` & gửi SMTP |
 | Mailpit Web UI / SMTP | `http://localhost:8025` / `1025` | Chỉ dùng Development (không auth, plaintext local) |
 | RabbitMQ Management / AMQP | `http://localhost:15672` / `5672` | Dùng `RABBITMQ_USER` & `RABBITMQ_PASS` trong `.env` |
-| Redis | `localhost:6379` | Distributed rate limiting cho `ApiGateway` & `Content.Api` |
+| Redis | `localhost:6379` | Distributed rate limiting cho `ApiGateway`, `Identity.Api`, `Donation.Api` & `Content.Api` (kèm `Retry-After`) |
 
 ---
 
@@ -95,6 +95,7 @@ Chạy theo đúng thứ tự trên SQL Server sạch (an toàn chạy lặp l�
 sqlcmd -S <SQL_HOST> -U sa -P "<STRONG_SA_PASS>" -C -I -i database\01_IdentityDb_Full.sql
 sqlcmd -S <SQL_HOST> -U sa -P "<STRONG_SA_PASS>" -C -I -i database\02_DonationDb_Full.sql
 sqlcmd -S <SQL_HOST> -U sa -P "<STRONG_SA_PASS>" -C -I -i database\03_ContentDb_Full.sql
+sqlcmd -S <SQL_HOST> -U sa -P "<STRONG_SA_PASS>" -C -I -i database\04_NotificationDb_Full.sql
 
 # Áp dụng các migration bổ sung
 Get-ChildItem database\migrations\*.sql | Sort-Object Name | ForEach-Object {

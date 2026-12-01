@@ -218,6 +218,8 @@ public partial class ApiGatewayYarpSecurityTests(GiveAidPlatformFixture fixture)
         Assert.NotEqual(HttpStatusCode.TooManyRequests, r1.StatusCode);
         Assert.NotEqual(HttpStatusCode.TooManyRequests, r2.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, r3.StatusCode);
+        Assert.True(r3.Headers.RetryAfter?.Delta is { TotalSeconds: >= 1 },
+            "Gateway 429 response must include Retry-After header.");
     }
 
     private static string ExtractCookieHeader(IEnumerable<string> setCookieValues, string cookieName)

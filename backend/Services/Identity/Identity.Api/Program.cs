@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
-using System.Threading.RateLimiting;
 using GiveAid.Shared;
+using GiveAid.Shared.RateLimiting;
 using Identity.Api.Authorization;
 using Identity.Api.Configurations;
 using Identity.Api.Data;
@@ -118,32 +118,29 @@ builder.Services.AddMemoryCache();
 
 var emailActionPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:EmailActionPermitLimit") ?? 3;
 var emailActionWindowMinutes = builder.Configuration.GetValue<int?>("RateLimiting:EmailActionWindowMinutes") ?? 5;
+builder.Services.AddGiveAidDistributedRateLimiting(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.OnRejected = async (context, cancellationToken) =>
-    {
-        context.HttpContext.Response.ContentType = "application/json";
-        var payload = ApiResponse<object>.Fail(
+    options.OnRejected = (context, cancellationToken) =>
+        DistributedRateLimitingServiceCollectionExtensions.WriteRateLimitRejectedResponseAsync(
+            context,
             "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.",
-            new List<string> { "RATE_LIMITED" });
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        await context.HttpContext.Response.WriteAsync(json, cancellationToken);
-    };
+            fallbackSeconds: Math.Max(1, emailActionWindowMinutes) * 60,
+            cancellationToken: cancellationToken);
 
     options.AddPolicy("email-action-limit", httpContext =>
     {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
         var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
                  ?? httpContext.Connection.RemoteIpAddress?.ToString()
                  ?? "unknown";
-        return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: ip,
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, emailActionPermitLimit),
-                Window = TimeSpan.FromMinutes(Math.Max(1, emailActionWindowMinutes)),
-                QueueLimit = 0
-            });
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "identity-email-action",
+            ip,
+            store,
+            Math.Max(1, emailActionPermitLimit),
+            TimeSpan.FromMinutes(Math.Max(1, emailActionWindowMinutes)));
     });
 });
 

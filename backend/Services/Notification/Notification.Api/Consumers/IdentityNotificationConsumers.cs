@@ -1,7 +1,6 @@
 using GiveAid.Shared.Events;
 using GiveAid.Shared.Security;
 using MassTransit;
-using Microsoft.Extensions.Caching.Memory;
 using Notification.Api.DTOs.Requests;
 using Notification.Api.Services.Interfaces;
 
@@ -11,8 +10,7 @@ public class UserRegisteredVerificationConsumer(
     IEmailSender emailSender,
     IOutboxPayloadProtector payloadProtector,
     ILogger<UserRegisteredVerificationConsumer> logger,
-    INotificationDeduplicationStore? deduplicationStore = null,
-    IMemoryCache? memoryCache = null) : IConsumer<UserRegisteredVerificationEvent>
+    INotificationDeduplicationStore deduplicationStore) : IConsumer<UserRegisteredVerificationEvent>
 {
     public async Task Consume(ConsumeContext<UserRegisteredVerificationEvent> context)
     {
@@ -20,10 +18,9 @@ public class UserRegisteredVerificationConsumer(
         await ConsumerIdempotencyHelper.ExecuteIdempotentlyAsync(
             context,
             deduplicationStore,
-            memoryCache,
             logger,
             nameof(UserRegisteredVerificationConsumer),
-            () =>
+            ct =>
             {
                 var messageId = context.MessageId ?? Guid.Empty;
                 var eventType = nameof(UserRegisteredVerificationEvent);
@@ -44,7 +41,7 @@ public class UserRegisteredVerificationConsumer(
                     FullName = fullName,
                     Token = token,
                     ConfirmationLink = confirmationLink
-                }, context.CancellationToken);
+                }, ct);
             });
     }
 }
@@ -53,8 +50,7 @@ public class PasswordResetRequestedConsumer(
     IEmailSender emailSender,
     IOutboxPayloadProtector payloadProtector,
     ILogger<PasswordResetRequestedConsumer> logger,
-    INotificationDeduplicationStore? deduplicationStore = null,
-    IMemoryCache? memoryCache = null) : IConsumer<PasswordResetRequestedEvent>
+    INotificationDeduplicationStore deduplicationStore) : IConsumer<PasswordResetRequestedEvent>
 {
     public async Task Consume(ConsumeContext<PasswordResetRequestedEvent> context)
     {
@@ -62,10 +58,9 @@ public class PasswordResetRequestedConsumer(
         await ConsumerIdempotencyHelper.ExecuteIdempotentlyAsync(
             context,
             deduplicationStore,
-            memoryCache,
             logger,
             nameof(PasswordResetRequestedConsumer),
-            () =>
+            ct =>
             {
                 var messageId = context.MessageId ?? Guid.Empty;
                 var eventType = nameof(PasswordResetRequestedEvent);
@@ -85,7 +80,7 @@ public class PasswordResetRequestedConsumer(
                     FullName = fullName,
                     Token = token,
                     ResetLink = resetLink
-                }, context.CancellationToken);
+                }, ct);
             });
     }
 }

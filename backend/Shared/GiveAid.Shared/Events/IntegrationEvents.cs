@@ -28,6 +28,17 @@ public record DonationCompletedEvent(
     string? ProtectedTrackingToken = null,
     int PayloadVersion = 1);
 
+public record DonationTrackingRotatedEvent(
+    Guid DonationId,
+    string TransactionCode,
+    string ProtectedDonorName,
+    string ProtectedDonorEmail,
+    decimal Amount,
+    string CauseName,
+    DateTime OccurredAtUtc,
+    string ProtectedTrackingToken,
+    int PayloadVersion = 1);
+
 public record QueryRepliedEvent(
     string ProtectedToEmail,
     string ProtectedFullName,

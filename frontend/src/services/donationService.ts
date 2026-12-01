@@ -1,6 +1,12 @@
 import { apiClient } from './apiClient'
 import { ApiResponse } from '@/types/api'
-import { Cause, DonateRequest, DonationResponse, PublicDonationTrackResponse } from '@/types/donation'
+import {
+  Cause,
+  DonateRequest,
+  DonationResponse,
+  PublicDonationTrackResponse,
+  TrackingTokenRotateResponse,
+} from '@/types/donation'
 
 /** Thống kê tổng hợp dòng tiền quyên góp (FR-26, dùng cho Admin Dashboard) */
 export interface CauseStatisticItem {
@@ -99,6 +105,16 @@ export const donationService = {
     const response = await apiClient.get<ApiResponse<PublicDonationTrackResponse>>(
       `/donations/track/${encodeURIComponent(transactionCode)}`,
       token ? { params: { token } } : undefined
+    )
+    return response.data
+  },
+
+  /**
+   * Yêu cầu cấp lại liên kết tra cứu mới (token chỉ gửi qua email xác nhận, không trả trong HTTP JSON)
+   */
+  async rotateTrackingToken(transactionCode: string): Promise<ApiResponse<TrackingTokenRotateResponse>> {
+    const response = await apiClient.post<ApiResponse<TrackingTokenRotateResponse>>(
+      `/donations/track/${encodeURIComponent(transactionCode)}/rotate-token`
     )
     return response.data
   },

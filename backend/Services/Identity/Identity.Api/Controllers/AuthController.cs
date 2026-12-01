@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using GiveAid.Shared.RateLimiting;
 using Identity.Api.Configurations;
 using Identity.Api.DTOs.Requests;
 using Identity.Api.DTOs.Responses;
@@ -15,11 +16,17 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly ICsrfTokenService _csrfTokenService;
+    private readonly int _emailActionRetryAfterSeconds;
 
-    public AuthController(IAuthService authService, ICsrfTokenService csrfTokenService)
+    public AuthController(
+        IAuthService authService,
+        ICsrfTokenService csrfTokenService,
+        IConfiguration? configuration = null)
     {
         _authService = authService;
         _csrfTokenService = csrfTokenService;
+        var windowMinutes = configuration?.GetValue<int?>("RateLimiting:EmailActionWindowMinutes") ?? 5;
+        _emailActionRetryAfterSeconds = Math.Max(1, windowMinutes) * 60;
     }
 
     [HttpGet("csrf-token")]
@@ -230,6 +237,7 @@ public class AuthController : ControllerBase
         {
             if (result.Errors?.Contains("RATE_LIMITED") == true)
             {
+                DistributedRateLimitingServiceCollectionExtensions.SetRetryAfterHeader(Response, _emailActionRetryAfterSeconds);
                 return StatusCode(StatusCodes.Status429TooManyRequests, result);
             }
             return StatusCode(StatusCodes.Status503ServiceUnavailable, result);
@@ -281,6 +289,7 @@ public class AuthController : ControllerBase
         {
             if (result.Errors?.Contains("RATE_LIMITED") == true)
             {
+                DistributedRateLimitingServiceCollectionExtensions.SetRetryAfterHeader(Response, _emailActionRetryAfterSeconds);
                 return StatusCode(StatusCodes.Status429TooManyRequests, result);
             }
             return StatusCode(StatusCodes.Status503ServiceUnavailable, result);

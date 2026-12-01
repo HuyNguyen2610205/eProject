@@ -69,9 +69,12 @@ public class DonationServiceTests
         Assert.Equal("Successful", result.Data!.Status);
         Assert.Equal(50m, result.Data.Amount);
         Assert.StartsWith("GD-", result.Data.TransactionCode);
-        // R-01 v2.2: raw TrackingToken MUST NEVER be returned in HTTP response (sent only via protected Outbox email)
-        Assert.Null(result.Data.TrackingToken);
+        // R-01 / FIX-01: raw TrackingToken property is removed from HTTP DTOs
+        Assert.Null(typeof(Donation.Api.DTOs.Responses.DonationReceiptResponse).GetProperty("TrackingToken"));
+        var receiptJson = System.Text.Json.JsonSerializer.Serialize(result.Data);
+        Assert.DoesNotContain("trackingToken", receiptJson, StringComparison.OrdinalIgnoreCase);
         Assert.False(string.IsNullOrWhiteSpace(capturedTrackingToken));
+        Assert.DoesNotContain(capturedTrackingToken, receiptJson);
 
         var saved = await db.Donations.SingleAsync();
         Assert.NotNull(saved.TrackingTokenHash);
@@ -165,6 +168,7 @@ public class DonationServiceTests
         await db.SaveChangesAsync();
 
         string? capturedToken = null;
+        string? rotatedToken = null;
         var notificationMock = new Mock<INotificationClient>();
         notificationMock
             .Setup(n => n.SendDonationThankYouEmailAsync(
@@ -172,6 +176,13 @@ public class DonationServiceTests
                 It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
                 (_, _, _, _, _, tok, _, _) => capturedToken = tok)
+            .ReturnsAsync(true);
+        notificationMock
+            .Setup(n => n.SendTrackingLinkRotatedEmailAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, decimal, string, string, Guid?, CancellationToken>(
+                (_, _, _, _, _, tok, _, _) => rotatedToken = tok)
             .ReturnsAsync(true);
         var service = new DonationService(db, notificationMock.Object, NullLogger<DonationService>.Instance);
         var ownerId = Guid.NewGuid();
@@ -191,8 +202,8 @@ public class DonationServiceTests
         }, ownerId);
 
         Assert.True(created.Success);
-        Assert.Null(created.Data!.TrackingToken);
-        var code = created.Data.TransactionCode;
+        Assert.Null(typeof(Donation.Api.DTOs.Responses.DonationReceiptResponse).GetProperty("TrackingToken"));
+        var code = created.Data!.TransactionCode;
         var token = capturedToken!;
 
         // 1. Anonymous without token -> rejected
@@ -230,12 +241,22 @@ public class DonationServiceTests
         var adminRes = await service.TrackDonationAsync(code, null, Guid.NewGuid(), isAdmin: true);
         Assert.True(adminRes.Success);
 
-        // 6. Rotate token invalidates old token
+        // 6. Rotate token invalidates old token and delivers new token only via email (never in HTTP DTO)
         var rotated = await service.RotateTrackingTokenAsync(code, ownerId);
         Assert.True(rotated.Success);
+        Assert.NotNull(rotated.Data);
+        Assert.True(rotated.Data!.RequestAccepted);
+        Assert.True(rotated.Data.TrackingLinkRequested);
+        Assert.Null(typeof(Donation.Api.DTOs.Responses.TrackingTokenRotateResponse).GetProperty("TrackingToken"));
+        Assert.False(string.IsNullOrWhiteSpace(rotatedToken));
+
+        var rotatedJson = System.Text.Json.JsonSerializer.Serialize(rotated.Data);
+        Assert.DoesNotContain("trackingToken", rotatedJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(rotatedToken!, rotatedJson);
+
         var oldTokenAfterRotate = await service.TrackDonationAsync(code, token);
         Assert.False(oldTokenAfterRotate.Success);
-        var newTokenAfterRotate = await service.TrackDonationAsync(code, rotated.Data!.TrackingToken);
+        var newTokenAfterRotate = await service.TrackDonationAsync(code, rotatedToken!);
         Assert.True(newTokenAfterRotate.Success);
     }
 }

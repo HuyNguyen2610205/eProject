@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import axios from 'axios'
 import { cn } from '@/utils/cn'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 
 export function LoginPage() {
   const { t: tAuth, i18n } = useTranslation('auth')
@@ -95,7 +96,10 @@ export function LoginPage() {
         : ROUTES.PROFILE
       navigate(targetUrl, { replace: true })
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
+      if (rateLimitMessage) {
+        setErrorMessage(rateLimitMessage)
+      } else if (axios.isAxiosError(err)) {
         const errorCodes = (err.response?.data as { errors?: string[] } | undefined)?.errors || []
         if (errorCodes.includes('EMAIL_NOT_CONFIRMED')) {
           setShowResendPrompt(true)

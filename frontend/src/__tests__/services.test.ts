@@ -32,6 +32,24 @@ describe('Frontend Service Layer', () => {
     spy.mockRestore()
   })
 
+  it('donationService.rotateTrackingToken calls POST /donations/track/:code/rotate-token without expecting raw token', async () => {
+    const spy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: { transactionCode: 'GD-20261126-0001', requestAccepted: true, trackingLinkRequested: true },
+        message: 'OK',
+        errors: [],
+      },
+    })
+
+    const res = await donationService.rotateTrackingToken('GD-20261126-0001')
+
+    expect(spy).toHaveBeenCalledWith('/donations/track/GD-20261126-0001/rotate-token')
+    expect(res.data?.requestAccepted).toBe(true)
+    expect('trackingToken' in (res.data ?? {})).toBe(false)
+    spy.mockRestore()
+  })
+
   it('adminService.getPhilanthropistRequests forwards status filter', async () => {
     const spy = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
       data: { success: true, data: [], message: 'OK', errors: [] },

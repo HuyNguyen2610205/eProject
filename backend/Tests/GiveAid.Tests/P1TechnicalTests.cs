@@ -26,7 +26,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Notification.Api.Consumers;
+using Notification.Api.Data;
 using Notification.Api.DTOs.Requests;
+using Notification.Api.Services.Implementations;
 using Notification.Api.Services.Interfaces;
 
 namespace GiveAid.Tests;
@@ -433,10 +435,14 @@ public class P1TechnicalTests
             .ReturnsAsync(false);
 
         var protector = GiveAid.Shared.Security.AesGcmOutboxPayloadProtector.CreateForTests();
+        var dbName = $"p1-notif-{Guid.NewGuid():N}";
 
         await using var provider = new ServiceCollection()
             .AddLogging()
-            .AddMemoryCache()
+            .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
+            .AddSingleton(Options.Create(new NotificationRetentionOptions()))
+            .AddSingleton(Options.Create(new NotificationDeduplicationOptions()))
+            .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
             .AddSingleton<GiveAid.Shared.Security.IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)
             .AddMassTransitTestHarness(cfg =>

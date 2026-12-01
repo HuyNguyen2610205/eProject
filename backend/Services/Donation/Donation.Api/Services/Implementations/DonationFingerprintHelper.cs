@@ -106,7 +106,7 @@ public sealed class HmacDonationFingerprintHelper : IDonationFingerprintHelper
 
     public (string KeyId, string FingerprintHex) Compute(DonateRequest request, string paymentMethod, string cardLastFour)
     {
-        var canonical = CanonicalizePayload(request, paymentMethod, cardLastFour);
+        var canonical = CanonicalizePayload(request, paymentMethod, cardLastFour, _currentKey);
         var hex = ComputeHmacHex(_currentKey, canonical);
         return (_currentKeyId, hex);
     }
@@ -124,7 +124,7 @@ public sealed class HmacDonationFingerprintHelper : IDonationFingerprintHelper
             return false;
         }
 
-        var canonical = CanonicalizePayload(request, paymentMethod, cardLastFour);
+        var canonical = CanonicalizePayload(request, paymentMethod, cardLastFour, keyBytes);
         var expectedHex = ComputeHmacHex(keyBytes, canonical);
 
         var a = Encoding.UTF8.GetBytes(expectedHex);
@@ -132,18 +132,31 @@ public sealed class HmacDonationFingerprintHelper : IDonationFingerprintHelper
         return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     }
 
-    internal static string CanonicalizePayload(DonateRequest request, string paymentMethod, string cardLastFour)
+    internal static string CanonicalizePayload(
+        DonateRequest request,
+        string paymentMethod,
+        string cardLastFour,
+        byte[]? cardDigestKey = null)
     {
-        // Canonical string cố định thứ tự và invariant culture; không bao gồm full PAN hay CVV
+        // Canonical string cố định thứ tự (v2) và invariant culture; không bao gồm full PAN hay CVV dạng plaintext.
+        // Khi có secret key trong RAM, tạo digest ngắn định danh thẻ giả lập để phân biệt 2 thẻ khác nhau cùng 4 số cuối.
+        var cleanCard = CardValidationHelper.NormalizeCardDigits(request.CardNumber);
+        var cardTokenDigest = cardDigestKey != null && !string.IsNullOrEmpty(cleanCard)
+            ? ComputeHmacHex(cardDigestKey, $"card:{cleanCard}")[..16]
+            : string.Empty;
+
         return string.Join('|',
-            "v1",
+            "v2",
             request.CauseId.ToString(CultureInfo.InvariantCulture),
             request.Amount.ToString("0.00", CultureInfo.InvariantCulture),
-            (request.DonorEmail ?? string.Empty).Trim().ToLowerInvariant(),
             (request.DonorName ?? string.Empty).Trim(),
+            (request.DonorEmail ?? string.Empty).Trim().ToLowerInvariant(),
+            (request.DonorPhone ?? string.Empty).Trim(),
+            (request.Notes ?? string.Empty).Trim(),
             (paymentMethod ?? string.Empty).Trim().ToLowerInvariant(),
             (cardLastFour ?? string.Empty).Trim(),
-            request.SimulateFailure ? "1" : "0");
+            request.SimulateFailure ? "1" : "0",
+            cardTokenDigest);
     }
 
     private static string ComputeHmacHex(byte[] key, string canonicalPayload)

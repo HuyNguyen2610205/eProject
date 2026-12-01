@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { useModalDismiss } from '@/hooks/useModalDismiss'
 import { contentService } from '@/services/contentService'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 
 interface InviteFriendModalProps {
   isOpen: boolean
@@ -21,7 +22,8 @@ export const InviteFriendModal: React.FC<InviteFriendModalProps> = ({ isOpen, on
 }
 
 const InviteFriendDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const isVi = i18n?.language?.startsWith('vi') ?? true
   const { user } = useAuth()
   useModalDismiss(true, onClose)
 
@@ -67,11 +69,12 @@ const InviteFriendDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       toast.success(response.message || t('inviteFriend.successToast', { defaultValue: 'Đã gửi lời mời kết nối tới bạn của bạn!' }))
       onClose()
     } catch (err: unknown) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
+      if (rateLimitMessage) {
+        setError(rateLimitMessage)
+        return
+      }
       if (axios.isAxiosError(err)) {
-        if (err.response?.status === 429) {
-          setError(t('inviteFriend.rateLimited', { defaultValue: 'Bạn đã gửi quá nhiều lời mời liên tiếp. Vui lòng thử lại sau ít phút.' }))
-          return
-        }
         const data = err.response?.data as { message?: string; errors?: string[] } | undefined
         const msg = data?.errors?.[0] || data?.message
         setError(msg || t('inviteFriend.genericError', { defaultValue: 'Không thể gửi lời mời lúc này.' }))

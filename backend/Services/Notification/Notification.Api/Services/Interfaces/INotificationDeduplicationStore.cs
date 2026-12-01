@@ -7,6 +7,20 @@ public enum LeaseAcquisitionStatus
     InFlightByAnotherWorker
 }
 
+public enum LeaseMutationOutcome
+{
+    Updated,
+    LeaseLost
+}
+
+public sealed class LeaseLostException : InvalidOperationException
+{
+    public LeaseLostException(Guid messageId, string consumerName, Guid leaseId)
+        : base($"Lease '{leaseId}' đã hết hạn hoặc thuộc về worker khác cho MessageId={messageId} ({consumerName}).")
+    {
+    }
+}
+
 public sealed record LeaseAcquisitionResult(
     LeaseAcquisitionStatus Status,
     Guid? LeaseId = null,
@@ -24,6 +38,9 @@ public sealed record LeaseAcquisitionResult(
 
 public interface INotificationDeduplicationStore
 {
+    TimeSpan LeaseDuration { get; }
+    int MaxDeliveryAttempts { get; }
+
     Task<LeaseAcquisitionResult> TryAcquireAsync(
         Guid messageId,
         string consumerName,
@@ -31,14 +48,21 @@ public interface INotificationDeduplicationStore
         DateTime? utcNow = null,
         CancellationToken cancellationToken = default);
 
-    Task MarkSucceededAsync(
+    Task<LeaseMutationOutcome> RenewLeaseAsync(
         Guid messageId,
         string consumerName,
         Guid leaseId,
         DateTime? utcNow = null,
         CancellationToken cancellationToken = default);
 
-    Task MarkFailedAsync(
+    Task<LeaseMutationOutcome> MarkSucceededAsync(
+        Guid messageId,
+        string consumerName,
+        Guid leaseId,
+        DateTime? utcNow = null,
+        CancellationToken cancellationToken = default);
+
+    Task<LeaseMutationOutcome> MarkFailedAsync(
         Guid messageId,
         string consumerName,
         Guid leaseId,

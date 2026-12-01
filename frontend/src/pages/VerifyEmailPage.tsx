@@ -10,12 +10,14 @@ import { Input } from '@/components/ui/input'
 import { ROUTES } from '@/routes/route-paths'
 import { authService } from '@/services/authService'
 import { useNoReferrerMeta } from '@/hooks/useNoReferrerMeta'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { toast } from 'sonner'
 
 type VerifyStatus = 'verifying' | 'success' | 'error'
 
 export function VerifyEmailPage() {
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
+  const isVi = i18n?.language?.startsWith('vi') ?? true
   const [searchParams] = useSearchParams()
 
   const [initialParams] = useState(() => ({
@@ -106,7 +108,10 @@ export function VerifyEmailPage() {
       setResendMessage(msg)
       toast.success(msg)
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
+      if (rateLimitMessage) {
+        setResendError(rateLimitMessage)
+      } else if (axios.isAxiosError(err) && err.response?.data?.message) {
         setResendError(String(err.response.data.message))
       } else {
         setResendError(t('login.serverError'))

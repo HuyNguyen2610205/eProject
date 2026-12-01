@@ -310,9 +310,11 @@ jobs:
               if svc in ("Identity", "Donation"):
                   payload["AppOptions"] = app_cfg
               if svc == "Identity":
+                  payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}
                   payload["RateLimiting"] = {"EmailActionPermitLimit": 50, "EmailActionWindowMinutes": 1}
               if svc == "Donation":
                   payload["DonationSecurity"] = fp_cfg
+                  payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}
                   payload["RateLimiting"] = {"TrackingPermitLimit": 100, "TrackingWindowMinutes": 1}
               if svc == "Content":
                   payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}

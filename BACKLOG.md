@@ -21,7 +21,7 @@
 | USER: donate mock USD ($1–$100.000, Luhn 16 số, expiry, CVV) & Idempotency `409` | ✅ Hoàn thành (`DonationFingerprintHelper` HMAC-SHA256, `useDonationIdempotencyKey`, không trả `TrackingToken` qua HTTP, tra cứu `/donations/track`) |
 | USER: mời bạn bè qua email (*Invite Friend*) | ✅ **Đã khôi phục đầy đủ (`R-06`):** `EmailInvitation` (`20261201_Restore_EmailInvitations.sql`), `InvitationsController`, Outbox AES-GCM, **Redis 7 rate limiting**, `InviteFriendModal.tsx` |
 | USER: raise query & đăng ký tham gia Programme | ✅ Hoàn thành (`ContactPage`, `HelpCentreSection`, `ProgrammesPage` guard tải danh sách & chống trùng lặp) |
-| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local: `56` Unit, `13` Vitest, `10` Integration, `4/4` Playwright test cases trên `2` spec files (`E2E_REQUIRE_ADMIN=true`, 0 skipped), Gitleaks `0 leaks`; CI chờ push lấy Run ID |
+| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local post-audit v2.3: **68/68** Unit, **15/15** Vitest, **12/12** Integration; baseline commit `aaa725a` đạt `4/4` E2E & CI `5/5` (chờ commit/push đợt sửa `FIX-01..09`) |
 
 ---
 
@@ -42,14 +42,14 @@
 - [x] **Item 10:** Chuyển Refresh Token sang `HttpOnly` Cookie + Signed CSRF + Single-Flight Refresh (`apiClient.ts`, `tokenStorage.ts`).
 - [x] **Item 11:** Hoàn thiện Card Validation (Luhn 16 chữ số, expiry `MM/YY`, CVV 3–4 số; không lưu PAN/CVV).
 - [x] **Item 12:** Bảo vệ Email Template (HTML-encode toàn bộ input động, URL encode, scheme allowlist).
-- [x] **Item 13 (`R-01`):** Retry SQL `TransactionCode` collision (`2601/2627`) + `IdempotencyScope` + HMAC-SHA256 `RequestFingerprint` (`409 IDEMPOTENCY_KEY_CONFLICT`) + không trả `TrackingToken` trong HTTP create response + `useDonationIdempotencyKey.ts`.
-- [x] **Item 14 (`R-06`):** Khôi phục Friend Invitation qua forward migration `20261201_Restore_EmailInvitations.sql`, `InvitationsController`, ContentDb Transactional Outbox, **Redis 7 distributed rate limiting (`429`)** và `InviteFriendModal.tsx` (kèm nút Mailpit cho Admin).
-- [x] **Item 15 (`R-02`, `R-03`):** RabbitMQ & MassTransit với **OutboxPayloadProtector** (AES-256-GCM + AAD = `MessageId`), tách CSDL thứ 4 **`NotificationDb`** (`04_NotificationDb_Full.sql`, EF Core migration `InitialNotificationDb`, bảng `ProcessedMessages` + Lease/RowVersion CAS theo mô hình *at-least-once + durable deduplication*).
+- [x] **Item 13 (`R-01`, `FIX-01`–`FIX-04`):** Retry SQL `TransactionCode` collision (`2601/2627`) + `[Authorize]` `IdempotencyScope = user:<UserId>` (`DEC-01`) + HMAC-SHA256 v2 `RequestFingerprint` (tất cả trường nghiệp vụ + digest thẻ giả lập -> `409 IDEMPOTENCY_KEY_CONFLICT`) + gỡ bỏ hoàn toàn `TrackingToken` khỏi `DonationReceiptResponse` & `TrackingTokenRotateResponse` (chỉ gửi qua email / `DonationTrackingRotatedEvent`) + `useDonationIdempotencyKey.ts` (`sessionStorage` không PII/PAN).
+- [x] **Item 14 (`R-06`, `FIX-08`, `FIX-09`):** Khôi phục Friend Invitation qua forward migration `20261201_Restore_EmailInvitations.sql`, `InvitationsController`, ContentDb Transactional Outbox, **Redis 7 distributed rate limiting (`429` + header `Retry-After`, fail-closed + password auth ngoài Development)** và `InviteFriendModal.tsx` (kèm nút Mailpit cho Admin).
+- [x] **Item 15 (`R-02`, `R-03`, `FIX-05`–`FIX-07`):** RabbitMQ & MassTransit với **OutboxPayloadProtector** (AES-256-GCM + AAD = `PayloadVersion|EventType|MessageId`), tách CSDL thứ 4 **`NotificationDb`** (`04_NotificationDb_Full.sql`, EF Core migration `InitialNotificationDb`, bảng `ProcessedMessages` + Lease heartbeat `RenewLeaseAsync` + `LeaseLostException` + RowVersion CAS + bỏ `IMemoryCache` fallback + `PermanentNotificationException` fail-fast `DeadLettered` + bounded SMTP timeout).
 - [x] **Item 16:** Docker Compose Dev (`RabbitMQ`, `Redis 7`, `Mailpit`, `MSSQL`) + `docker-compose.prod.yml` mạng nội bộ (`config --quiet` = 0).
 
 ### P1 — Testing & Quality Assurance (Hạng mục 17–20) — ✅ ĐẠT LOCAL & GITHUB ACTIONS CI (01/12/2026)
-- [x] **Item 17:** Backend Unit Tests (`56/56 Passed` + `coverage.cobertura.xml`) & Frontend Vitest (`13/13 Passed` trên `5` files).
-- [x] **Item 18:** Backend Integration Tests (`10/10 Passed` trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật).
+- [x] **Item 17:** Backend Unit Tests (**68/68 Passed**) & Frontend Vitest (**15/15 Passed** trên `5` files).
+- [x] **Item 18:** Backend Integration Tests (**12/12 Passed** trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật).
 - [x] **Item 19 (`R-04`):** Frontend Playwright E2E (`4/4` test cases trên `2` spec files Passed trong `49.3s`, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, cleanup theo `TestRunId`).
 - [x] **Item 20 (`R-07`, `R-10`):** Đẩy lên `origin/develop` (commit `aaa725a`) — `.github/workflows/ci.yml` chạy thành công **5/5 jobs** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`): [Push Run `46605133570`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605133570) · [PR Run `46605144001`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46605144001).
   - [ ] *Chủ repo xác minh trên GitHub Web UI:* Bật/kiểm tra `Secret Scanning` & `Push Protection` trong Settings của repository (`R-10`).

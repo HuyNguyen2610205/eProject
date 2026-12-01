@@ -17,4 +17,9 @@
     <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GiveAid.Tests" />
+    <InternalsVisibleTo Include="GiveAid.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

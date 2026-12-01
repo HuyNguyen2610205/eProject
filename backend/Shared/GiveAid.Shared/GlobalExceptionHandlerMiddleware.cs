@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using GiveAid.Shared.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,6 +43,21 @@ public class GlobalExceptionHandlerMiddleware
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         context.Response.ContentType = "application/json";
+
+        if (exception is DistributedRateLimiterUnavailableException)
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            context.Response.Headers.RetryAfter = "5";
+            var unavailableResponse = ApiResponse<object>.Fail(
+                "Hệ thống giới hạn truy cập tạm thời gián đoạn. Vui lòng thử lại sau ít giây.",
+                new List<string> { "SERVICE_UNAVAILABLE" });
+            var unavailableJson = JsonSerializer.Serialize(
+                unavailableResponse,
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            await context.Response.WriteAsync(unavailableJson);
+            return;
+        }
+
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
         var message = "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau.";

@@ -12,4 +12,5 @@ public class SmtpOptions
     public string SenderName { get; set; } = "Give-AID Platform";
     public bool EnableSsl { get; set; } = false;
     public bool EnableStartTls { get; set; } = true;
+    public int TimeoutSeconds { get; set; } = 30;
 }
