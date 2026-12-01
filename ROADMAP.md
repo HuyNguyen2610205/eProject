@@ -1,7 +1,7 @@
 # 🗺️ LỘ TRÌNH PHÁT TRIỂN DỰ ÁN (PROJECT ROADMAP)
 ## Give-AID NGO Platform (*Rooted Together*) — Cổng Thông Tin & Quyên Góp Từ Thiện Trực Tuyến
 
-> **Căn cứ tài liệu:** Đặc tả SRS v1.0, Aptech eProject Specification & Kế hoạch hoàn thiện v2.2 ([Ke-hoach-hoan-thien-Give-AID-v2.2.md](./Ke-hoach-hoan-thien-Give-AID-v2.2.md))  
+> **Căn cứ tài liệu:** Đặc tả SRS v1.0, Aptech eProject Specification & Kế hoạch hoàn thiện Give-AID v2.2  
 > **Ngày cập nhật:** 01/12/2026  
 > **Phiên bản hệ thống:** `v2.2-hardened`  
 > **Kiến trúc:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) + YARP API Gateway (`:5169`) + Redis 7 Distributed Rate Limiting + RabbitMQ/MassTransit Transactional Outbox (AES-256-GCM AAD) + Mailpit (Dev) + React 19 Client (`:5173`)  

@@ -1,7 +1,7 @@
 # BACKLOG DỰ ÁN GIVE-AID (*ROOTED TOGETHER*)
 
 > **Cập nhật:** 01/12/2026  
-> **Nguồn yêu cầu:** `NGO-website.doc`, `Project Specification - NGO.DOC` & Kế hoạch hoàn thiện v2.2 ([Ke-hoach-hoan-thien-Give-AID-v2.2.md](./Ke-hoach-hoan-thien-Give-AID-v2.2.md))  
+> **Nguồn yêu cầu:** `NGO-website.doc`, `Project Specification - NGO.DOC` & Kế hoạch hoàn thiện Give-AID v2.2  
 > **Liên kết:** [ROADMAP.md](./ROADMAP.md) · [PROJECT_REPORT.md](./docs/PROJECT_REPORT.md) · [TESTING_DOCUMENTATION.md](./docs/TESTING_DOCUMENTATION.md) · [DESIGN.md](./DESIGN.md)  
 > **Stack:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) + YARP API Gateway + Redis 7 + RabbitMQ/MassTransit Outbox (AES-256-GCM AAD) + Mailpit (Dev) + React 19 + Playwright.
 
