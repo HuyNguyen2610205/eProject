@@ -304,7 +304,7 @@ jobs:
                   "OutboxEncryption": outbox_cfg,
                   "RabbitMq": rmq,
                   "ConnectionStrings": {
-                      "DefaultConnection": f"Server=localhost,1433;Database={db};User Id=sa;Password={sa};TrustServerCertificate=True;"
+                      "DefaultConnection": f"Server=localhost,1433;Database={db};User Id=sa;Password={sa};TrustServerCertificate=True;MultipleActiveResultSets=true"
                   },
               }
               if svc in ("Identity", "Donation"):
@@ -343,16 +343,31 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Start backend microservices & frontend
+      - name: Start services, seed ephemeral admin, and run Playwright E2E
         run: |
-          dotnet run -c Release --project backend/Services/Notification/Notification.Api/Notification.Api.csproj --no-build --launch-profile http >/tmp/Notification.Api.log 2>&1 &
-          dotnet run -c Release --project backend/Services/Identity/Identity.Api/Identity.Api.csproj --no-build --launch-profile http >/tmp/Identity.Api.log 2>&1 &
-          dotnet run -c Release --project backend/Services/Donation/Donation.Api/Donation.Api.csproj --no-build --launch-profile http >/tmp/Donation.Api.log 2>&1 &
-          dotnet run -c Release --project backend/Services/Content/Content.Api/Content.Api.csproj --no-build --launch-profile http >/tmp/Content.Api.log 2>&1 &
-          dotnet run -c Release --project backend/Gateway/ApiGateway/ApiGateway.csproj --no-build --launch-profile http >/tmp/ApiGateway.log 2>&1 &
-          npm --prefix frontend run dev >/tmp/Frontend.log 2>&1 &
+          set -euo pipefail
+          PIDS=()
+          cleanup() {
+            for pid in "${PIDS[@]:-}"; do
+              kill "$pid" >/dev/null 2>&1 || true
+            done
+          }
+          trap cleanup EXIT
 
-          urls=("http://localhost:5121/health" "http://localhost:5131/health" "http://localhost:5141/health" "http://localhost:5151/health" "http://localhost:5169/health" "http://localhost:5173")
+          dotnet run -c Release --project backend/Services/Notification/Notification.Api/Notification.Api.csproj --no-build --launch-profile http </dev/null >/tmp/Notification.Api.log 2>&1 &
+          PIDS+=($!)
+          dotnet run -c Release --project backend/Services/Identity/Identity.Api/Identity.Api.csproj --no-build --launch-profile http </dev/null >/tmp/Identity.Api.log 2>&1 &
+          PIDS+=($!)
+          dotnet run -c Release --project backend/Services/Donation/Donation.Api/Donation.Api.csproj --no-build --launch-profile http </dev/null >/tmp/Donation.Api.log 2>&1 &
+          PIDS+=($!)
+          dotnet run -c Release --project backend/Services/Content/Content.Api/Content.Api.csproj --no-build --launch-profile http </dev/null >/tmp/Content.Api.log 2>&1 &
+          PIDS+=($!)
+          dotnet run -c Release --project backend/Gateway/ApiGateway/ApiGateway.csproj --no-build --launch-profile http </dev/null >/tmp/ApiGateway.log 2>&1 &
+          PIDS+=($!)
+          npm --prefix frontend run dev </dev/null >/tmp/Frontend.log 2>&1 &
+          PIDS+=($!)
+
+          urls=("http://localhost:5121/health" "http://localhost:5131/health" "http://localhost:5141/health" "http://localhost:5151/health" "http://localhost:5169/health" "http://localhost:5169/api/auth/csrf-token" "http://localhost:5173")
           deadline=$((SECONDS + 90))
           for url in "${urls[@]}"; do
             while ! curl -sf "$url" >/dev/null 2>&1; do
@@ -364,8 +379,6 @@ jobs:
             done
           done
 
-      - name: Seed ephemeral CI admin user
-        run: |
           python3 - <<'PY'
           import json, os, urllib.request, urllib.error
 
@@ -377,7 +390,7 @@ jobs:
           }).encode("utf-8")
 
           req = urllib.request.Request(
-              "http://127.0.0.1:5169/api/auth/register",
+              "http://localhost:5169/api/auth/register",
               data=payload,
               headers={"Content-Type": "application/json"},
               method="POST",
@@ -395,9 +408,7 @@ jobs:
           docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -b -Q \
             "SET QUOTED_IDENTIFIER ON; USE IdentityDb; UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='$E2E_ADMIN_EMAIL'; DECLARE @uid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetUsers WHERE Email='$E2E_ADMIN_EMAIL'); DECLARE @rid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetRoles WHERE NormalizedName='ADMIN'); IF @uid IS NULL OR @rid IS NULL RAISERROR('Failed to resolve CI admin user or role', 16, 1); IF NOT EXISTS(SELECT 1 FROM AspNetUserRoles WHERE UserId=@uid AND RoleId=@rid) INSERT INTO AspNetUserRoles(UserId,RoleId) VALUES(@uid,@rid);"
 
-      - name: Run Playwright E2E tests
-        working-directory: frontend
-        run: npm run e2e
+          npm --prefix frontend run e2e
 
       - name: Print service diagnostics on failure
         if: failure()
