@@ -49,6 +49,17 @@ function Read-DotEnvValue {
 }
 
 $useDockerSql = $false
+$dockerContainer = ""
+$sqlcmdExe = $null
+$cmdObj = Get-Command sqlcmd -ErrorAction SilentlyContinue
+if ($cmdObj) {
+    $sqlcmdExe = $cmdObj.Source
+} elseif (Test-Path "/opt/mssql-tools18/bin/sqlcmd") {
+    $sqlcmdExe = "/opt/mssql-tools18/bin/sqlcmd"
+} elseif (Test-Path "/opt/mssql-tools/bin/sqlcmd") {
+    $sqlcmdExe = "/opt/mssql-tools/bin/sqlcmd"
+}
+
 if ([string]::IsNullOrWhiteSpace($Server)) {
     $dockerSql = $null
     try {
@@ -57,6 +68,7 @@ if ([string]::IsNullOrWhiteSpace($Server)) {
 
     if ($dockerSql -eq "giveaid-mssql") {
         $useDockerSql = $true
+        $dockerContainer = "giveaid-mssql"
         $Server = "localhost"
         if ([string]::IsNullOrWhiteSpace($SqlUser)) { $SqlUser = "sa" }
         if ([string]::IsNullOrWhiteSpace($SqlPassword)) {
@@ -65,6 +77,15 @@ if ([string]::IsNullOrWhiteSpace($Server)) {
     } else {
         $Server = "localhost"
     }
+} elseif (-not $sqlcmdExe -and $Server -match ',(\d+)$') {
+    $mappedPort = $Matches[1]
+    try {
+        $cid = docker ps --filter "publish=$mappedPort" --filter "status=running" --format "{{.ID}}" 2>$null | Select-Object -First 1
+        if (-not [string]::IsNullOrWhiteSpace($cid)) {
+            $useDockerSql = $true
+            $dockerContainer = $cid.Trim()
+        }
+    } catch { }
 }
 
 $sqlScript = @"
@@ -152,17 +173,22 @@ PRINT N'ContentDb.EmailInvitations=' + CAST(@DeletedInvitations AS nvarchar(20))
 
 $tempSql = [System.IO.Path]::GetTempFileName()
 try {
-    Set-Content -Path $tempSql -Value $sqlScript -Encoding UTF8
+    [System.IO.File]::WriteAllText($tempSql, $sqlScript, [System.Text.UTF8Encoding]::new($false))
 
     if ($useDockerSql) {
         if ([string]::IsNullOrWhiteSpace($SqlPassword)) {
-            throw "[F-04] giveaid-mssql container is running, but SQL password was not provided (SA_PASSWORD or -SqlPassword)."
+            throw "[F-04] Docker SQL container '$dockerContainer' is running, but SQL password was not provided (MSSQL_SA_PASSWORD, SA_PASSWORD, or -SqlPassword)."
         }
-        $sqlOut = Get-Content -Path $tempSql -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -C -I -S localhost -U $SqlUser -P $SqlPassword -b
+        if ([string]::IsNullOrWhiteSpace($SqlUser)) { $SqlUser = "sa" }
+        $shCmd = 'if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then exec /opt/mssql-tools18/bin/sqlcmd -C -I -S localhost -U "$1" -P "$2" -b; else exec /opt/mssql-tools/bin/sqlcmd -C -I -S localhost -U "$1" -P "$2" -b; fi'
+        $sqlOut = $sqlScript | docker exec -i $dockerContainer sh -c $shCmd sh $SqlUser $SqlPassword
     } else {
+        if (-not $sqlcmdExe) {
+            throw "[F-04] 'sqlcmd' was not found in PATH and no matching SQL Server Docker container was detected for server '$Server'."
+        }
         $sqlArgs = @("-S", $Server, "-I", "-b", "-i", $tempSql)
         if (-not [string]::IsNullOrWhiteSpace($SqlUser) -and -not [string]::IsNullOrWhiteSpace($SqlPassword)) {
-            $sqlcmdHelp = (sqlcmd -? 2>&1 | Out-String)
+            $sqlcmdHelp = (& $sqlcmdExe -? 2>&1 | Out-String)
             if ($sqlcmdHelp -match '\s-C\b') {
                 $sqlArgs += @("-C")
             }
@@ -170,7 +196,7 @@ try {
         } else {
             $sqlArgs += @("-E")
         }
-        $sqlOut = & sqlcmd @sqlArgs
+        $sqlOut = & $sqlcmdExe @sqlArgs
     }
 
     if ($LASTEXITCODE -ne 0) {
