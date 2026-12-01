@@ -1,9 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
+if (!process.env.E2E_TEST_RUN_ID) {
+  process.env.E2E_TEST_RUN_ID = `e2e_${Date.now()}_${Math.floor(Math.random() * 10000)}`
+}
+
 const baseURL = process.env.E2E_BASE_URL || 'http://localhost:5173'
 
 export default defineConfig({
   testDir: './e2e',
+  globalTeardown: './e2e/global-teardown.ts',
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

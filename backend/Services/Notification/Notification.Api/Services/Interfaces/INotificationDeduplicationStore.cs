@@ -15,9 +15,12 @@ public enum LeaseMutationOutcome
 
 public sealed class LeaseLostException : InvalidOperationException
 {
-    public LeaseLostException(Guid messageId, string consumerName, Guid leaseId)
-        : base($"Lease '{leaseId}' đã hết hạn hoặc thuộc về worker khác cho MessageId={messageId} ({consumerName}).")
+    public string ReasonCode { get; }
+
+    public LeaseLostException(Guid messageId, string consumerName, Guid leaseId, string reasonCode = "LEASE_LOST")
+        : base($"Lease '{leaseId}' không còn được xác nhận ({reasonCode}) cho MessageId={messageId} ({consumerName}).")
     {
+        ReasonCode = reasonCode;
     }
 }
 
@@ -40,6 +43,9 @@ public interface INotificationDeduplicationStore
 {
     TimeSpan LeaseDuration { get; }
     int MaxDeliveryAttempts { get; }
+    int RenewalMaxTransientRetries => 3;
+    TimeSpan RenewalBackoffBase => TimeSpan.FromMilliseconds(250);
+    TimeSpan LeaseSafetyMargin => TimeSpan.FromTicks(LeaseDuration.Ticks / 3);
 
     Task<LeaseAcquisitionResult> TryAcquireAsync(
         Guid messageId,
@@ -68,6 +74,16 @@ public interface INotificationDeduplicationStore
         Guid leaseId,
         string errorCode,
         bool isTerminal = false,
+        DateTime? utcNow = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mở khóa có kiểm soát cho một bản ghi DeadLettered trước khi Admin/Ops redrive từ queue *_error (F-03).
+    /// Bảo toàn lịch sử bản ghi trong NotificationDb, đưa Status về Failed và đặt lại AttemptCount=0.
+    /// </summary>
+    Task<bool> RequeueDeadLetteredAsync(
+        Guid messageId,
+        string consumerName,
         DateTime? utcNow = null,
         CancellationToken cancellationToken = default);
 

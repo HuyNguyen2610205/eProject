@@ -361,6 +361,23 @@ $dbScripts = @(
     @{ Name = "NotificationDb"; File = "$RootDir\database\04_NotificationDb_Full.sql" }
 )
 
+$aspNetEnv = if (-not [string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) {
+    $env:ASPNETCORE_ENVIRONMENT.Trim()
+} elseif (-not [string]::IsNullOrWhiteSpace($envMap["ASPNETCORE_ENVIRONMENT"])) {
+    $envMap["ASPNETCORE_ENVIRONMENT"].Trim()
+} else {
+    "Development"
+}
+$seedDemoSetting = if (-not [string]::IsNullOrWhiteSpace($env:SEED_DEMO_DATA)) {
+    $env:SEED_DEMO_DATA.Trim().ToLowerInvariant()
+} elseif (-not [string]::IsNullOrWhiteSpace($envMap["SEED_DEMO_DATA"])) {
+    $envMap["SEED_DEMO_DATA"].Trim().ToLowerInvariant()
+} else {
+    ""
+}
+$shouldRunDevSeed = ($aspNetEnv -eq "Development" -and $seedDemoSetting -ne "false") -or ($seedDemoSetting -eq "true" -and $aspNetEnv -notin @("Staging", "Production"))
+$devSeedFile = "$RootDir\database\seeds\01_IdentityDb_DevelopmentSeed.sql"
+
 if ($useDockerSql) {
     $saPass = $envMap["MSSQL_SA_PASSWORD"]
     if ([string]::IsNullOrWhiteSpace($saPass)) {
@@ -373,6 +390,10 @@ if ($useDockerSql) {
             Write-Host "   + Đang khởi tạo database [$($db.Name)] trong Docker..." -ForegroundColor DarkCyan
             Get-Content $db.File -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -I | Out-Null
         }
+    }
+    if ($shouldRunDevSeed -and (Test-Path $devSeedFile)) {
+        Write-Host "   + Áp dụng Development Admin seed ($aspNetEnv)..." -ForegroundColor DarkCyan
+        Get-Content $devSeedFile -Raw | docker exec -i giveaid-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $saPass -C -I | Out-Null
     }
     if (Test-Path "$RootDir\database\migrations") {
         $ensureHistSql = "USE [ContentDb]; IF OBJECT_ID(N'[dbo].[AppliedSqlMigrations]', N'U') IS NULL CREATE TABLE [dbo].[AppliedSqlMigrations] ([FileName] nvarchar(260) NOT NULL PRIMARY KEY, [AppliedAtUtc] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());"
@@ -400,6 +421,10 @@ if ($useDockerSql) {
             Write-Host "   + Đang khởi tạo database [$($db.Name)] trên SQL Server local..." -ForegroundColor DarkCyan
             sqlcmd -S localhost -E -I -i $db.File | Out-Null
         }
+    }
+    if ($shouldRunDevSeed -and (Test-Path $devSeedFile)) {
+        Write-Host "   + Áp dụng Development Admin seed ($aspNetEnv)..." -ForegroundColor DarkCyan
+        sqlcmd -S localhost -E -I -i $devSeedFile | Out-Null
     }
     if (Test-Path "$RootDir\database\migrations") {
         $ensureHistSql = "USE [ContentDb]; IF OBJECT_ID(N'[dbo].[AppliedSqlMigrations]', N'U') IS NULL CREATE TABLE [dbo].[AppliedSqlMigrations] ([FileName] nvarchar(260) NOT NULL PRIMARY KEY, [AppliedAtUtc] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());"

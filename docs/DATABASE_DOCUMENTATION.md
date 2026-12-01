@@ -79,7 +79,7 @@ erDiagram
 | `OutboxState` | `OutboxId` (`uniqueidentifier`) | — | `IX_OutboxState_Created`. |
 | `OutboxMessage` | `SequenceNumber` (`bigint IDENTITY`) | `OutboxId -> OutboxState(OutboxId)`; `(InboxMessageId, InboxConsumerId) -> InboxState(MessageId, ConsumerId)` | `IX_OutboxMessage_EnqueueTime`, `IX_OutboxMessage_ExpirationTime`, 2 filtered unique indexes trên Outbox/Inbox SequenceNumber. |
 
-> **Seed mặc định Development:** `admin@eproject.com` chỉ phục vụ môi trường Development khi khởi tạo từ `01_IdentityDb_Full.sql`. Staging/Production bắt buộc vô hiệu hóa hoặc xoay vòng mật khẩu quản trị theo quy trình bảo mật.
+> **Tách biệt Seed Development & Production (`F-01`):** Script [01_IdentityDb_Full.sql](../database/01_IdentityDb_Full.sql) chỉ khởi tạo schema, roles (`Admin`, `Manager`, `User`), `Permissions` và `RolePermissions` (không tạo tài khoản mẫu). Tài khoản `admin@eproject.com` chỉ nằm trong [01_IdentityDb_DevelopmentSeed.sql](../database/seeds/01_IdentityDb_DevelopmentSeed.sql) (được `start.ps1` tự động chạy khi `ASPNETCORE_ENVIRONMENT=Development`). Staging/Production sử dụng [bootstrap-production-admin.ps1](../database/scripts/bootstrap-production-admin.ps1) (`ProductionAdminBootstrapper`).
 
 ---
 
@@ -166,7 +166,7 @@ erDiagram
 
 Thứ tự khởi tạo chuẩn trên SQL Server sạch (được dùng bởi `start.ps1`, `GiveAidPlatformFixture` và CI workflow):
 
-1. `database/01_IdentityDb_Full.sql`
+1. `database/01_IdentityDb_Full.sql` *(schema + Roles/Permissions sạch, không seed admin mẫu)*
 2. `database/02_DonationDb_Full.sql`
 3. `database/03_ContentDb_Full.sql`
 4. `database/04_NotificationDb_Full.sql`
@@ -176,5 +176,8 @@ Thứ tự khởi tạo chuẩn trên SQL Server sạch (được dùng bởi `s
    - `20261130_Drop_EmailInvitations.sql`: migration lịch sử trước v2.2 (giữ nguyên không chỉnh sửa).
    - `20261201_Add_Donation_IdempotencyScope_And_Fingerprint.sql`: thêm `IdempotencyScope NOT NULL`, `RequestFingerprint`, `FingerprintKeyId` và chuyển unique index sang `IX_Donations_IdempotencyScope_IdempotencyKey`.
    - `20261201_Restore_EmailInvitations.sql`: migration tiến tiếp khôi phục `EmailInvitations` kèm constraint `CK_EmailInvitations_Status` và seed mặc định NGO/Programme.
+6. Khởi tạo Admin theo môi trường (`F-01`):
+   - **Development:** `database/seeds/01_IdentityDb_DevelopmentSeed.sql` (tự động chạy bởi `start.ps1`).
+   - **Staging / Production:** `.\database\scripts\bootstrap-production-admin.ps1 -Environment Production` (đọc `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD`, từ chối `admin@eproject.com`).
 
 Các file `.mmd` có thể render sang SVG/PNG bằng Mermaid CLI (`mmdc`) hoặc xem trực tiếp trên GitHub / VS Code / Antigravity Markdown preview.

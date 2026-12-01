@@ -13,7 +13,7 @@
 ### 1.1. Tài khoản Demo (Chỉ dùng cho Development / Presentation Local)
 - **Tuyệt đối không dùng tài khoản/mật khẩu demo ở Staging hoặc Production**, và **không ghi mật khẩu nhạy cảm vào repository công khai**.
 - Trước buổi demo, đảm bảo biến môi trường được nạp từ `.env` (gitignored) hoặc tạo nhanh tài khoản Admin/User sạch trên SQL Server local với `EmailConfirmed = 1`:
-  - **Tài khoản Admin:** Khởi tạo bởi seed Development (`admin@eproject.com`, mật khẩu cấu hình/lưu cục bộ khi chạy trình diễn nội bộ; không dùng cho Production) hoặc dùng câu lệnh SQL/API tạo tài khoản Admin riêng cho buổi thuyết trình (với `EmailConfirmed = 1` và role `Admin`).
+  - **Tài khoản Admin:** Khởi tạo bởi [01_IdentityDb_DevelopmentSeed.sql](../database/seeds/01_IdentityDb_DevelopmentSeed.sql) khi chạy `start.ps1` ở môi trường `Development` (`admin@eproject.com`, mật khẩu cấu hình/lưu cục bộ khi chạy trình diễn nội bộ; hoàn toàn tách khỏi `01_IdentityDb_Full.sql` và bị cấm trên Staging/Production) hoặc tạo tài khoản Admin riêng cho buổi thuyết trình.
   - **Tài khoản User mới:** Tạo trực tiếp ngay trên sân khấu qua `/register` + xác thực bằng Mailpit (`http://localhost:8025`) với email giả lập dạng `demo.donor@example.com` *(hoàn toàn không dùng email, số điện thoại hay số thẻ thật)*.
 
 ### 1.2. Bộ Dữ liệu Mẫu Sẵn Có (USD Baseline)

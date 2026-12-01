@@ -1,8 +1,8 @@
 # Hướng dẫn Triển khai, Vận hành & Backup/Restore (Deployment Guide) — Give-AID
 
-**Phiên bản:** 2.2  
+**Phiên bản:** 2.4 (`F-01` → `F-05` Hardened)  
 **Cập nhật:** 01/12/2026  
-**Phạm vi:** Tách biệt rõ quy trình **Development (Local)** và **Staging / Production**, không dùng credential mặc định hoặc Mailpit cho Production.
+**Phạm vi:** Tách biệt hoàn toàn **Development (Local)** và **Staging / Production** (kể cả Admin seed, Lease heartbeat fail-closed, retry thống nhất & Ops redrive, và dọn dữ liệu E2E an toàn).
 
 ---
 
@@ -75,7 +75,7 @@ npm --prefix frontend ci
 
 ### 4.1. Nguyên tắc bắt buộc cho Production
 1. **Không dùng Mailpit:** Bắt buộc dùng SMTP provider thật (`EnableSsl=true` port `465` hoặc `EnableStartTls=true` port `587`). `MailKitEmailSender` sẽ **ném exception** nếu khởi chạy ngoài `Development` mà tắt cả SSL lẫn STARTTLS hoặc cấu hình bỏ qua kiểm tra chứng chỉ. *(Lưu ý nghiệm thu v2.2 — `R-08`: Đợt kiểm thử cục bộ hiện tại xác minh luồng SMTP qua Mailpit; kết nối SMTP TLS provider thật trên Staging/Production chưa được kiểm thử thực tế.)*
-2. **Không dùng seed Admin mặc định (`admin@eproject.com` / mật khẩu mẫu):** Xóa hoặc đổi mật khẩu, xoay vòng `JWT_SECRET`, `INTERNAL_SECRET`, `OUTBOX_ENCRYPTION_KEY_BASE64`, `DONATION_FINGERPRINT_KEY_BASE64`, `REDIS_PASSWORD` khác hoàn toàn bản Development.
+2. **Không còn Admin demo trong schema gốc (`F-01`):** Script [01_IdentityDb_Full.sql](../database/01_IdentityDb_Full.sql) **không chứa** `admin@eproject.com`. Tài khoản mẫu dev nằm riêng tại [01_IdentityDb_DevelopmentSeed.sql](../database/seeds/01_IdentityDb_DevelopmentSeed.sql) (chỉ chạy trong `start.ps1` khi `ASPNETCORE_ENVIRONMENT=Development`). Ở Staging/Production, xoay vòng toàn bộ secret (`JWT_SECRET`, `INTERNAL_SECRET`, `OUTBOX_ENCRYPTION_KEY`, `DONATION_FINGERPRINT_KEY`, `REDIS_PASSWORD`) và cấp Admin khởi tạo một lần bằng cơ chế bootstrap an toàn bên dưới.
 3. **Cookie & CORS nghiêm ngặt:** Cấu hình `Cors:AllowedOrigins` là domain HTTPS thật; HTTPS bắt buộc để Cookie `HttpOnly` đặt cờ `Secure=true`.
 4. **Cấu hình hạ tầng cô lập bằng [docker-compose.prod.yml](../docker-compose.prod.yml):**
    - Không publish port `1433` (SQL Server), `5672`/`15672` (RabbitMQ) hoặc `6379` (Redis) ra host/Internet; chỉ mở nội bộ trong Docker network `giveaid_internal` (`internal: true`).
@@ -102,7 +102,31 @@ Get-ChildItem database\migrations\*.sql | Sort-Object Name | ForEach-Object {
     sqlcmd -S <SQL_HOST> -U sa -P "<STRONG_SA_PASS>" -C -I -i $_.FullName
 }
 ```
-*(Nếu chạy bản Production không muốn giữ seed Admin dev `admin@eproject.com`, hãy xóa hoặc cập nhật tài khoản đó ngay sau khi chạy `01_IdentityDb_Full.sql`).*
+
+### 4.3. Bootstrap Tài khoản Admin Ban đầu cho Production (`F-01`)
+Không bao giờ chạy `database/seeds/01_IdentityDb_DevelopmentSeed.sql` trên Staging/Production. Sử dụng CLI `ProductionAdminBootstrapper` qua Secret Manager / biến môi trường (lệnh từ chối `admin@eproject.com` ngoài `Development`, tự gán `EmailConfirmed=true`, giữ nguyên tài khoản hiện hữu nếu chạy lại và không ghi mật khẩu ra log):
+```powershell
+$env:BOOTSTRAP_ADMIN_EMAIL = "ops-admin@your-domain.org"
+# Nếu bỏ trống BOOTSTRAP_ADMIN_PASSWORD, script sẽ đọc an toàn qua Read-Host -AsSecureString
+.\database\scripts\bootstrap-production-admin.ps1 -Environment Production
+```
+
+### 4.4. Retry, Lease Heartbeat & Ops Redrive Queue `*_error` (`F-02`, `F-03`)
+- **Retry thống nhất (`NotificationDeliveryRetry`):** Cấu hình mặc định `MaxDeliveryAttempts = 4` (`1` lần xử lý đầu + `3` lần retry exponential trong MassTransit). Lỗi vĩnh viễn (`PermanentNotificationException`, dữ liệu sai định dạng, lỗi giải mã AES-GCM) chuyển thẳng sang `DeadLettered` và queue `*_error` sau `1` lần thử.
+- **Heartbeat Fail-Closed (`NotificationDeduplication`):** Worker gia hạn lease theo deadline đơn điệu trước `LeaseSafetyMargin`; lỗi kết nối DB tạm thời được thử lại trong ngưỡng `RenewalMaxTransientRetries` (mặc định `3`), hết ngân sách hoặc gặp lỗi vĩnh viễn sẽ hủy `CancellationToken` đang chạy và tuyệt đối không ghi đè trạng thái mù vào `NotificationDb`.
+- **Retention bảo vệ DLQ (`NotificationRetention`):** Mặc định >= `14` ngày (kiểm tra lúc khởi động `Notification.Api` đảm bảo luôn lớn hơn cửa sổ retry).
+- **Quy trình Ops Redrive từ Dead-Letter (`DeadLettered` không tự reclaim):**
+  1. Gọi endpoint nội bộ kèm header `X-Internal-Secret` để mở khóa bản ghi sang `Failed` (`AttemptCount=0`, `LastErrorCode=ADMIN_REDRIVE`):
+     ```powershell
+     Invoke-RestMethod -Method Post `
+       -Uri "http://notification-api:5121/api/notifications/emails/deduplication/<ConsumerName>/<MessageId>/allow-redrive" `
+       -Headers @{ "X-Internal-Secret" = $env:INTERNAL_SECRET }
+     ```
+  2. Chuyển/Shovel message giữ nguyên `MessageId` từ queue `*_error` sang queue xử lý chính trên RabbitMQ Management UI.
+
+### 4.5. Dọn dữ liệu E2E An toàn (`F-04`)
+- **GitHub Actions CI (Method A):** Khởi tạo container ephemeral sạch (`mssql`, `rabbitmq`, `redis`, `mailpit`) cho từng lượt chạy nên không chia sẻ trạng thái.
+- **Local Repeated E2E (Method B):** Khi chạy local lặp lại với `E2E_CLEANUP_ENABLED=true`, Playwright `globalTeardown` ([global-teardown.ts](../frontend/e2e/global-teardown.ts)) gọi [cleanup-e2e-data.ps1](../database/scripts/cleanup-e2e-data.ps1) để xóa duy nhất bản ghi gắn đúng `E2E_TEST_RUN_ID` trên `AspNetUsers`, `Donations`, `Causes`, `ProgrammeRegistrations`, `EmailInvitations` và Mailpit. Script từ chối thực thi (`exit != 0`) nếu thiếu cờ opt-in, sai định dạng ID hoặc môi trường là `Staging`/`Production`.
 
 ---
 

@@ -266,7 +266,8 @@ public sealed class DurableInboxLeaseAndRetryTests
         await using var db = CreateNotifDb();
         var store = new SqlNotificationDeduplicationStore(
             db,
-            dedupOptions: Options.Create(new NotificationDeduplicationOptions { LeaseDurationSeconds = 30, MaxDeliveryAttempts = 5 }));
+            dedupOptions: Options.Create(new NotificationDeduplicationOptions { LeaseDurationSeconds = 30 }),
+            retryOptions: Options.Create(new NotificationDeliveryRetryOptions { MaxDeliveryAttempts = 4 }));
 
         var msgId = Guid.NewGuid();
         var t0 = DateTime.UtcNow;
@@ -396,7 +397,8 @@ public sealed class DurableInboxLeaseAndRetryTests
             .AddLogging()
             .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
             .AddSingleton(Options.Create(new NotificationRetentionOptions()))
-            .AddSingleton(Options.Create(new NotificationDeduplicationOptions { MaxDeliveryAttempts = 5 }))
+            .AddSingleton(Options.Create(new NotificationDeduplicationOptions()))
+            .AddSingleton(Options.Create(new NotificationDeliveryRetryOptions { MaxDeliveryAttempts = 4 }))
             .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
             .AddSingleton<IOutboxPayloadProtector>(protector)
             .AddSingleton(emailSenderMock.Object)

@@ -37,6 +37,7 @@ public class MailKitEmailSender : IEmailSender
 
     public async Task<bool> SendEmailAsync(EmailSendRequest request, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             var secureSocketOption = ValidateAndResolveSocketOption();
@@ -80,6 +81,10 @@ public class MailKitEmailSender : IEmailSender
 
             _logger.LogInformation("Gửi email thành công với tiêu đề: {Subject}", request.Subject);
             return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

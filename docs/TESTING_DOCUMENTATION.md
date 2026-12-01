@@ -1,8 +1,8 @@
 # Tài liệu Kiểm thử (Testing Documentation) — Give-AID NGO Platform
 
-**Phiên bản hệ thống:** v2.3 (Post-Audit Hardening `FIX-01` → `FIX-09`)  
+**Phiên bản hệ thống:** v2.4 (Post-Audit Closure `F-01` → `F-05` & v2.3 `FIX-01` → `FIX-09`)  
 **Thời điểm chạy kiểm thử gần nhất:** 01/12/2026  
-**Mục tiêu:** Tổng hợp chiến lược kiểm thử, test cases, kết quả thực tế (`.trx`, `coverage.cobertura.xml`, Vitest, Playwright HTML report, 4-DB Backup/Restore, Gitleaks), các lỗi đã phát hiện/khắc phục và bảng nghiệm thu **20 AC Criteria (SRS)** + **29 Tiêu chí Nghiệm thu cuối**.
+**Mục tiêu:** Tổng hợp chiến lược kiểm thử, test cases, kết quả thực tế (`.trx`, `coverage.cobertura.xml`, Vitest, Playwright E2E lặp lại + CI report, 4-DB Backup/Restore, Gitleaks), các lỗi đã phát hiện/khắc phục và bảng nghiệm thu **20 AC Criteria (SRS)** + **29 Tiêu chí Nghiệm thu cuối**.
 
 ---
 
@@ -21,21 +21,21 @@
 
 ---
 
-## 2. Kết quả Tổng hợp Các Đợt Chạy Kiểm thử (01/12/2026 — Post-Audit `FIX-01` → `FIX-09`)
+## 2. Kết quả Tổng hợp Các Đợt Chạy Kiểm thử (01/12/2026 — Hoàn thiện v2.4 `F-01` → `F-05`)
 
 | Hạng mục kiểm thử | Lệnh thực thi | Kết quả quan sát | Bằng chứng / Artifact |
 |---|---|---|---|
-| **Backend Build (Release)** | `dotnet build backend/eProject.slnx -c Release --nologo` | **0 Warnings, 0 Errors** | Console build log |
-| **Backend Unit Tests** | `dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build` | **68 Passed, 0 Failed, 0 Skipped** (`5s`) | Console xUnit output |
-| **Backend Integration Tests** | `dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build` | **12 Passed, 0 Failed, 0 Skipped** (`20s`) | Testcontainers Docker (`29.9.3`) |
+| **Backend Build (Release)** | `dotnet build backend/eProject.slnx -c Release --nologo` | **0 Warnings, 0 Errors** (`11.85s`) | Console build log |
+| **Backend Unit Tests** | `dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build` | **78 Passed, 0 Failed, 0 Skipped** (`2s`) | `unit-tests.trx` & `coverage.cobertura.xml` |
+| **Backend Integration Tests** | `dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build` | **16 Passed, 0 Failed, 0 Skipped** (`31s`) | Testcontainers Docker (`29.9.3`) & `integration-tests.trx` |
 | **Frontend TypeCheck** | `npm --prefix frontend run typecheck` | **0 Errors** (`tsc -b --noEmit`) | Console build log |
-| **Frontend Lint** | `npm --prefix frontend run lint` | **0 Errors**, 26 cảnh báo sẵn có trên 150 files | Console `oxlint` log |
-| **Frontend Unit Tests (Vitest)** | `npm --prefix frontend test -- --run` | **5/5 Test Files, 15/15 Tests Passed** (`5.59s`) | `vitest run` output |
-| **Frontend Build (Production)** | `npm --prefix frontend run build` | **Build thành công** (`dist/`, `1.46s`) | `frontend/dist/` |
-| **Frontend Playwright E2E** | `npm --prefix frontend run e2e` *(CI Ubuntu stack trên commit `1e42fb7`, `E2E_REQUIRE_ADMIN=true`)* | **4/4 test cases trên 2 spec files Passed** (`38.4s`, Chromium headless, `0 skipped`) | CI Run `46674211300` `playwright-report` |
-| **Docker Compose Validate** | `docker compose -f docker-compose.yml config --quiet` & `docker compose -f docker-compose.prod.yml config --quiet` | **Exit code 0** cho cả 2 file (gồm cả Redis `requirepass` / `REDISCLI_AUTH` Prod) | Console CLI output |
-| **SQL Backup, Verify & Restore Test** | `database/backup-databases.ps1 -TrialRestore` (4 DB) | **4/4 hợp lệ** (`29`/`5`/`15`/`2` bảng) + SHA-256 checksums (`20261201_220258`) | Output `sqlcmd` & `Get-FileHash` (mục 6) |
-| **Gitleaks Secret & History Scan** | CI `secret-scan` (`zricethezav/gitleaks:latest`) & local export check | **20 commits scanned — `no leaks found`** (`0` bí mật lộ) | Job `Secret Scan` CI Run `46674211300` |
+| **Frontend Lint** | `npm --prefix frontend run lint` | **0 Errors**, 26 cảnh báo sẵn có trên 151 files | Console `oxlint` log |
+| **Frontend Unit Tests (Vitest)** | `npm --prefix frontend test -- --run` | **5/5 Test Files, 15/15 Tests Passed** (`4.47s`) | `vitest run` output |
+| **Frontend Build (Production)** | `npm --prefix frontend run build` | **Build thành công** (`dist/`, 2211 modules, `1.13s`) | `frontend/dist/` |
+| **Frontend Playwright E2E (2 lượt liên tiếp Local)** | `npm --prefix frontend run e2e` *(stack local `start.ps1`, `E2E_REQUIRE_ADMIN=true`, `E2E_CLEANUP_ENABLED=true`)* | **4/4 Passed lượt 1 (`46.9s`)** & **4/4 Passed lượt 2 (`43.5s`)**, `0 leaked rows`, giữ nguyên `admin@eproject.com` | Playwright + DB verification logs |
+| **Docker Compose Validate** | `docker compose -f docker-compose.yml config --quiet` & `docker compose -f docker-compose.prod.yml config --quiet` | **Exit code 0** cho cả 2 file | Console CLI output |
+| **SQL Backup, Verify & Restore Test** | `database/backup-databases.ps1 -TrialRestore` (4 DB) | **4/4 hợp lệ** (`29`/`5`/`15`/`2` bảng) + SHA-256 checksums (`20261201_231236`) | Output `sqlcmd` & `Get-FileHash` (mục 6) |
+| **Gitleaks & GitHub Repo Security API** | `zricethezav/gitleaks:latest detect` & GitHub REST API `/repos/...` | **21 commits scanned — `no leaks found`**; GitHub `secret_scanning: enabled`, `secret_scanning_push_protection: enabled` | Console Gitleaks + API check (cùng lượt CI `develop` sau khi push) |
 
 ---
 
@@ -43,7 +43,7 @@
 
 > **Cập nhật R-06:** Tính năng **Friend Invitation** đã được khôi phục đầy đủ kèm lớp `InvitationTests`, kiểm chứng tự mời bị chặn, validation, danh tính từ JWT claims, AES-GCM Outbox, Consumer HTML encoding và Redis rate limiting.
 
-### 3.1. Backend Unit Tests (`68 Passed`)
+### 3.1. Backend Unit Tests (`78 Passed`)
 
 | Nhóm / Test Class | File nguồn | Phạm vi kiểm thử chính (Expected vs Actual) | Trạng thái |
 |---|---|---|---|
@@ -57,6 +57,7 @@
 | `UserServiceTests` | [UserServiceTests.cs](../backend/Tests/GiveAid.Tests/UserServiceTests.cs) | Chặn tự khóa chính mình (`PreventSelfLock`), chặn khóa tài khoản Admin khác, cập nhật `IsActive` & `LockoutEnd` hợp lệ. | **PASS** |
 | `NgoServiceTests` | [NgoServiceTests.cs](../backend/Tests/GiveAid.Tests/NgoServiceTests.cs) | Lọc NGO inactive, caching truy vấn mặc định, tạo NGO hợp lệ & hủy cache. | **PASS** |
 | `NotificationConsumerTests` | [NotificationConsumerTests.cs](../backend/Tests/GiveAid.Tests/NotificationConsumerTests.cs) | `DonationCompletedConsumer` và `UserRegisteredVerificationConsumer` giải mã AAD và gọi `IEmailSender`. | **PASS** |
+| `V24ClosureTests` (`F-01` → `F-03`) | [V24ClosureTests.cs](../backend/Tests/GiveAid.Tests/V24ClosureTests.cs) | • **F-01:** `ProductionAdminBootstrapper` chặn thiếu secret, chặn `admin@eproject.com` ngoài `Development`, tạo Admin chuẩn `EmailConfirmed=true`, idempotent không ghi đè mật khẩu, không lộ secret ra log.<br>• **F-02:** Heartbeat `LeaseLost` hủy `actionCts`, retry transient trong ngân sách trước `LeaseSafetyMargin`, fails-closed khi cạn retry hoặc gặp lỗi vĩnh viễn, `MarkFailed` DB outage ném `LeaseLostException`, `MailKitEmailSender` propagate cancellation.<br>• **F-03:** `NotificationDeliveryRetryOptions` mặc định `MaxDeliveryAttempts=4` (`3` retries), validate retention > retry window, `DeadLettered` không tự reclaim khi chưa gọi `RequeueDeadLetteredAsync`. | **PASS** |
 
 ### 3.2. Frontend Unit Tests (`Vitest — 5 Files / 15 Tests Passed`)
 
@@ -70,7 +71,7 @@
 
 ---
 
-## 4. Integration Testing Checklist (`GiveAid.IntegrationTests — 12/12 Passed`)
+## 4. Integration Testing Checklist (`GiveAid.IntegrationTests — 16/16 Passed`)
 
 Tất cả chạy qua `WebApplicationFactory` nối với **SQL Server 2022**, **RabbitMQ**, **Mailpit** và **Redis 7-alpine** container thật qua [GiveAidPlatformFixture.cs](../backend/Tests/GiveAid.IntegrationTests/Fixtures/GiveAidPlatformFixture.cs):
 
@@ -88,6 +89,10 @@ Tất cả chạy qua `WebApplicationFactory` nối với **SQL Server 2022**, *
 | `V22ResilienceAndSecurityTests.FriendInvitation_RejectsSelfInvite_DeliversToMailpit_AndEnforcesRedisDistributedRateLimitAcrossInstances` | **R-06 / FIX-09:** `POST /api/content/invitations` chặn tự mời (`400`), gửi HTML-encoded email mời tới Mailpit; **2 `Content.Api` instances** chia sẻ cùng Redis container với limit 3 request cho cùng User -> request thứ 4 sang instance 2 nhận **`429 TooManyRequests`** kèm header **`Retry-After`**. | **PASS** |
 | `V22ResilienceAndSecurityTests.ProductionRateLimiter_WithoutRedisOrWhenDisconnected_FailsClosedWithNoInMemoryFallback` | **FIX-08:** Gateway trong Production thiếu Redis (kể cả `REDIS_REQUIRED=false`) fail-fast khi khởi động; endpoint có Redis mất kết nối trả **`503`** (không fallback In-Memory `200`). | **PASS** |
 | `V22ResilienceAndSecurityTests.CorruptedNotificationPayload_RoutesDirectlyToDeadLettered_WithoutRetry` | **FIX-07:** Payload giải mã hỏng gửi qua RabbitMQ thật đi thẳng sang `DeadLettered` (`AttemptCount = 1`) không retry. | **PASS** |
+| `V24ClosureIntegrationTests.IdentityCleanSqlAndDevSeedAndProdBootstrap_BehavePerEnvironmentPolicy` | **F-01:** `01_IdentityDb_Full.sql` sạch trên SQL Server thật (`0` tài khoản `admin@eproject.com`, giữ đủ roles/permissions); `ProductionAdminBootstrapper` tạo Admin Production hợp lệ; `01_IdentityDb_DevelopmentSeed.sql` chạy 2 lần tạo đúng 1 Admin Development. | **PASS** |
+| `V24ClosureIntegrationTests.NotificationDb_RealSqlServer_EnforcesActiveLease_ExpiryReclaim_AndRejectsStaleWorkerMutations` | **F-02:** Worker 2 bị chặn khi lease còn hiệu lực, reclaim khi quá hạn (`AttemptCount=2`), worker 1 cầm lease cũ bị từ chối `LeaseLost` ở cả Renew / MarkSucceeded / MarkFailed trên SQL Server thật. | **PASS** |
+| `V24ClosureIntegrationTests.RabbitMqAndNotificationDb_Retry4AttemptsToDlq_Permanent1AttemptToDlq_AndOpsRedriveSucceeds` | **F-03:** Lỗi tạm thời chạy đủ **4 lần thử** (`1` chính + `3` retry) -> `DeadLettered` (`AttemptCount=4`) + queue `*_error`; lỗi vĩnh viễn dừng sau **1 lần thử** -> `DeadLettered`; gọi `allow-redrive` (`X-Internal-Secret`) mở khóa chuyển `Failed` (`AttemptCount=0`), redrive thành công `Succeeded` và chống xử lý trùng lặp. | **PASS** |
+| `V24ClosureIntegrationTests.CleanupE2eScript_GuardsEnvironments_AndDeletesOnlyTargetRunRowsAcrossDatabases` | **F-04:** Script `cleanup-e2e-data.ps1` từ chối `Production`/`Staging`/ID không hợp lệ; khi chạy `Testing` chỉ xóa dữ liệu `runA` trên `AspNetUsers`, `Donations`, `Causes`, `ProgrammeRegistrations`, `EmailInvitations`, bảo toàn nguyên vẹn dữ liệu `runB`. | **PASS** |
 
 ---
 
@@ -113,10 +118,10 @@ Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright
 
 | File Backup (gitignored) | SHA-256 Checksum | `RESTORE VERIFYONLY` | Trial `RESTORE` |
 |---|---|---|---|
-| `IdentityDb_20261201_220258.bak` | `8915FA996C8F539D40DE25DDA662801C1BF49436E3A191E50B979E5171F81BF7` | Hợp lệ | Thành công (`29` base tables trên instance local) |
-| `DonationDb_20261201_220258.bak` | `04BA135A50C6FB0352A9C56C95BFAE7276F34B10C990C006BA2CBAA2F1701195` | Hợp lệ | Thành công (`5` base tables) |
-| `ContentDb_20261201_220258.bak` | `9DDD20C1D485C46519FB36B16EDAFEA656AD64D3E2EA4B99344473CBB91C01B1` | Hợp lệ | Thành công (`15` base tables — gồm `EmailInvitations` & `AppliedSqlMigrations`) |
-| `NotificationDb_20261201_220258.bak` | `EBE3C181051E69357AD18FBFDE2163E288C481F45FA88211EA75D5D8DF89B79C` | Hợp lệ | Thành công (`2` base tables — `ProcessedMessages` & `__EFMigrationsHistory`) |
+| `IdentityDb_20261201_231236.bak` | `1CF5E4B6BE88970A83312B0CE9DD5D30AEC6443AFC710F324BEBE7F4D3A11F5C` | Hợp lệ | Thành công (`29` base tables trên instance local) |
+| `DonationDb_20261201_231236.bak` | `2C452FBA7E914D0BCBCA0B874616FCF8962CF07759A9875B6133D65FA16BE916` | Hợp lệ | Thành công (`5` base tables) |
+| `ContentDb_20261201_231236.bak` | `C654954B37FF84039DE78D11BB5938459A0AA3725D2355A7DC8481A26BD9E66C` | Hợp lệ | Thành công (`15` base tables — gồm `EmailInvitations` & `AppliedSqlMigrations`) |
+| `NotificationDb_20261201_231236.bak` | `21D5C714391D47C74CEEFC83D5FFEC6D42B58792F679FE27D86C96A7FE77FF5F` | Hợp lệ | Thành công (`2` base tables — `ProcessedMessages` & `__EFMigrationsHistory`) |
 
 ---
 
@@ -142,11 +147,11 @@ Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright
 | 14 | Friend Invitation hoạt động từ FE -> BE/Email & Redis 429 | **Đã khôi phục đầy đủ (`R-06`):** `InvitationTests`, `v22Features.test.tsx`, `V22ResilienceAndSecurityTests` (Mailpit + Redis 429), E2E Scenario 15 | **PASS** |
 | 15 | RabbitMQ, AES-GCM Outbox & `NotificationDb` Deduplication | `OutboxEncryptionTests`, `DurableConsumerIdempotencyTests`, `V22ResilienceAndSecurityTests` (zero plaintext Outbox, key rotation, 2-worker dedup) | **PASS** |
 | 16 | Refresh Token Rotation, HttpOnly Cookie & CSRF | `P1TechnicalTests`, `ApiGatewayYarpSecurityTests`, `auth-security.spec.ts` | **PASS** |
-| 17 | Backend Unit Tests & Frontend Vitest đạt | `GiveAid.Tests`: **68/68 Passed**; Vitest: **5 files / 15 tests Passed** | **PASS** |
-| 18 | Backend Integration Tests đạt | `GiveAid.IntegrationTests`: **12/12 Passed** (`20s` Testcontainers thật) | **PASS** |
-| 19 | Frontend E2E Tests đạt | Playwright Chromium (`E2E_REQUIRE_ADMIN=true`): **4/4 test cases trên 2 spec files Passed** (`38.4s` trên CI, `0 skipped`) | **PASS** |
-| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | Commit `1e42fb7105656f759d901e12102c969494a9a9d5` (`FIX-01` → `FIX-09`) trên `develop`: **5/5 jobs `success`** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright` với `E2E_REQUIRE_ADMIN=true`).<br>• Run `push` (`develop`): [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)<br>• Run `pull_request`: [`46674224717`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674224717) | **PASS** |
-| 21 | Không còn credential mặc định/secret hardcode Production | Quét toàn bộ repo + 20 commits lịch sử bằng **Gitleaks** (`no leaks found`, `0` bí mật trong source & history); `.env` tách khỏi git; toàn bộ dev secret local xoay vòng tách khỏi lịch sử Git. *(Chủ repo bật/xác minh thêm Secret Scanning & Push Protection trên GitHub UI).* | **PASS** |
+| 17 | Backend Unit Tests & Frontend Vitest đạt | `GiveAid.Tests`: **78/78 Passed**; Vitest: **5 files / 15 tests Passed** | **PASS** |
+| 18 | Backend Integration Tests đạt | `GiveAid.IntegrationTests`: **16/16 Passed** (`31s` Testcontainers thật) | **PASS** |
+| 19 | Frontend E2E Tests đạt | Playwright Chromium (`E2E_REQUIRE_ADMIN=true`): **4/4 test cases Passed cả 2 lượt liên tiếp** (`46.9s` & `43.5s` local + `E2E_CLEANUP_ENABLED=true`, `0 leaked rows`, `0 skipped`) | **PASS** |
+| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | *(Đang cập nhật Run ID mới cho commit v2.4 ngay sau khi push lên `develop`; mốc v2.3 trước đó tại [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) đã PASS 5/5 jobs).* | **PENDING_PUSH** |
+| 21 | Không còn credential mặc định/secret hardcode Production | Quét toàn bộ repo + 21 commits lịch sử bằng **Gitleaks** (`no leaks found`); tách hoàn toàn `admin@eproject.com` sang Dev seed + `ProductionAdminBootstrapper`; GitHub **Secret Scanning & Push Protection** đã bật (`enabled` qua GitHub API). | **PASS** |
 | 22 | Không còn lỗi bảo mật nghiêm trọng chưa xử lý trong audit | Khắc phục toàn bộ `P0`, `P1` và `R-01`–`R-10`; kết nối SMTP TLS provider ngoài ở Staging/Production chưa test thực tế theo quyết định `R-08` | **PASS (Scope Dev/Local; R-08 SMTP Prod chưa test)** |
 | 23 | Project Report hoàn chỉnh | [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục) | **PASS** |
 | 24 | ERD đầy đủ cho 4 Databases | [DATABASE_DOCUMENTATION.md](./DATABASE_DOCUMENTATION.md) + 4 ERD `.mmd` (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) | **PASS** |

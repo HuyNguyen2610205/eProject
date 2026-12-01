@@ -75,8 +75,8 @@ Dự án hoàn thiện theo trình tự **P0 → P1 Chức năng/Kỹ thuật �
 |---|---|---|---|
 | **Giai đoạn 1 — P0 Security Fixes (Mục 1–6)** | Bảo mật & khôi phục luồng lõi | Sửa Email Verification end-to-end, Resend/Forgot chống enumeration & rate limit, `PublicDonationTrackResponse` + SHA-256 token, bỏ bypass SSL SMTP, link Reset Password dùng `FrontendBaseUrl`, tách toàn bộ secret khỏi source/scripts. | **Hoàn thành** |
 | **Giai đoạn 2 — P1 Chức năng & Kỹ thuật (Mục 7–16)** | Auth, Cookie, Card, Outbox, Docker | Enforce `EmailConfirmed` & `IsActive`, Lockout 5/5, Password Policy 8 ký tự, HttpOnly Cookie + CSRF + single-flight refresh, Luhn 16 số + Expiry + CVV, HTML/URL encoding email, Retry SQL collision + `IdempotencyKey`, Outbox/RabbitMQ user riêng + DLQ, Docker Compose Dev + `docker-compose.prod.yml`. | **Hoàn thành** |
-| **Giai đoạn 3 — Nâng cấp v2.2 (`R-01` → `R-10`)** | Hardening kiến trúc, DB & tính năng | `NotificationDb` (`InitialNotificationDb`), AES-256-GCM AAD Outbox encryption, `DonationService` `IdempotencyScope` + HMAC `409` + bỏ raw `TrackingToken` khỏi HTTP response, khôi phục **Friend Invitation** (`EmailInvitations`, BE, FE) + **Redis distributed rate limiter**, Playwright E2E không bỏ qua + Gitleaks scan + đồng bộ 4-DB backup & tài liệu không link tuyệt đối. | **Hoàn thành & Xác minh Local 100%** |
-| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử đa tầng & Bàn giao | **68** Backend Unit Tests, **15** Vitest, **12** Integration Tests (Testcontainers SQL 2022/RabbitMQ/Mailpit/Redis), **4/4 Playwright E2E** (`38.4s` CI) + Gitleaks (`20 commits / no leaks`) + Backup/Restore **4 DBs** (`20261201_220258`). | **PASS 100% Local & CI Run `46674211300` — Chờ SMTP Prod (`R-08`)** |
+| **Giai đoạn 3 — Nâng cấp v2.2/v2.3 & Hoàn thiện v2.4 (`F-01` → `F-05`)** | Hardening kiến trúc, DB, vận hành & tính năng | `NotificationDb` (`InitialNotificationDb`), Heartbeat Fail-Closed (`LeaseLost`/`Transient`/`Permanent`) & retry thống nhất `MaxDeliveryAttempts=4` + Ops redrive, AES-256-GCM AAD Outbox, tách Admin Dev seed + `ProductionAdminBootstrapper`, gỡ `TrackingToken` HTTP, khôi phục Friend Invitation + Redis fail-closed, dọn dữ liệu E2E (`Method A` CI / `Method B` `E2E_TEST_RUN_ID`) & tài liệu sạch. | **Hoàn thành & Xác minh Local 100%** |
+| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử đa tầng & Bàn giao | **78** Backend Unit Tests, **15** Vitest, **16** Integration Tests (Testcontainers SQL 2022/RabbitMQ/Mailpit/Redis), **4/4 Playwright E2E** lặp lại 2 lượt liên tiếp (`0` rò rỉ dữ liệu) + Gitleaks (`21 commits / no leaks`) + Backup/Restore **4 DBs** (`20261201_231236`). | **PASS Local — Đang chạy CI v2.4 trên `develop` (`R-08` SMTP Prod ngoài phạm vi)** |
 
 ---
 
@@ -174,10 +174,10 @@ Hệ thống thiết kế tuân thủ tài liệu chuẩn [DESIGN.md](../DESIGN.
 | 14 | P1 | Friend Invitation (+ Redis 429) | `EmailInvitation`, `20261201_Restore_EmailInvitations.sql`, `QueriesController.cs`, `InviteFriendModal.tsx` | **Đạt (Khôi phục đầy đủ `R-06`)** |
 | 15 | P1 | Outbox AES-256-GCM AAD & `NotificationDb` | `OutboxPayloadProtector.cs`, `MessagingExtensions.cs`, `NotificationDb` (`ProcessedMessages`) | **Đạt (At-least-once + durable deduplication)** |
 | 16 | P1 | Docker Compose Dev & Prod (+ Redis 7) | `docker-compose.yml`, `docker-compose.prod.yml` | **Đạt (`config --quiet` = 0)** |
-| 17 | P1 | Backend Unit Tests + Vitest | `GiveAid.Tests` (**68/68 Passed**), `frontend/src/__tests__` (**15/15 Passed** / 5 files) | **Đạt** |
-| 18 | P1 | Backend Integration Tests | `GiveAid.IntegrationTests` (**12/12 Passed** trên SQL Server, RabbitMQ, Redis & Mailpit thật) | **Đạt** |
-| 19 | P1 | Frontend Playwright E2E | `frontend/e2e/auth-security.spec.ts`, `donation-programmes-admin.spec.ts` (4/4 test cases, `E2E_REQUIRE_ADMIN=true`) | **Đạt (0 skipped)** |
-| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, commit `1e42fb7`) | **Đạt ([Run 46674211300](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) — 5/5 jobs `success`)** |
+| 17 | P1 | Backend Unit Tests + Vitest | `GiveAid.Tests` (**78/78 Passed**), `frontend/src/__tests__` (**15/15 Passed** / 5 files) | **Đạt** |
+| 18 | P1 | Backend Integration Tests | `GiveAid.IntegrationTests` (**16/16 Passed** trên SQL Server, RabbitMQ, Redis & Mailpit thật) | **Đạt** |
+| 19 | P1 | Frontend Playwright E2E | `frontend/e2e/auth-security.spec.ts`, `donation-programmes-admin.spec.ts` (4/4 test cases lặp 2 lượt liên tiếp `0 leaked`, `E2E_REQUIRE_ADMIN=true`) | **Đạt (0 skipped)** |
+| 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, bản v2.4; mốc v2.3 tại [Run 46674211300](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)) | **Cập nhật sau push v2.4** |
 | 21–26 | P2 | Tài liệu, ERD, Testing Docs, Demo, Deploy, Đóng gói | `docs/*.md`, `docs/erd/*.mmd` (4 ERDs), `README.md`, `BACKLOG.md`, `ROADMAP.md` | **Đạt (01/12/2026)** |
 
 ---
@@ -227,7 +227,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 
 Chi tiết bằng chứng đối chiếu từng tiêu chí được trình bày đầy đủ tại mục **Bảng Ma trận 29 Tiêu chí Nghiệm thu** trong [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md).
 
-- **Đã đạt trên cả local và GitHub Actions CI (29/29 tiêu chí):** Tiêu chí #1–#29 (bao gồm Backend Release Build, Frontend lint/typecheck/build/Vitest, Docker Compose Dev+Prod+Redis, **68** Backend Unit Tests + Coverage, **12** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E test cases trên 2 spec files**, **GitHub Actions CI Run [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)** với 5/5 jobs xanh, Backup + SHA-256 + Trial Restore **4 DBs**, Gitleaks `20 commits / no leaks found`, và bộ tài liệu v2.3 không link tuyệt đối).
-- **Lưu ý vận hành & thủ công ngoài mã nguồn (`R-08`, `R-09`, `R-10`):**
+- **Đã hoàn tất & xác minh cục bộ cho bản hoàn thiện v2.4 (`F-01` → `F-05`) trên toàn bộ 29 tiêu chí:** Tiêu chí #1–#29 (bao gồm Backend Release Build `0 Warnings/0 Errors`, Frontend lint/typecheck/build/Vitest `15/15`, Docker Compose Dev+Prod+Redis, **78** Backend Unit Tests + Coverage, **16** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E** chạy 2 lượt liên tiếp `0` rò rỉ dữ liệu, Backup + SHA-256 + Trial Restore **4 DBs** `20261201_231236`, Gitleaks `21 commits / no leaks found`, GitHub **Secret Scanning & Push Protection** `enabled`, và bộ tài liệu đồng bộ không link tuyệt đối). Run ID GitHub Actions CI cho commit v2.4 sẽ được cập nhật ngay sau lượt push lên `develop`.
+- **Lưu ý vận hành & chứng nhận ngoài mã nguồn (`R-08`, `R-09`):**
   - **Phạm vi SMTP Production/Staging (`R-08`):** Toàn bộ luồng email đã kiểm thử thực tế qua Mailpit Dev (`localhost:1025`/`8025`), giữ nguyên TLS + certificate validation trong `MailKitEmailSender`; **kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này**.
-  - **GitHub UI & Chứng nhận (`R-09`, `R-10`):** Chủ repository xác nhận bật **Secret Scanning / Push Protection** trong GitHub Web UI; Certificate of Completion chính thức sẽ đính kèm vào `docs/certificates/` sau khi Hội đồng cấp.
+  - **Chứng nhận hoàn thành (`R-09`):** Bản scan/PDF Certificate of Completion chính thức từ Hội đồng sẽ đính kèm vào `docs/certificates/` sau đánh giá cuối kỳ.

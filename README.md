@@ -47,7 +47,7 @@ Yêu cầu: **.NET 10 SDK**, **Node.js 22+**, **Docker Desktop** đang mở và 
 * **API Gateway:** http://localhost:5169
 * **Mailpit Web UI (Dev only):** http://localhost:8025 *(Đợt kiểm thử hiện tại xác minh SMTP qua Mailpit Local; SMTP provider TLS Staging/Production chưa test thực tế)*
 * **RabbitMQ Management UI:** http://localhost:15672 *(thông tin đăng nhập đọc từ `.env`, không dùng `guest/guest`)*
-* **Tài khoản Admin:** Chỉ dùng cấu hình môi trường cục bộ khi phát triển (`admin@eproject.com` chỉ được seed cho Development; **không dùng trong Staging/Production** — xem [DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md)).
+* **Tài khoản Admin:** `01_IdentityDb_Full.sql` không còn chứa seed demo; `admin@eproject.com` tách riêng sang [01_IdentityDb_DevelopmentSeed.sql](./database/seeds/01_IdentityDb_DevelopmentSeed.sql) (chỉ chạy ở `Development`). Staging/Production khởi tạo bằng `.\database\scripts\bootstrap-production-admin.ps1` — xem [DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md).
 
 ---
 
@@ -59,10 +59,10 @@ Yêu cầu: **.NET 10 SDK**, **Node.js 22+**, **Docker Desktop** đang mở và 
 # Build Release toàn bộ giải pháp
 dotnet build backend/eProject.slnx -c Release --nologo
 
-# Backend Unit & Consumer Tests (68/68 Passed) + XPlat Code Coverage
+# Backend Unit & Consumer Tests (78/78 Passed) + XPlat Code Coverage
 dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=unit-tests.trx"
 
-# Backend Integration Tests (12/12 Passed — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
+# Backend Integration Tests (16/16 Passed — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
 dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build --logger "trx;LogFileName=integration-tests.trx"
 
 # Frontend Lint, TypeCheck, Vitest (15/15 Passed) & Production Build
@@ -71,7 +71,7 @@ npm --prefix frontend run typecheck
 npm --prefix frontend test -- --run
 npm --prefix frontend run build
 
-# Frontend Playwright E2E (4/4 test cases trên 2 spec files Passed khi hệ thống đang chạy, E2E_REQUIRE_ADMIN=true)
+# Frontend Playwright E2E (4/4 test cases trên 2 spec files Passed; thêm E2E_CLEANUP_ENABLED=true để dọn DB theo E2E_TEST_RUN_ID sau run local)
 npm --prefix frontend run e2e
 ```
 
@@ -84,4 +84,4 @@ Toàn bộ 5 Backend Services trả về HTTP `200 Healthy`:
 * `http://localhost:5169/health` (`ApiGateway`)
 
 ### GitHub Actions CI & Secret Scan
-Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. Quét **Gitleaks** ghi nhận `0 leaks` trên toàn bộ 20 commits lịch sử Git; lượt chạy CI trên `develop` (commit `1e42fb7`) đạt **5/5 jobs `success`** ([Run `46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300)).
+Workflow tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) cấu hình 5 job (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`) cho mỗi lần `push` hoặc Pull Request vào `main` / `develop`, dùng credential tạm tự sinh và lưu artifact `.trx`, `coverage.cobertura.xml`, Playwright report/traces mà không làm lộ secret. GitHub **Secret Scanning** & **Push Protection** đã bật trên repository; quét **Gitleaks** không phát hiện secret trong lịch sử commit và bản mã nguồn v2.4.

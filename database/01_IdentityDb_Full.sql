@@ -346,27 +346,8 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[AspNetRoles] WHERE [NormalizedName] = N'PHIL
     VALUES (NEWID(), N'Philanthropist', N'PHILANTHROPIST', NEWID(), N'Nhà từ thiện đồng hành đã xác minh');
 GO
 
--- DEVELOPMENT/TESTING SEED ONLY: Do NOT use default demo credentials in Staging/Production!
--- Seed Default Admin User for Local Dev (EmailConfirmed = 1)
-IF NOT EXISTS (SELECT 1 FROM [dbo].[AspNetUsers] WHERE [NormalizedEmail] = N'ADMIN@EPROJECT.COM')
-BEGIN
-    DECLARE @AdminId UNIQUEIDENTIFIER = NEWID();
-    DECLARE @AdminRoleId UNIQUEIDENTIFIER = (SELECT TOP 1 [Id] FROM [dbo].[AspNetRoles] WHERE [NormalizedName] = N'ADMIN');
-
-    INSERT INTO [dbo].[AspNetUsers] (
-        [Id], [UserName], [NormalizedUserName], [Email], [NormalizedEmail], [EmailConfirmed],
-        [PasswordHash], [SecurityStamp], [ConcurrencyStamp], [PhoneNumberConfirmed],
-        [TwoFactorEnabled], [LockoutEnabled], [AccessFailedCount], [FullName], [IsActive], [CreatedAt]
-    ) VALUES (
-        @AdminId, N'admin@eproject.com', N'ADMIN@EPROJECT.COM', N'admin@eproject.com', N'ADMIN@EPROJECT.COM', 1,
-        N'AQAAAAIAAYagAAAAEOdIJ3/JKGehpxvsSERkeCxwe7s68TOATyTaejHBinOeu4ohGu4iAf0M48MJYAyhoA==',
-        N'EUNLJWEGDFVBBFWDAWHCW5MDSFTR3MCE', NEWID(), 0, 0, 1, 0, N'System Administrator', 1, SYSUTCDATETIME()
-    );
-
-    IF @AdminRoleId IS NOT NULL
-        INSERT INTO [dbo].[AspNetUserRoles] ([UserId], [RoleId]) VALUES (@AdminId, @AdminRoleId);
-END
-GO
+-- NOTE (F-01): Shared schema/roles/permissions initialization MUST NOT create demo user credentials.
+-- For local Development/Testing only, run database/seeds/01_IdentityDb_DevelopmentSeed.sql explicitly.
 
 -- 4. SEED DỮ LIỆU DANH MỤC QUYỀN HẠN (Permissions)
 -- Sử dụng MERGE để có thể chạy nhiều lần mà không bị trùng lặp dữ liệu

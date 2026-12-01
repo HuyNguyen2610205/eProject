@@ -15,7 +15,15 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Cấu hình SmtpOptions, AppOptions & NotificationDb (R-02 Durable Inbox Store)
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
-builder.Services.Configure<NotificationRetentionOptions>(builder.Configuration.GetSection(NotificationRetentionOptions.SectionName));
+builder.Services.AddOptions<NotificationRetentionOptions>()
+    .Bind(builder.Configuration.GetSection(NotificationRetentionOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o =>
+    {
+        var retryOpts = NotificationDeliveryRetryOptions.BindAndValidate(builder.Configuration);
+        return o.EnsureExceedsRetryWindow(retryOpts);
+    }, "NotificationRetention phải lớn hơn cửa sổ retry/DLQ của MassTransit.")
+    .ValidateOnStart();
 builder.Services.AddOptions<NotificationDeduplicationOptions>()
     .Bind(builder.Configuration.GetSection(NotificationDeduplicationOptions.SectionName))
     .ValidateDataAnnotations()

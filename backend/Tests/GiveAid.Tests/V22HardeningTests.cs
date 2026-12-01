@@ -7,6 +7,7 @@ using Donation.Api.Services.Interfaces;
 using Content.Api.Data;
 using Content.Api.DTOs;
 using Content.Api.Services.Implementations;
+using GiveAid.Shared;
 using GiveAid.Shared.Events;
 using GiveAid.Shared.RateLimiting;
 using GiveAid.Shared.Security;
@@ -344,7 +345,8 @@ public class DurableConsumerIdempotencyTests
         var store = new SqlNotificationDeduplicationStore(
             db,
             Options.Create(new NotificationRetentionOptions { ProcessedRetentionDays = 1, AllowShortRetentionForTests = true }),
-            Options.Create(new NotificationDeduplicationOptions { LeaseDurationSeconds = 60, MaxDeliveryAttempts = 5 }));
+            Options.Create(new NotificationDeduplicationOptions { LeaseDurationSeconds = 60 }),
+            Options.Create(new NotificationDeliveryRetryOptions { MaxDeliveryAttempts = 4 }));
 
         var msgId = Guid.NewGuid();
         var t0 = DateTime.UtcNow;

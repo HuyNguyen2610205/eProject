@@ -21,7 +21,7 @@
 | USER: donate mock USD ($1–$100.000, Luhn 16 số, expiry, CVV) & Idempotency `409` | ✅ Hoàn thành (`DonationFingerprintHelper` HMAC-SHA256, `useDonationIdempotencyKey`, không trả `TrackingToken` qua HTTP, tra cứu `/donations/track`) |
 | USER: mời bạn bè qua email (*Invite Friend*) | ✅ **Đã khôi phục đầy đủ (`R-06`):** `EmailInvitation` (`20261201_Restore_EmailInvitations.sql`), `InvitationsController`, Outbox AES-GCM, **Redis 7 rate limiting**, `InviteFriendModal.tsx` |
 | USER: raise query & đăng ký tham gia Programme | ✅ Hoàn thành (`ContactPage`, `HelpCentreSection`, `ProgrammesPage` guard tải danh sách & chống trùng lặp) |
-| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E, Gitleaks & CI | ✅ Đạt local & CI (`1e42fb7`): **68/68** Unit, **15/15** Vitest, **12/12** Integration, **4/4** Playwright E2E (`38.4s`), Gitleaks `20 commits / 0 leaks`, CI Run [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) **5/5 Green** |
+| QA: Unit, Vitest, Integration (SQL/RabbitMQ/Redis/Mailpit), Playwright E2E lặp lại, Gitleaks & CI | ✅ Đạt local v2.4: **78/78** Unit, **15/15** Vitest, **16/16** Integration, **4/4** Playwright E2E x2 lượt (`0 leaked rows`), Gitleaks `21 commits / 0 leaks`; đang đồng bộ CI Run mới trên `develop` |
 
 ---
 
@@ -47,12 +47,11 @@
 - [x] **Item 15 (`R-02`, `R-03`, `FIX-05`–`FIX-07`):** RabbitMQ & MassTransit với **OutboxPayloadProtector** (AES-256-GCM + AAD = `PayloadVersion|EventType|MessageId`), tách CSDL thứ 4 **`NotificationDb`** (`04_NotificationDb_Full.sql`, EF Core migration `InitialNotificationDb`, bảng `ProcessedMessages` + Lease heartbeat `RenewLeaseAsync` + `LeaseLostException` + RowVersion CAS + bỏ `IMemoryCache` fallback + `PermanentNotificationException` fail-fast `DeadLettered` + bounded SMTP timeout).
 - [x] **Item 16:** Docker Compose Dev (`RabbitMQ`, `Redis 7`, `Mailpit`, `MSSQL`) + `docker-compose.prod.yml` mạng nội bộ (`config --quiet` = 0).
 
-### P1 — Testing & Quality Assurance (Hạng mục 17–20) — ✅ ĐẠT LOCAL & GITHUB ACTIONS CI (01/12/2026)
-- [x] **Item 17:** Backend Unit Tests (**68/68 Passed**) & Frontend Vitest (**15/15 Passed** trên `5` files).
-- [x] **Item 18:** Backend Integration Tests (**12/12 Passed** trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật).
-- [x] **Item 19 (`R-04`):** Frontend Playwright E2E (`4/4` test cases trên `2` spec files Passed trong `38.4s` trên CI, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, cleanup theo `TestRunId`).
-- [x] **Item 20 (`R-07`, `R-10`):** Đẩy lên `origin/develop` (commit `1e42fb7`) — `.github/workflows/ci.yml` chạy thành công **5/5 jobs** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright`): [Push Run `46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) · [PR Run `46674224717`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674224717).
-  - [ ] *Chủ repo xác minh trên GitHub Web UI:* Bật/kiểm tra `Secret Scanning` & `Push Protection` trong Settings của repository (`R-10`).
+### P1 — Testing & Quality Assurance (Hạng mục 17–20 + Hoàn thiện v2.4 `F-01` → `F-05`) — ✅ ĐẠT LOCAL (01/12/2026)
+- [x] **Item 17:** Backend Unit Tests (**78/78 Passed**, gồm `V24ClosureTests`) & Frontend Vitest (**15/15 Passed** trên `5` files).
+- [x] **Item 18:** Backend Integration Tests (**16/16 Passed** trên SQL Server 2022, RabbitMQ, Redis 7, Mailpit & YARP thật, gồm `V24ClosureIntegrationTests`).
+- [x] **Item 19 (`R-04`, `F-04`):** Frontend Playwright E2E (`4/4` test cases Passed **2 lượt liên tiếp** `46.9s` & `43.5s` với `E2E_CLEANUP_ENABLED=true`, `E2E_REQUIRE_ADMIN=true`, `0 skipped`, `0` dòng rò rỉ dữ liệu).
+- [x] **Item 20 (`R-07`, `R-10`, `F-05`):** GitHub **Secret Scanning & Push Protection** đã bật (`enabled` qua API); đang cập nhật CI Run ID bản `v2.4` trên `origin/develop` *(bản v2.3 trước đó đạt 5/5 green tại [Push Run `46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300))*.
 
 ### P2 — Tài liệu & Bàn giao eProject (Hạng mục 21–26, `R-05`, `R-08`, `R-09`) — ✅ HOÀN TẤT HỒ SƠ (01/12/2026)
 - [x] **Item 21:** [docs/PROJECT_REPORT.md](./docs/PROJECT_REPORT.md) (13/13 mục, cập nhật v2.2 & ghi rõ giới hạn SMTP `R-08`, chừa vị trí Certificate thật).
@@ -67,6 +66,6 @@
 
 ## III. TỔNG KẾT HIỆN TRẠNG (01/12/2026)
 
-- **Code, Bảo mật & Kiểm thử tự động (Local & CI):** **100% đạt** (`68` Unit Tests, `15` Vitest, `12` Integration Tests, `4/4` Playwright E2E test cases, GitHub Actions CI Run `46674211300` **5/5 jobs green**, Gitleaks `20 commits / 0 leaks`, `0` lỗi build/lint/typecheck).
-- **Hồ sơ Tài liệu Bàn giao (`docs/` & gói tách riêng `R-09`):** **100% hoàn thành** theo v2.2 (`R-01`–`R-10`) với 4 ERD, **0** absolute local paths, và gói artifacts/backups tách riêng khỏi mã nguồn sạch.
-- **Đầu việc hành chính / vận hành còn lại:** Chủ repo xác minh Secret Scanning/Push Protection trên GitHub UI (`R-10`), đính kèm Certificate chính thức khi được cấp (`R-09`), và kiểm thử SMTP TLS provider thật khi deploy Production (`R-08`).
+- **Code, Bảo mật & Kiểm thử tự động (Local v2.4 & CI):** **78** Unit Tests, **15** Vitest, **16** Integration Tests, **4/4** Playwright E2E lặp 2 lượt (`0` rò rỉ dữ liệu), Gitleaks `21 commits / 0 leaks`, GitHub Secret Scanning & Push Protection `enabled`, `0` lỗi build/lint/typecheck (mốc CI v2.4 cập nhật ngay sau push).
+- **Hồ sơ Tài liệu Bàn giao (`docs/` & gói tách riêng `R-09`):** **100% hoàn thành** theo v2.4 (`F-01`–`F-05`) với 4 ERD, **0** absolute local paths, và gói artifacts/backups tách riêng khỏi mã nguồn sạch.
+- **Đầu việc hành chính / vận hành còn lại:** Đính kèm Certificate chính thức khi được cấp (`R-09`), và kiểm thử SMTP TLS provider thật khi deploy Production (`R-08`).

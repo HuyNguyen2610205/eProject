@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GiveAid.Tests" />
+    <InternalsVisibleTo Include="GiveAid.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

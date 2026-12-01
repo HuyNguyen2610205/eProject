@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Authentication;
 using GiveAid.Shared.Security;
 using MassTransit;
@@ -16,6 +17,54 @@ public class RabbitMqOptions
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public bool UseSsl { get; set; }
+}
+
+/// <summary>
+/// Nguồn cấu hình retry duy nhất cho cả MassTransit broker policy và NotificationDb deduplication store (F-03).
+/// </summary>
+public sealed class NotificationDeliveryRetryOptions
+{
+    public const string SectionName = "NotificationDeliveryRetry";
+
+    /// <summary>
+    /// Tổng số lần thử giao thông báo tối đa cho một lượt xử lý (đã tính lần xử lý đầu tiên).
+    /// Mặc định = 4 (1 lần xử lý ban đầu + 3 lần retry trong MassTransit UseMessageRetry).
+    /// </summary>
+    [Range(1, 20)]
+    public int MaxDeliveryAttempts { get; set; } = 4;
+
+    [Range(1, 60)]
+    public int MinIntervalSeconds { get; set; } = 2;
+
+    [Range(1, 300)]
+    public int MaxIntervalSeconds { get; set; } = 15;
+
+    [Range(1, 60)]
+    public int IntervalDeltaSeconds { get; set; } = 3;
+
+    public int MassTransitRetryCount => Math.Max(0, MaxDeliveryAttempts - 1);
+
+    public TimeSpan ResolveMaxBrokerRetryDuration()
+    {
+        var retries = MassTransitRetryCount;
+        return retries == 0
+            ? TimeSpan.Zero
+            : TimeSpan.FromSeconds(Math.Max(MaxIntervalSeconds, MinIntervalSeconds) * (long)retries);
+    }
+
+    public static NotificationDeliveryRetryOptions BindAndValidate(IConfiguration configuration)
+    {
+        var options = configuration.GetSection(SectionName).Get<NotificationDeliveryRetryOptions>()
+                      ?? new NotificationDeliveryRetryOptions();
+        Validator.ValidateObject(options, new ValidationContext(options), validateAllProperties: true);
+        if (options.MaxIntervalSeconds < options.MinIntervalSeconds)
+        {
+            throw new InvalidOperationException(
+                "NotificationDeliveryRetry:MaxIntervalSeconds phải lớn hơn hoặc bằng MinIntervalSeconds.");
+        }
+
+        return options;
+    }
 }
 
 public static class MessagingExtensions
@@ -77,6 +126,14 @@ public static class MessagingExtensions
                 "RabbitMq:Username và RabbitMq:Password (hoặc RABBITMQ_USER / RABBITMQ_PASS) chưa được cấu hình. Không cho phép sử dụng tài khoản mặc định.");
         }
 
+        var retryOptions = NotificationDeliveryRetryOptions.BindAndValidate(configuration);
+        services.AddOptions<NotificationDeliveryRetryOptions>()
+            .Bind(configuration.GetSection(NotificationDeliveryRetryOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(o => o.MaxIntervalSeconds >= o.MinIntervalSeconds,
+                "NotificationDeliveryRetry:MaxIntervalSeconds phải >= MinIntervalSeconds.")
+            .ValidateOnStart();
+
         services.AddGiveAidOutboxEncryption(configuration);
 
         services.AddMassTransit(x =>
@@ -100,17 +157,24 @@ public static class MessagingExtensions
                     }
                 });
 
-                // Cấu hình Retry / Exponential Backoff trong 1 lượt delivery RabbitMQ
-                // (1 lần chạy chính + tối đa 3 lần retry ngắn trước khi đưa về *_error queue).
-                // Lỗi vĩnh viễn (decrypt/payload hỏng) bỏ qua retry để đẩy thẳng tới Dead-Letter.
+                // Cấu hình Retry đồng bộ từ NotificationDeliveryRetryOptions:
+                // Mặc định 1 lần đầu + 3 retries = MaxDeliveryAttempts (4) trước khi đưa vào *_error queue.
+                // Lỗi vĩnh viễn (PermanentNotificationException) bỏ qua retry để đẩy thẳng tới Dead-Letter.
                 cfg.UseMessageRetry(r =>
                 {
                     r.Ignore<PermanentNotificationException>();
-                    r.Exponential(
-                        3,
-                        TimeSpan.FromSeconds(2),
-                        TimeSpan.FromSeconds(15),
-                        TimeSpan.FromSeconds(3));
+                    if (retryOptions.MassTransitRetryCount == 0)
+                    {
+                        r.None();
+                    }
+                    else
+                    {
+                        r.Exponential(
+                            retryOptions.MassTransitRetryCount,
+                            TimeSpan.FromSeconds(retryOptions.MinIntervalSeconds),
+                            TimeSpan.FromSeconds(retryOptions.MaxIntervalSeconds),
+                            TimeSpan.FromSeconds(retryOptions.IntervalDeltaSeconds));
+                    }
                 });
 
                 configureRabbitMq?.Invoke(cfg, context);

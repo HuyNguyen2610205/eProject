@@ -191,6 +191,22 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Quy trình bootstrap Admin một lần cho Staging/Production (F-01)
+if (args.Contains("--bootstrap-admin", StringComparer.OrdinalIgnoreCase))
+{
+    using var bootstrapScope = app.Services.CreateScope();
+    var bootstrapLogger = bootstrapScope.ServiceProvider
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("ProductionAdminBootstrapper");
+    var bootstrapExit = await ProductionAdminBootstrapper.BootstrapAsync(
+        bootstrapScope.ServiceProvider,
+        app.Configuration,
+        app.Environment,
+        bootstrapLogger);
+    Environment.ExitCode = bootstrapExit;
+    return;
+}
+
 // 7. Global Exception Handling Middleware (Đặt ở đầu pipeline để bắt toàn bộ ngoại lệ)
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 

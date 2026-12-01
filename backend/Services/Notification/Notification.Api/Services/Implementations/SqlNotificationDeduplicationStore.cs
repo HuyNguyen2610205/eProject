@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.IO;
 using System.Security.Cryptography;
+using GiveAid.Shared;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -13,6 +15,7 @@ public sealed class NotificationRetentionOptions
 {
     public const string SectionName = "NotificationRetention";
 
+    [Range(0, 3650)]
     public int ProcessedRetentionDays { get; set; } = 30;
     public bool AllowShortRetentionForTests { get; set; }
     public int CleanupIntervalMinutes { get; set; } = 60;
@@ -25,8 +28,20 @@ public sealed class NotificationRetentionOptions
             return ProcessedRetentionDays;
         }
 
-        // Đảm bảo retention >= 14 ngày để lớn hơn cửa sổ retry + DLQ replay của RabbitMQ
+        // Đảm bảo retention >= 14 ngày để lớn hơn cửa sổ retry + DLQ redrive của RabbitMQ
         return Math.Max(ProcessedRetentionDays, 14);
+    }
+
+    public bool EnsureExceedsRetryWindow(NotificationDeliveryRetryOptions retryOptions)
+    {
+        ArgumentNullException.ThrowIfNull(retryOptions);
+        if (ProcessedRetentionDays < 0)
+        {
+            return false;
+        }
+
+        var retention = TimeSpan.FromDays(ResolveEffectiveRetentionDays());
+        return retention > retryOptions.ResolveMaxBrokerRetryDuration();
     }
 }
 
@@ -37,22 +52,46 @@ public sealed class NotificationDeduplicationOptions
     [Range(5, 3600)]
     public int LeaseDurationSeconds { get; set; } = 300;
 
-    [Range(1, 100)]
-    public int MaxDeliveryAttempts { get; set; } = 10;
+    [Range(0, 10)]
+    public int RenewalMaxTransientRetries { get; set; } = 3;
+
+    [Range(25, 10000)]
+    public int RenewalBackoffBaseMs { get; set; } = 250;
+
+    [Range(0.1, 0.75)]
+    public double LeaseSafetyMarginRatio { get; set; } = 1.0 / 3.0;
 }
 
 public sealed class SqlNotificationDeduplicationStore(
     NotificationDbContext dbContext,
     IOptions<NotificationRetentionOptions>? retentionOptions = null,
-    IOptions<NotificationDeduplicationOptions>? dedupOptions = null) : INotificationDeduplicationStore
+    IOptions<NotificationDeduplicationOptions>? dedupOptions = null,
+    IOptions<NotificationDeliveryRetryOptions>? retryOptions = null) : INotificationDeduplicationStore
 {
     private static readonly string ProcessOwner = $"{Environment.MachineName}:{Environment.ProcessId}";
+    private static readonly HashSet<int> TransientSqlErrorNumbers =
+    [
+        -2,     // Timeout expired
+        53,     // Could not open a connection to SQL Server
+        64,     // Transport-level error
+        233,    // No process is on the other end of the pipe
+        1205,   // Deadlock victim
+        40197,  // Azure SQL service error
+        40501,  // Service is currently busy
+        40613,  // Database unavailable
+        49918   // Not enough resources
+    ];
 
     private readonly NotificationRetentionOptions _retention = retentionOptions?.Value ?? new NotificationRetentionOptions();
     private readonly NotificationDeduplicationOptions _dedup = dedupOptions?.Value ?? new NotificationDeduplicationOptions();
+    private readonly NotificationDeliveryRetryOptions _retry = retryOptions?.Value ?? new NotificationDeliveryRetryOptions();
 
     public TimeSpan LeaseDuration => TimeSpan.FromSeconds(Math.Max(_dedup.LeaseDurationSeconds, 5));
-    public int MaxDeliveryAttempts => Math.Max(_dedup.MaxDeliveryAttempts, 1);
+    public int MaxDeliveryAttempts => Math.Max(_retry.MaxDeliveryAttempts, 1);
+    public int RenewalMaxTransientRetries => Math.Clamp(_dedup.RenewalMaxTransientRetries, 0, 10);
+    public TimeSpan RenewalBackoffBase => TimeSpan.FromMilliseconds(Math.Clamp(_dedup.RenewalBackoffBaseMs, 25, 10000));
+    public TimeSpan LeaseSafetyMargin => TimeSpan.FromTicks(
+        (long)(LeaseDuration.Ticks * Math.Clamp(_dedup.LeaseSafetyMarginRatio, 0.1, 0.75)));
 
     public async Task<LeaseAcquisitionResult> TryAcquireAsync(
         Guid messageId,
@@ -137,7 +176,8 @@ public sealed class SqlNotificationDeduplicationStore(
             return LeaseAcquisitionResult.InFlight(0);
         }
 
-        if (existing.Status == ProcessedMessageStatus.Succeeded)
+        if (existing.Status == ProcessedMessageStatus.Succeeded
+            || existing.Status == ProcessedMessageStatus.DeadLettered)
         {
             return LeaseAcquisitionResult.AlreadyProcessed(existing.AttemptCount);
         }
@@ -157,7 +197,6 @@ public sealed class SqlNotificationDeduplicationStore(
                 .Where(x => x.Id == existing.Id
                     && x.RowVersion == existing.RowVersion
                     && (x.Status == ProcessedMessageStatus.Failed
-                        || x.Status == ProcessedMessageStatus.DeadLettered
                         || (x.Status == ProcessedMessageStatus.Processing && (x.LockedUntilUtc == null || x.LockedUntilUtc <= now))))
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(x => x.Status, ProcessedMessageStatus.Processing)
@@ -177,7 +216,9 @@ public sealed class SqlNotificationDeduplicationStore(
 
         var tracked = await dbContext.ProcessedMessages
             .FirstOrDefaultAsync(x => x.Id == existing.Id, cancellationToken);
-        if (tracked == null || tracked.Status == ProcessedMessageStatus.Succeeded)
+        if (tracked == null
+            || tracked.Status == ProcessedMessageStatus.Succeeded
+            || tracked.Status == ProcessedMessageStatus.DeadLettered)
         {
             return LeaseAcquisitionResult.AlreadyProcessed(existing.AttemptCount);
         }
@@ -347,6 +388,63 @@ public sealed class SqlNotificationDeduplicationStore(
         return LeaseMutationOutcome.Updated;
     }
 
+    public async Task<bool> RequeueDeadLetteredAsync(
+        Guid messageId,
+        string consumerName,
+        DateTime? utcNow = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (messageId == Guid.Empty)
+        {
+            throw new ArgumentException("MessageId không được rỗng.", nameof(messageId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
+
+        var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
+        var expiresAt = now.AddDays(_retention.ResolveEffectiveRetentionDays());
+
+        if (dbContext.Database.IsRelational())
+        {
+            var rowsAffected = await dbContext.ProcessedMessages
+                .Where(x => x.MessageId == messageId
+                            && x.ConsumerName == consumerName
+                            && x.Status == ProcessedMessageStatus.DeadLettered)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, ProcessedMessageStatus.Failed)
+                    .SetProperty(x => x.AttemptCount, 0)
+                    .SetProperty(x => x.LeaseId, (Guid?)null)
+                    .SetProperty(x => x.LeaseOwner, (string?)null)
+                    .SetProperty(x => x.LockedUntilUtc, (DateTime?)null)
+                    .SetProperty(x => x.LastErrorCode, "ADMIN_REDRIVE")
+                    .SetProperty(x => x.ExpiresAtUtc, expiresAt),
+                    cancellationToken);
+
+            return rowsAffected == 1;
+        }
+
+        var tracked = await dbContext.ProcessedMessages
+            .FirstOrDefaultAsync(
+                x => x.MessageId == messageId
+                     && x.ConsumerName == consumerName
+                     && x.Status == ProcessedMessageStatus.DeadLettered,
+                cancellationToken);
+        if (tracked == null)
+        {
+            return false;
+        }
+
+        tracked.Status = ProcessedMessageStatus.Failed;
+        tracked.AttemptCount = 0;
+        tracked.LeaseId = null;
+        tracked.LeaseOwner = null;
+        tracked.LockedUntilUtc = null;
+        tracked.LastErrorCode = "ADMIN_REDRIVE";
+        tracked.ExpiresAtUtc = expiresAt;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<int> PurgeExpiredAsync(DateTime? utcNow = null, CancellationToken cancellationToken = default)
     {
         var now = await ResolveUtcNowAsync(utcNow, cancellationToken);
@@ -434,6 +532,25 @@ public sealed class SqlNotificationDeduplicationStore(
         return len == 0 ? "UNKNOWN_ERROR" : new string(buffer[..len]);
     }
 
+    public static bool IsTransientRenewalException(Exception ex)
+    {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            switch (current)
+            {
+                case TimeoutException:
+                case IOException:
+                case DbUpdateConcurrencyException:
+                case TaskCanceledException:
+                    return true;
+                case SqlException sqlEx when TransientSqlErrorNumbers.Contains(sqlEx.Number):
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static (string ErrorCode, bool IsPermanent) ClassifyException(Exception ex) => ex switch
     {
         PermanentNotificationException p => (p.ErrorCode, true),
@@ -441,6 +558,7 @@ public sealed class SqlNotificationDeduplicationStore(
         FormatException => ("INVALID_PAYLOAD_FORMAT", true),
         ArgumentException => ("INVALID_MESSAGE_ARGUMENT", true),
         TimeoutException => ("DELIVERY_TIMEOUT", false),
+        SqlException sqlEx when TransientSqlErrorNumbers.Contains(sqlEx.Number) => ("DATABASE_TRANSIENT_ERROR", false),
         _ => ("CONSUMER_EXECUTION_FAILED", false)
     };
 
