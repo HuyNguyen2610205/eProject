@@ -1,0 +1,27 @@
+{
+  "general": {
+    "title": "System Error Occurred",
+    "message": "Unable to process the request right now. Please try again or return to the homepage.",
+    "unexpectedTitle": "An Unexpected Incident Occurred",
+    "unexpectedMessage": "The interface encountered an anomaly during rendering. You may reload the page or return to the homepage.",
+    "reload": "Reload Page",
+    "backHome": "Back to Home",
+    "loading": "Loading interface...",
+    "loadingDefault": "Loading...",
+    "retry": "Try Again"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Page Not Found",
+    "description": "The destination URL you requested does not exist on Rooted Together.",
+    "backHome": "Back to Homepage"
+  },
+  "empty": {
+    "title": "No Data Available",
+    "description": "Currently there are no entries to display in this section."
+  },
+  "errorState": {
+    "title": "Unable to Load Content",
+    "message": "An error occurred while handling your request. Please try again later."
+  }
+}

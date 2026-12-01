@@ -1,0 +1,413 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campaign Editor — Rooted Together Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#2D7B56',
+            leaf: '#4A9B6F',
+            cream: '#F5F3F0',
+            earth: '#D4A574',
+            ink: '#18352A',
+            sage: '#E3EEE7'
+          },
+          fontFamily: {
+            sans: ['DM Sans', 'sans-serif'],
+            serif: ['Playfair Display', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .serif { font-family: 'Playfair Display', serif; }
+    .sidebar-active { background: #2D7B56; color: white; }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #D4A574;
+      border-radius: 10px;
+    }
+    .form-input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(24, 53, 42, 0.15);
+      padding: 10px 12px;
+      background: #FFFFFF;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .form-input:focus {
+      border-color: #2D7B56;
+      box-shadow: 0 0 0 4px rgba(45, 123, 86, 0.1);
+    }
+    .rich-editor-toolbar button {
+      padding: 6px;
+      border-radius: 6px;
+      color: rgba(24, 53, 42, 0.6);
+      transition: all 0.2s;
+    }
+    .rich-editor-toolbar button:hover {
+      background: #E3EEE7;
+      color: #2D7B56;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-cream flex overflow-hidden" data-sd-id="1">
+    <!-- Sidebar -->
+    <aside class="w-[280px] bg-ink text-white flex-shrink-0 flex flex-col z-50" data-sd-id="2">
+      <div class="p-8 pb-10" data-sd-id="3">
+        <a href="#" class="flex items-center gap-3" data-sd-id="4">
+          <span class="w-10 h-10 rounded-full bg-earth text-white grid place-items-center" data-sd-id="5">
+            <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+          </span>
+          <span class="font-bold tracking-tight text-lg" data-sd-id="6">Rooted<span class="text-leaf" data-sd-id="7">Together</span></span>
+        </a>
+      </div>
+      <nav class="flex-1 px-4 space-y-2 custom-scrollbar overflow-y-auto" data-sd-id="8">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 px-4 mb-4" data-sd-id="9">Management</p>
+        <a id="sidebar-dashboard" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="10">
+          <iconify-icon icon="lucide:layout-dashboard" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="11">Dashboard</span>
+        </a>
+        <a id="sidebar-campaigns" href="#" class="sidebar-active flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200" data-sd-id="12">
+          <iconify-icon icon="lucide:target" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="13">Campaigns</span>
+        </a>
+        <a id="sidebar-donations" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="14">
+          <iconify-icon icon="lucide:heart-handshake" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="15">Donations</span>
+        </a>
+        <a id="sidebar-volunteers" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="16">
+          <iconify-icon icon="lucide:users" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="17">Volunteers</span>
+        </a>
+        <a id="sidebar-analytics" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="18">
+          <iconify-icon icon="lucide:bar-chart-3" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="19">Analytics</span>
+        </a>
+        <div class="pt-8" data-sd-id="20">
+          <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 px-4 mb-4" data-sd-id="21">Support</p>
+          <a id="sidebar-settings" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="22">
+            <iconify-icon icon="lucide:settings" class="text-lg"></iconify-icon>
+            <span class="font-medium" data-sd-id="23">Settings</span>
+          </a>
+        </div>
+      </nav>
+      <div class="p-6 mt-auto border-t border-white/5" data-sd-id="24">
+        <a id="sidebar-logout" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-400/10 transition-all duration-200" data-sd-id="25">
+          <iconify-icon icon="lucide:log-out" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="26">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Body -->
+    <div class="flex-1 flex flex-col overflow-hidden" data-sd-id="27">
+      <!-- Top Header -->
+      <header class="h-20 bg-white border-b border-ink/5 flex items-center justify-between px-10 flex-shrink-0" data-sd-id="28">
+        <div data-sd-id="29">
+          <h1 class="serif text-2xl text-ink" data-sd-id="30">Campaign Editor</h1>
+          <nav class="flex items-center gap-2 text-xs text-ink/40 mt-1" data-sd-id="31">
+            <a href="#" class="hover:text-forest transition" data-sd-id="32">Dashboard</a>
+            <span data-sd-id="33">/</span>
+            <a href="#" class="hover:text-forest transition" data-sd-id="34">Campaigns</a>
+            <span data-sd-id="35">/</span>
+            <span class="text-ink/70 font-medium" data-sd-id="36">New Campaign</span>
+          </nav>
+        </div>
+        <div class="flex items-center gap-8" data-sd-id="37">
+          <div class="flex items-center gap-4" data-sd-id="38">
+            <button class="flex items-center gap-2 rounded-full border border-ink/10 px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-cream transition" data-sd-id="39">Save Draft</button>
+            <button class="flex items-center gap-2 rounded-full border border-ink/10 px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-cream transition" data-sd-id="40">
+              <iconify-icon icon="lucide:eye"></iconify-icon> Preview
+            </button>
+            <button class="flex items-center gap-2 rounded-full bg-forest px-6 py-2.5 text-white text-xs font-bold uppercase tracking-widest hover:bg-ink transition shadow-lg shadow-forest/20" data-sd-id="41">Publish Campaign</button>
+          </div>
+          <div class="flex items-center gap-5 border-l border-ink/5 pl-8" data-sd-id="42">
+            <button class="relative p-2 text-ink/60 hover:text-forest transition" data-sd-id="43">
+              <iconify-icon icon="lucide:bell" class="text-xl"></iconify-icon>
+              <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-earth text-white text-[9px] grid place-items-center border-2 border-white" data-sd-id="44">3</span>
+            </button>
+            <img src="https://i.pravatar.cc/100?img=52" alt="Admin Profile" class="w-9 h-9 rounded-full object-cover border-2 border-cream" data-sd-id="45">
+          </div>
+        </div>
+      </header>
+
+      <!-- Editor Content -->
+      <main class="flex-1 overflow-y-auto p-10 custom-scrollbar" data-sd-id="46">
+        <div class="max-w-[1200px] mx-auto grid lg:grid-cols-[1fr_360px] gap-8" data-sd-id="47">
+          <!-- Left Column: Form -->
+          <div class="space-y-6" data-sd-id="48">
+            <!-- Section 1: Basic Info -->
+            <section class="bg-white rounded-[24px] p-8 shadow-sm border border-ink/5" data-sd-id="49">
+              <h2 class="serif text-xl mb-6 flex items-center gap-2" data-sd-id="50">
+                <iconify-icon icon="lucide:info" class="text-forest"></iconify-icon>
+                Basic Information
+              </h2>
+              <div class="space-y-5" data-sd-id="51">
+                <div data-sd-id="52">
+                  <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="53">Campaign Title</label>
+                  <input type="text" placeholder="Enter campaign title" class="form-input text-lg" value="A Classroom for Every Child" data-sd-id="54">
+                </div>
+                <div class="grid grid-cols-2 gap-4" data-sd-id="55">
+                  <div data-sd-id="56">
+                    <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="57">Campaign Slug</label>
+                    <div class="relative" data-sd-id="58">
+                      <input type="text" readonly="" value="a-classroom-for-every-child" class="form-input bg-cream/30 text-ink/40 cursor-not-allowed" data-sd-id="59">
+                      <iconify-icon icon="lucide:edit-2" class="absolute right-3 top-1/2 -translate-y-1/2 text-ink/20"></iconify-icon>
+                    </div>
+                  </div>
+                  <div data-sd-id="60">
+                    <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="61">Category</label>
+                    <select class="form-input" data-sd-id="62">
+                      <option data-sd-id="63">Education</option>
+                      <option data-sd-id="64">Nourishment</option>
+                      <option data-sd-id="65">Opportunity</option>
+                      <option data-sd-id="66">Healthcare</option>
+                      <option data-sd-id="67">Environment</option>
+                    </select>
+                  </div>
+                </div>
+                <div data-sd-id="68">
+                  <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="69">Status</label>
+                  <div class="flex gap-3" data-sd-id="70">
+                    <button class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-bold" data-sd-id="71">Active</button>
+                    <button class="px-4 py-2 rounded-xl border border-ink/10 text-ink/40 text-xs font-bold hover:bg-cream transition" data-sd-id="72">Draft</button>
+                    <button class="px-4 py-2 rounded-xl border border-ink/10 text-ink/40 text-xs font-bold hover:bg-cream transition" data-sd-id="73">Paused</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 2: Funding & Timeline -->
+            <section class="bg-white rounded-[24px] p-8 shadow-sm border border-ink/5" data-sd-id="74">
+              <h2 class="serif text-xl mb-6 flex items-center gap-2" data-sd-id="75">
+                <iconify-icon icon="lucide:calendar" class="text-forest"></iconify-icon>
+                Funding &amp; Timeline
+              </h2>
+              <div class="grid md:grid-cols-2 gap-6" data-sd-id="76">
+                <div class="space-y-5" data-sd-id="77">
+                  <div data-sd-id="78">
+                    <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="79">Funding Goal</label>
+                    <div class="relative" data-sd-id="80">
+                      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/30 text-sm" data-sd-id="81">$</span>
+                      <input type="text" value="50,000" class="form-input pl-8" data-sd-id="82">
+                    </div>
+                  </div>
+                  <div data-sd-id="83">
+                    <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="84">Start Date</label>
+                    <input type="date" value="2024-10-01" class="form-input" data-sd-id="85">
+                  </div>
+                </div>
+                <div class="space-y-5" data-sd-id="86">
+                  <div data-sd-id="87">
+                    <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="88">End Date</label>
+                    <input type="date" value="2024-12-31" class="form-input" data-sd-id="89">
+                  </div>
+                  <div class="bg-sage/20 rounded-2xl p-4" data-sd-id="90">
+                    <div class="flex justify-between items-center mb-2" data-sd-id="91">
+                      <span class="text-[10px] font-bold uppercase tracking-widest text-ink/50" data-sd-id="92">Current Progress</span>
+                      <span class="text-xs font-bold text-forest" data-sd-id="93">68%</span>
+                    </div>
+                    <div class="h-2 bg-white rounded-full overflow-hidden mb-1" data-sd-id="94">
+                      <div class="h-full bg-forest w-[68%]" data-sd-id="95"></div>
+                    </div>
+                    <p class="text-[10px] text-ink/40" data-sd-id="96">$34,200 raised of $50,000 • 68 days left</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 3: Media -->
+            <section class="bg-white rounded-[24px] p-8 shadow-sm border border-ink/5" data-sd-id="97">
+              <h2 class="serif text-xl mb-6 flex items-center gap-2" data-sd-id="98">
+                <iconify-icon icon="lucide:image" class="text-forest"></iconify-icon>
+                Featured Image
+              </h2>
+              <div class="border-2 border-dashed border-forest/30 bg-sage/10 rounded-3xl p-10 flex flex-col items-center justify-center cursor-pointer hover:bg-sage/20 transition group" data-sd-id="99">
+                <div class="w-16 h-16 rounded-2xl bg-forest/10 text-forest flex items-center justify-center mb-4 group-hover:scale-110 transition" data-sd-id="100">
+                  <iconify-icon icon="lucide:upload-cloud" class="text-3xl"></iconify-icon>
+                </div>
+                <p class="text-sm font-semibold text-ink" data-sd-id="101">Drop image here or <span class="text-forest" data-sd-id="102">click to browse</span></p>
+                <p class="text-[10px] text-ink/40 mt-2" data-sd-id="103">Accepted formats: JPG, PNG, GIF (Max 5MB)</p>
+              </div>
+              <div class="mt-6 flex items-center gap-4 p-3 bg-cream/30 rounded-2xl border border-ink/5" data-sd-id="104">
+                <img src="https://images.unsplash.com/photo-1509099836639-18ba02c6f6a3?auto=format&amp;fit=crop&amp;w=150&amp;q=80" class="w-20 h-20 rounded-xl object-cover shadow-sm" data-sd-id="105">
+                <div class="flex-1" data-sd-id="106">
+                  <p class="text-xs font-bold text-ink" data-sd-id="107">classroom-impact.jpg</p>
+                  <p class="text-[10px] text-ink/40 mt-1" data-sd-id="108">1.2 MB • 2400 x 1600 px</p>
+                </div>
+                <button class="p-2 text-ink/30 hover:text-red-500 transition" data-sd-id="109">
+                  <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                </button>
+              </div>
+            </section>
+
+            <!-- Section 4: Content -->
+            <section class="bg-white rounded-[24px] p-8 shadow-sm border border-ink/5" data-sd-id="110">
+              <h2 class="serif text-xl mb-6 flex items-center gap-2" data-sd-id="111">
+                <iconify-icon icon="lucide:file-text" class="text-forest"></iconify-icon>
+                Campaign Description
+              </h2>
+              <div class="space-y-6" data-sd-id="112">
+                <div data-sd-id="113">
+                  <div class="flex justify-between mb-2" data-sd-id="114">
+                    <label class="text-xs font-bold uppercase tracking-widest text-ink/50" data-sd-id="115">Short Description</label>
+                    <span class="text-[10px] text-ink/30" data-sd-id="116">112 / 160</span>
+                  </div>
+                  <textarea rows="3" class="form-input" placeholder="Brief summary of the campaign" data-sd-id="117">Help us build safe, joyful spaces to learn for 500+ children in rural communities through eco-friendly classrooms.</textarea>
+                </div>
+                <div data-sd-id="118">
+                  <label class="block text-xs font-bold uppercase tracking-widest text-ink/50 mb-2" data-sd-id="119">Long Description</label>
+                  <div class="border border-ink/15 rounded-2xl overflow-hidden shadow-inner" data-sd-id="120">
+                    <div class="rich-editor-toolbar bg-cream/30 px-4 py-2 border-b border-ink/5 flex flex-wrap gap-1" data-sd-id="121">
+                      <button title="Bold" data-sd-id="122"><iconify-icon icon="lucide:bold"></iconify-icon></button>
+                      <button title="Italic" data-sd-id="123"><iconify-icon icon="lucide:italic"></iconify-icon></button>
+                      <button title="Underline" data-sd-id="124"><iconify-icon icon="lucide:underline"></iconify-icon></button>
+                      <div class="w-px h-6 bg-ink/10 mx-2" data-sd-id="125"></div>
+                      <button title="Heading 1" data-sd-id="126"><span class="text-[10px] font-bold" data-sd-id="127">H1</span></button>
+                      <button title="Heading 2" data-sd-id="128"><span class="text-[10px] font-bold" data-sd-id="129">H2</span></button>
+                      <div class="w-px h-6 bg-ink/10 mx-2" data-sd-id="130"></div>
+                      <button title="Bullet List" data-sd-id="131"><iconify-icon icon="lucide:list"></iconify-icon></button>
+                      <button title="Link" data-sd-id="132"><iconify-icon icon="lucide:link"></iconify-icon></button>
+                      <button title="Image" data-sd-id="133"><iconify-icon icon="lucide:image"></iconify-icon></button>
+                    </div>
+                    <textarea rows="8" class="w-full p-6 text-sm leading-relaxed outline-none resize-none" placeholder="Share the full story of your campaign..." data-sd-id="134">In rural Kenya, many children are forced to study under the shade of trees or in dilapidated structures that offer little protection from the elements. This lack of proper infrastructure isn't just a comfort issue—it's a significant barrier to consistent learning. 
+
+Rooted Together is partnering with local village elders and construction teams to build three new, sustainable classrooms for the Sunshine Primary School. These aren't just walls and a roof; they are safe havens equipped with desks, lighting, and ventilation that create an environment where dreams can finally take root.</textarea>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-between py-6" data-sd-id="135">
+              <button class="text-red-500 text-xs font-bold uppercase tracking-widest hover:underline" data-sd-id="136">Delete Campaign</button>
+              <div class="flex items-center gap-4 text-[11px] text-ink/30" data-sd-id="137">
+                <iconify-icon icon="lucide:check-circle" class="text-forest"></iconify-icon>
+                <span data-sd-id="138">Auto-saved at 14:42</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Sidebar -->
+          <aside class="space-y-6" data-sd-id="139">
+            <!-- Section 1: Preview -->
+            <section class="bg-white rounded-[24px] overflow-hidden shadow-sm border border-ink/5" data-sd-id="140">
+              <div class="p-6 pb-2 border-b border-ink/5" data-sd-id="141">
+                <h2 class="text-[10px] font-bold uppercase tracking-widest text-ink/40" data-sd-id="142">Live Card Preview</h2>
+              </div>
+              <div class="p-6" data-sd-id="143">
+                <div class="rounded-2xl overflow-hidden bg-cream/40 border border-ink/5" data-sd-id="144">
+                  <img src="https://images.unsplash.com/photo-1509099836639-18ba02c6f6a3?auto=format&amp;fit=crop&amp;w=400&amp;q=80" class="w-full h-32 object-cover" data-sd-id="145">
+                  <div class="p-5" data-sd-id="146">
+                    <span class="text-[9px] font-bold text-forest uppercase tracking-wider bg-sage px-2 py-0.5 rounded-full" data-sd-id="147">Education</span>
+                    <h3 class="serif text-lg mt-2 leading-snug" data-sd-id="148">A classroom for every child</h3>
+                    <div class="mt-4 flex justify-between text-[10px]" data-sd-id="149">
+                      <span data-sd-id="150"><b class="text-ink">68%</b> funded</span>
+                      <span class="text-ink/40" data-sd-id="151">$34.2k / $50k</span>
+                    </div>
+                    <div class="h-1.5 bg-sage rounded-full mt-2" data-sd-id="152">
+                      <div class="h-1.5 bg-forest rounded-full w-[68%]" data-sd-id="153"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 2: Checklist -->
+            <section class="bg-white rounded-[24px] p-7 shadow-sm border border-ink/5" data-sd-id="154">
+              <h2 class="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-6" data-sd-id="155">Completion Checklist</h2>
+              <div class="space-y-4" data-sd-id="156">
+                <div class="flex items-center gap-3" data-sd-id="157">
+                  <span class="w-5 h-5 rounded-full bg-forest text-white grid place-items-center" data-sd-id="158"><iconify-icon icon="lucide:check" class="text-xs"></iconify-icon></span>
+                  <span class="text-xs text-ink" data-sd-id="159">Title and description</span>
+                </div>
+                <div class="flex items-center gap-3" data-sd-id="160">
+                  <span class="w-5 h-5 rounded-full bg-forest text-white grid place-items-center" data-sd-id="161"><iconify-icon icon="lucide:check" class="text-xs"></iconify-icon></span>
+                  <span class="text-xs text-ink" data-sd-id="162">Featured image</span>
+                </div>
+                <div class="flex items-center gap-3" data-sd-id="163">
+                  <span class="w-5 h-5 rounded-full bg-forest text-white grid place-items-center" data-sd-id="164"><iconify-icon icon="lucide:check" class="text-xs"></iconify-icon></span>
+                  <span class="text-xs text-ink" data-sd-id="165">Funding goal set</span>
+                </div>
+                <div class="flex items-center gap-3" data-sd-id="166">
+                  <span class="w-5 h-5 rounded-full bg-cream text-ink/20 border border-ink/10 grid place-items-center" data-sd-id="167"></span>
+                  <span class="text-xs text-ink/50" data-sd-id="168">Schedule tags</span>
+                </div>
+              </div>
+              <div class="mt-8" data-sd-id="169">
+                <div class="flex justify-between text-[10px] font-bold mb-2" data-sd-id="170">
+                   <span class="text-ink/40" data-sd-id="171">Page Strength</span>
+                   <span class="text-forest" data-sd-id="172">75%</span>
+                </div>
+                <div class="h-1.5 bg-sage rounded-full" data-sd-id="173">
+                  <div class="h-full bg-leaf w-[75%]" data-sd-id="174"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 3: Publishing Options -->
+            <section class="bg-white rounded-[24px] p-7 shadow-sm border border-ink/5" data-sd-id="175">
+              <h2 class="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-5" data-sd-id="176">Publishing Options</h2>
+              <div class="space-y-5" data-sd-id="177">
+                <div class="flex items-center justify-between" data-sd-id="178">
+                  <span class="text-xs font-medium text-ink" data-sd-id="179">Publish immediately</span>
+                  <button class="w-10 h-5 rounded-full bg-forest relative transition" data-sd-id="180">
+                    <span class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full" data-sd-id="181"></span>
+                  </button>
+                </div>
+                <div class="space-y-2" data-sd-id="182">
+                  <label class="text-[10px] font-bold uppercase tracking-widest text-ink/40" data-sd-id="183">Notify Donors</label>
+                  <label class="flex items-center gap-3 cursor-pointer group" data-sd-id="184">
+                    <input type="checkbox" checked="" class="accent-forest" data-sd-id="185">
+                    <span class="text-xs text-ink/70" data-sd-id="186">Email existing donors</span>
+                  </label>
+                  <label class="flex items-center gap-3 cursor-pointer group" data-sd-id="187">
+                    <input type="checkbox" class="accent-forest" data-sd-id="188">
+                    <span class="text-xs text-ink/70" data-sd-id="189">Post to Facebook</span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 4: SEO -->
+            <section class="bg-white rounded-[24px] p-7 shadow-sm border border-ink/5" data-sd-id="190">
+              <div class="flex items-center justify-between mb-5" data-sd-id="191">
+                <h2 class="text-[10px] font-bold uppercase tracking-widest text-ink/40" data-sd-id="192">SEO Score</h2>
+                <span class="text-[10px] px-2 py-0.5 bg-yellow-100 text-yellow-700 font-bold rounded-full" data-sd-id="193">Fair</span>
+              </div>
+              <div class="space-y-4" data-sd-id="194">
+                <div data-sd-id="195">
+                  <label class="block text-[9px] font-bold uppercase text-ink/40 mb-1" data-sd-id="196">Meta Title</label>
+                  <input type="text" value="Sunshine School Classrooms — Rooted Together" class="form-input text-xs" data-sd-id="197">
+                </div>
+                <div class="p-3 bg-cream/20 rounded-xl border border-ink/5" data-sd-id="198">
+                  <p class="text-[10px] font-bold text-blue-600 truncate" data-sd-id="199">Sunshine School Classrooms — Rooted Together</p>
+                  <p class="text-[9px] text-forest truncate mt-1" data-sd-id="200">rootedtogether.org/campaigns/a-classroom...</p>
+                  <p class="text-[9px] text-ink/50 line-clamp-2 mt-1" data-sd-id="201">Help us build safe, joyful spaces to learn for 500+ children in rural communities through eco-friendly classrooms.</p>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+</body></html>

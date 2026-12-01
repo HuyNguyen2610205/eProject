@@ -1,0 +1,97 @@
+# =========================
+# .NET
+# =========================
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.suo
+*.nupkg
+TestResults/
+
+# ASP.NET Core
+appsettings.Development.json
+appsettings.Local.json
+
+# =========================
+# Node
+# =========================
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+coverage/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# =========================
+# IDE
+# =========================
+.idea/
+*.swp
+*.swo
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Superdesign
+# =========================
+.superdesign/tmp/
+
+*.log
+logs/
+.logs/
+.running-pids.json
+
+# =========================
+# Docker
+# =========================
+docker-data/
+
+# =========================
+# Secrets / Certificates
+# =========================
+*.pfx
+*.pem
+*.key
+*.crt
+
+# =========================
+# Database
+# =========================
+*.bak
+*.mdf
+*.ldf
+
+
+# Bỏ qua thư mục agent / skills và file lock đi kèm
+.agents/
+skills-lock.json
+
+# Playwright / Coverage artifacts
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Bỏ qua codegraph và zcode
+.codegraph/
+.zcode/
+
+# Bỏ qua tài liệu kế hoạch nội bộ
+ke-hoach-hoan-thien-give-aid.md
+Ke-hoach-hoan-thien-Give-AID-v2.1.md
+Ke-hoach-hoan-thien-Give-AID-v2.2.md
+Ke-hoach-sua-loi-Give-AID-Post-Audit-v2.3.md
+Ke-hoach-hoan-thien-Give-AID-v2.4.md
+

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooted Together — Hồ Sơ Thành Viên (Member Profile)</title>
+  
+  <!-- Google Fonts: Playfair Display & DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  
+  <!-- Iconify Icon Web Component -->
+  <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#2D7B56',
+              light: '#3D8E67',
+              dark: '#1E533A',
+            },
+            leaf: '#4A9B6F',
+            earth: {
+              DEFAULT: '#D4A574',
+              light: '#E2BD96',
+              dark: '#B88655',
+            },
+            cream: {
+              DEFAULT: '#F5F3F0',
+              soft: '#FAF8F5',
+              muted: '#ECEAE6',
+            },
+            ink: {
+              DEFAULT: '#18352A',
+              soft: '#254A3C',
+              muted: '#3D6253',
+            },
+            sage: {
+              DEFAULT: '#E3EEE7',
+              light: '#F0F6F2',
+              dark: '#CAD8D0',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'warm': '0 20px 40px -15px rgba(24, 53, 42, 0.07), 0 0 1px 1px rgba(24, 53, 42, 0.04)',
+            'card': '0 4px 20px -2px rgba(24, 53, 42, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .tab-active {
+      background-color: #2D7B56;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(45, 123, 86, 0.2);
+    }
+    .tab-inactive {
+      background-color: transparent;
+      color: #18352A;
+    }
+    .tab-inactive:hover {
+      background-color: #E3EEE7;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-cream font-sans text-ink selection:bg-leaf selection:text-white pb-16">
+    
+    <!-- Top Navigation Bar for Member Portal -->
+    <header class="bg-white border-b border-sage/70 sticky top-0 z-30 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        
+        <!-- Brand Logo & Breadcrumb -->
+        <div class="flex items-center gap-4">
+          <a id="profile-logo-link" href="#home" class="flex items-center gap-2.5 group">
+            <span class="w-10 h-10 rounded-2xl bg-earth text-white grid place-items-center shadow-xs group-hover:scale-105 transition-transform duration-200">
+              <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+            </span>
+            <span class="font-serif text-2xl font-bold tracking-tight text-ink">
+              Rooted<span class="text-forest">Together</span>
+            </span>
+          </a>
+          <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-ink/50 pl-4 border-l border-sage">
+            <a id="bc-home-link" href="#home" class="hover:text-forest transition-colors">Trang chủ</a>
+            <span>/</span>
+            <span class="text-forest font-semibold">Hồ sơ cá nhân</span>
+          </div>
+        </div>
+
+        <!-- Quick Header Actions -->
+        <div class="flex items-center gap-3">
+          <!-- Refresh Button -->
+          <button id="btn-refresh-profile" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sage hover:border-forest/50 bg-white hover:bg-cream-soft text-xs font-semibold text-ink transition-all shadow-xs cursor-pointer">
+            <iconify-icon icon="lucide:refresh-cw" class="text-forest text-sm"></iconify-icon>
+            <span class="hidden sm:inline">Làm mới</span>
+          </button>
+
+          <!-- Back to Home Button -->
+          <a id="btn-back-home" href="#home" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sage hover:border-forest/50 bg-white hover:bg-cream-soft text-xs font-semibold text-ink transition-all shadow-xs">
+            <iconify-icon icon="lucide:arrow-left" class="text-sm"></iconify-icon>
+            <span class="hidden sm:inline">Trang chủ</span>
+          </a>
+
+          <!-- Logout Button -->
+          <button id="btn-logout" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-all shadow-xs cursor-pointer">
+            <iconify-icon icon="lucide:log-out" class="text-sm"></iconify-icon>
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Content Wrapper -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      
+      <!-- Welcome Hero Banner -->
+      <div class="relative rounded-3xl bg-gradient-to-r from-ink via-ink-soft to-forest text-white p-6 sm:p-10 mb-8 overflow-hidden shadow-warm">
+        <!-- Botanical Glow & Decorative shapes -->
+        <div class="absolute -top-24 -right-24 w-80 h-80 bg-earth/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 right-1/4 w-64 h-64 bg-forest-light/20 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-earth-light text-xs font-semibold">
+              <iconify-icon icon="lucide:sparkles" class="text-earth"></iconify-icon>
+              <span>Thành Viên Hảo Tâm & Tình Nguyện</span>
+            </div>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              Chào mừng trở lại, Nguyễn Văn A!
+            </h1>
+            <p class="text-sm sm:text-base text-sage-light/85 max-w-xl font-normal leading-relaxed">
+              Cảm ơn bạn đã luôn đồng hành cùng Rooted Together trên hành trình gieo mầm hy vọng và lan tỏa giá trị nhân đạo.
+            </p>
+          </div>
+
+          <!-- Quick Stat Badge Group -->
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+              <span class="text-xs text-sage/75 block font-medium">Tổng ủng hộ</span>
+              <span class="font-serif text-2xl font-bold text-earth-light block mt-0.5">$1,250</span>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+              <span class="text-xs text-sage/75 block font-medium">Chiến dịch</span>
+              <span class="font-serif text-2xl font-bold text-white block mt-0.5">8</span>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+              <span class="text-xs text-sage/75 block font-medium">Huy hiệu</span>
+              <span class="font-serif text-2xl font-bold text-leaf block mt-0.5">3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Layout Grid: Left Sidebar & Right Tabs Area -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- ======================================================== -->
+        <!-- LEFT COLUMN: Profile Identity Card (4 of 12)             -->
+        <!-- ======================================================== -->
+        <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-28">
+          
+          <!-- Identity Summary Card -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-warm border border-sage/60 text-center relative overflow-hidden">
+            <!-- Top Card Decorative Sage Stripe -->
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-forest via-leaf to-earth"></div>
+
+            <!-- Avatar with Badge -->
+            <div class="relative inline-block mx-auto mt-2">
+              <div class="w-28 h-28 rounded-full mx-auto flex items-center justify-center font-serif text-3xl font-bold text-white bg-forest ring-8 ring-sage/60 border-4 border-white shadow-md">
+                NA
+              </div>
+              <span class="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-leaf text-white grid place-items-center ring-2 ring-white shadow-sm" title="Tài khoản đã xác thực">
+                <iconify-icon icon="lucide:check" class="text-sm font-bold"></iconify-icon>
+              </span>
+            </div>
+
+            <!-- Full Name & Email -->
+            <h2 class="font-serif text-2xl font-bold text-ink mt-4">Nguyễn Văn A</h2>
+            
+            <div class="flex items-center justify-center gap-1.5 mt-1.5 text-xs text-ink/70">
+              <iconify-icon icon="lucide:mail" class="text-forest"></iconify-icon>
+              <span class="font-medium">nguyenvana@example.com</span>
+              <span class="text-forest inline-flex items-center ml-0.5" title="Email đã xác thực">
+                <iconify-icon icon="lucide:badge-check" class="text-base"></iconify-icon>
+              </span>
+            </div>
+
+            <!-- Role Badge -->
+            <div class="flex justify-center gap-2 mt-4">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage text-forest text-xs font-bold uppercase tracking-wider">
+                <iconify-icon icon="lucide:shield"></iconify-icon>
+                Thành viên chính thức
+              </span>
+            </div>
+
+            <!-- Member Journey Level Box -->
+            <div class="mt-6 p-4 rounded-2xl bg-cream-soft border border-sage text-left">
+              <div class="flex items-center justify-between text-xs font-bold text-ink mb-1.5">
+                <span class="flex items-center gap-1.5 text-forest">
+                  <iconify-icon icon="lucide:sprout" class="text-base text-forest"></iconify-icon>
+                  Cấp bậc: Người Bảo Trợ Mầm Xanh
+                </span>
+                <span class="text-earth-dark font-extrabold">Cấp 3</span>
+              </div>
+              <!-- Progress Bar -->
+              <div class="w-full h-2 rounded-full bg-sage overflow-hidden mt-2">
+                <div class="h-full bg-forest rounded-full w-3/4"></div>
+              </div>
+              <span class="text-[11px] text-ink/60 block mt-2">
+                Ủng hộ thêm $250 để đạt danh hiệu <b>Hộ Vệ Rừng Xanh</b>
+              </span>
+            </div>
+
+            <!-- Profile Attributes List -->
+            <dl class="mt-6 pt-6 border-t border-sage/70 space-y-3.5 text-xs text-left">
+              <div class="flex items-center justify-between">
+                <dt class="flex items-center gap-2 text-ink/60">
+                  <iconify-icon icon="lucide:briefcase" class="text-earth text-sm"></iconify-icon>
+                  <span>Nghề nghiệp:</span>
+                </dt>
+                <dd class="font-semibold text-ink">Kỹ sư Công nghệ</dd>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <dt class="flex items-center gap-2 text-ink/60">
+                  <iconify-icon icon="lucide:phone" class="text-earth text-sm"></iconify-icon>
+                  <span>Số điện thoại:</span>
+                </dt>
+                <dd class="font-semibold text-ink">0912 345 678</dd>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <dt class="flex items-center gap-2 text-ink/60">
+                  <iconify-icon icon="lucide:calendar" class="text-earth text-sm"></iconify-icon>
+                  <span>Ngày tham gia:</span>
+                </dt>
+                <dd class="font-semibold text-ink">15/03/2023</dd>
+              </div>
+            </dl>
+
+            <!-- Quick Action: Edit Profile -->
+            <button id="btn-quick-edit-profile" type="button" class="mt-6 w-full py-2.5 px-4 rounded-xl border border-sage hover:border-forest text-xs font-bold text-forest hover:bg-forest hover:text-white transition-all duration-200 cursor-pointer flex items-center justify-center gap-2">
+              <iconify-icon icon="lucide:user-check" class="text-sm"></iconify-icon>
+              <span>Chỉnh sửa thông tin</span>
+            </button>
+          </div>
+
+          <!-- Need Assistance Card -->
+          <div class="bg-forest/5 rounded-3xl p-5 border border-forest/20 flex items-start gap-3.5">
+            <span class="w-9 h-9 rounded-xl bg-forest text-white grid place-items-center shrink-0">
+              <iconify-icon icon="lucide:life-buoy" class="text-lg"></iconify-icon>
+            </span>
+            <div>
+              <h3 class="text-xs font-bold text-ink uppercase tracking-wider">Cần hỗ trợ hồ sơ?</h3>
+              <p class="text-xs text-ink/70 mt-1 leading-relaxed">
+                Đội ngũ điều phối viên Rooted Together luôn sẵn sàng giải đáp thắc mắc về lịch sử đóng góp và chứng nhận.
+              </p>
+              <a id="profile-contact-support" href="#contact-support" class="inline-flex items-center gap-1 text-xs font-bold text-forest hover:underline mt-2">
+                <span>Liên hệ hỗ trợ</span>
+                <iconify-icon icon="lucide:arrow-right" class="text-xs"></iconify-icon>
+              </a>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- ======================================================== -->
+        <!-- RIGHT COLUMN: Tab Navigation & Content (8 of 12)         -->
+        <!-- ======================================================== -->
+        <div class="lg:col-span-8 space-y-6">
+          
+          <!-- Segmented Tab Navigation Bar -->
+          <div class="flex items-center p-1.5 bg-white rounded-2xl border border-sage/70 shadow-xs overflow-x-auto">
+            <button id="tab-btn-account" type="button" class="flex-1 min-w-[130px] py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 tab-active cursor-pointer">
+              <iconify-icon icon="lucide:user" class="text-base"></iconify-icon>
+              <span>Tài khoản & Bảo mật</span>
+            </button>
+
+            <button id="tab-btn-donations" type="button" class="flex-1 min-w-[130px] py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 tab-inactive cursor-pointer">
+              <iconify-icon icon="lucide:wallet" class="text-base"></iconify-icon>
+              <span>Lịch sử quyên góp</span>
+            </button>
+
+            <button id="tab-btn-events" type="button" class="flex-1 min-w-[130px] py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 tab-inactive cursor-pointer">
+              <iconify-icon icon="lucide:calendar-check" class="text-base"></iconify-icon>
+              <span>Sự kiện tham gia</span>
+            </button>
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- TAB CONTENT 1: ACCOUNT & SECURITY                        -->
+          <!-- ======================================================== -->
+          <div id="tab-content-account" class="space-y-6">
+            
+            <!-- 1.1 Personal Information Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-warm border border-sage/60">
+              <div class="flex items-center justify-between pb-4 border-b border-sage/60 mb-6">
+                <div class="flex items-center gap-3">
+                  <span class="w-10 h-10 rounded-2xl bg-forest/10 text-forest grid place-items-center">
+                    <iconify-icon icon="lucide:user-cog" class="text-xl"></iconify-icon>
+                  </span>
+                  <div>
+                    <h3 class="font-serif text-xl font-bold text-ink">Thông tin cá nhân</h3>
+                    <p class="text-xs text-ink/65 mt-0.5">Cập nhật hồ sơ nhận báo cáo minh bạch định kỳ.</p>
+                  </div>
+                </div>
+                <span class="text-xs text-forest bg-forest/10 px-3 py-1 rounded-full font-bold">
+                  Công khai minh bạch
+                </span>
+              </div>
+
+              <form id="form-personal-info" class="space-y-4">
+                <!-- Full Name -->
+                <div>
+                  <label for="prof-fullname" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                    Họ và tên <span class="text-rose-500">*</span>
+                  </label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                      <iconify-icon icon="lucide:user" class="text-base"></iconify-icon>
+                    </span>
+                    <input
+                      id="prof-fullname"
+                      type="text"
+                      value="Nguyễn Văn A"
+                      required
+                      class="w-full pl-10 pr-4 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                    />
+                  </div>
+                </div>
+
+                <!-- 2-column: Occupation & Phone -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="prof-occupation" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Nghề nghiệp
+                    </label>
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                        <iconify-icon icon="lucide:briefcase" class="text-base"></iconify-icon>
+                      </span>
+                      <input
+                        id="prof-occupation"
+                        type="text"
+                        value="Kỹ sư Công nghệ"
+                        placeholder="Vd: Bác sĩ, Kỹ sư, Sinh viên..."
+                        class="w-full pl-10 pr-4 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="prof-phone" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Số điện thoại liên hệ
+                    </label>
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                        <iconify-icon icon="lucide:phone" class="text-base"></iconify-icon>
+                      </span>
+                      <input
+                        id="prof-phone"
+                        type="tel"
+                        value="0912 345 678"
+                        placeholder="0912 xxx xxx"
+                        class="w-full pl-10 pr-4 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Readonly Email Address -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="prof-email" class="block text-xs font-bold text-ink uppercase tracking-wider">
+                      Địa chỉ Email tài khoản
+                    </label>
+                    <span class="text-[11px] font-semibold text-forest flex items-center gap-1">
+                      <iconify-icon icon="lucide:check-circle-2"></iconify-icon>
+                      Đã xác thực
+                    </span>
+                  </div>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                      <iconify-icon icon="lucide:mail" class="text-base"></iconify-icon>
+                    </span>
+                    <input
+                      id="prof-email"
+                      type="email"
+                      value="nguyenvana@example.com"
+                      readonly
+                      disabled
+                      class="w-full pl-10 pr-4 py-3 rounded-xl border border-sage bg-cream/70 text-ink/65 text-sm cursor-not-allowed select-all"
+                    />
+                  </div>
+                  <p class="text-[11px] text-ink/50 mt-1">Email được cố định để đối soát giao dịch quyên góp minh bạch.</p>
+                </div>
+
+                <!-- Save Action Button -->
+                <div class="flex justify-end pt-3">
+                  <button
+                    type="submit"
+                    id="btn-save-personal-info"
+                    class="py-3 px-6 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold text-xs uppercase tracking-widest shadow-md shadow-forest/20 flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <iconify-icon icon="lucide:check" class="text-base"></iconify-icon>
+                    <span>Lưu thông tin hồ sơ</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 1.2 Change Password Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-warm border border-sage/60">
+              <div class="flex items-center justify-between pb-4 border-b border-sage/60 mb-6">
+                <div class="flex items-center gap-3">
+                  <span class="w-10 h-10 rounded-2xl bg-earth/10 text-earth-dark grid place-items-center">
+                    <iconify-icon icon="lucide:key-round" class="text-xl"></iconify-icon>
+                  </span>
+                  <div>
+                    <h3 class="font-serif text-xl font-bold text-ink">Bảo mật & Đổi mật khẩu</h3>
+                    <p class="text-xs text-ink/65 mt-0.5">Bảo vệ tài khoản và lịch sử giao dịch thiện nguyện của bạn.</p>
+                  </div>
+                </div>
+                <span class="text-xs text-earth bg-earth/10 px-3 py-1 rounded-full font-bold">
+                  Bảo mật cấp cao
+                </span>
+              </div>
+
+              <form id="form-change-password" class="space-y-4">
+                <!-- Current Password -->
+                <div>
+                  <label for="prof-curr-pass" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                    Mật khẩu hiện tại <span class="text-rose-500">*</span>
+                  </label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                      <iconify-icon icon="lucide:lock" class="text-base"></iconify-icon>
+                    </span>
+                    <input
+                      id="prof-curr-pass"
+                      type="password"
+                      required
+                      placeholder="Nhập mật khẩu hiện tại"
+                      class="w-full pl-10 pr-11 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                    />
+                  </div>
+                </div>
+
+                <!-- 2-column: New Password & Confirm Password -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="prof-new-pass" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Mật khẩu mới <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                        <iconify-icon icon="lucide:shield" class="text-base"></iconify-icon>
+                      </span>
+                      <input
+                        id="prof-new-pass"
+                        type="password"
+                        required
+                        placeholder="Tối thiểu 6 ký tự"
+                        class="w-full pl-10 pr-11 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="prof-conf-new-pass" class="block text-xs font-bold text-ink mb-1.5 uppercase tracking-wider">
+                      Xác nhận mật khẩu mới <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                        <iconify-icon icon="lucide:shield-check" class="text-base"></iconify-icon>
+                      </span>
+                      <input
+                        id="prof-conf-new-pass"
+                        type="password"
+                        required
+                        placeholder="Nhập lại mật khẩu mới"
+                        class="w-full pl-10 pr-11 py-3 rounded-xl border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Submit Password Button -->
+                <div class="flex justify-end pt-3">
+                  <button
+                    type="submit"
+                    id="btn-save-password"
+                    class="py-3 px-6 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold text-xs uppercase tracking-widest shadow-md shadow-forest/20 flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <iconify-icon icon="lucide:lock" class="text-base"></iconify-icon>
+                    <span>Cập nhật mật khẩu mới</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- TAB CONTENT 2: DONATION HISTORY                          -->
+          <!-- ======================================================== -->
+          <div id="tab-content-donations" class="space-y-6 hidden">
+            
+            <!-- Summary Stats Header Box -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white rounded-2xl p-5 border border-sage shadow-xs">
+                <span class="text-xs font-semibold text-ink/60 uppercase tracking-wider block">Tổng số tiền đóng góp</span>
+                <span class="font-serif text-3xl font-bold text-forest block mt-1">$1,250.00</span>
+                <span class="text-[11px] text-leaf font-medium mt-1 flex items-center gap-1">
+                  <iconify-icon icon="lucide:check-circle-2"></iconify-icon>
+                  100% giải ngân minh bạch
+                </span>
+              </div>
+
+              <div class="bg-white rounded-2xl p-5 border border-sage shadow-xs">
+                <span class="text-xs font-semibold text-ink/60 uppercase tracking-wider block">Số lượt ủng hộ</span>
+                <span class="font-serif text-3xl font-bold text-ink block mt-1">8 lượt</span>
+                <span class="text-[11px] text-ink/60 mt-1 block">Trong 5 chiến dịch khác nhau</span>
+              </div>
+
+              <div class="bg-white rounded-2xl p-5 border border-sage shadow-xs">
+                <span class="text-xs font-semibold text-ink/60 uppercase tracking-wider block">Biên nhận đã cấp</span>
+                <span class="font-serif text-3xl font-bold text-earth block mt-1">8 chứng thư</span>
+                <a id="download-all-receipts" href="#download-receipts" class="text-[11px] text-forest hover:underline font-bold mt-1 inline-flex items-center gap-1">
+                  <span>Tải sao kê điện tử</span>
+                  <iconify-icon icon="lucide:download"></iconify-icon>
+                </a>
+              </div>
+            </div>
+
+            <!-- Donation Records Table Container -->
+            <div class="bg-white rounded-3xl p-6 shadow-warm border border-sage/60 overflow-hidden">
+              <div class="flex items-center justify-between pb-4 border-b border-sage/60 mb-4">
+                <h3 class="font-serif text-lg font-bold text-ink flex items-center gap-2">
+                  <iconify-icon icon="lucide:receipt" class="text-forest text-lg"></iconify-icon>
+                  <span>Nhật ký giao dịch quyên góp</span>
+                </h3>
+                <span class="text-xs text-ink/50">Hiển thị 3 giao dịch gần nhất</span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-sage/70 bg-cream-soft font-bold uppercase tracking-wider text-ink/65">
+                      <th class="px-4 py-3.5 rounded-l-xl">Mã Giao Dịch</th>
+                      <th class="px-4 py-3.5">Chiến Dịch / Mục Đích</th>
+                      <th class="px-4 py-3.5">Số Tiền</th>
+                      <th class="px-4 py-3.5">Trạng Thái</th>
+                      <th class="px-4 py-3.5">Thời Gian</th>
+                      <th class="px-4 py-3.5 text-right rounded-r-xl">Biên Nhận</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-sage/40">
+                    <!-- Row 1 -->
+                    <tr class="hover:bg-cream-soft/60 transition-colors">
+                      <td class="px-4 py-4 font-mono font-bold text-forest">#RT-2026-9812</td>
+                      <td class="px-4 py-4 font-medium text-ink">
+                        <span class="font-bold block text-sm">Xây dựng thư viện trường em vùng cao</span>
+                        <span class="text-ink/55 text-[11px]">Huyện Mù Cang Chải, Yên Bái</span>
+                      </td>
+                      <td class="px-4 py-4 font-serif font-bold text-sm text-forest">$500.00</td>
+                      <td class="px-4 py-4">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-leaf/15 text-leaf font-bold text-[11px]">
+                          <iconify-icon icon="lucide:check-circle-2"></iconify-icon>
+                          Thành công
+                        </span>
+                      </td>
+                      <td class="px-4 py-4 text-ink/65">10/05/2026 14:32</td>
+                      <td class="px-4 py-4 text-right">
+                        <a id="receipt-link-1" href="#receipt-9812" class="p-2 rounded-lg bg-sage hover:bg-forest hover:text-white text-forest transition-colors inline-block" title="Xem chứng từ">
+                          <iconify-icon icon="lucide:file-text" class="text-base"></iconify-icon>
+                        </a>
+                      </td>
+                    </tr>
+
+                    <!-- Row 2 -->
+                    <tr class="hover:bg-cream-soft/60 transition-colors">
+                      <td class="px-4 py-4 font-mono font-bold text-forest">#RT-2026-8741</td>
+                      <td class="px-4 py-4 font-medium text-ink">
+                        <span class="font-bold block text-sm">Gieo 10.000 cây giống phủ xanh đồi trọc</span>
+                        <span class="text-ink/55 text-[11px]">Vườn quốc gia Bến En, Thanh Hóa</span>
+                      </td>
+                      <td class="px-4 py-4 font-serif font-bold text-sm text-forest">$350.00</td>
+                      <td class="px-4 py-4">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-leaf/15 text-leaf font-bold text-[11px]">
+                          <iconify-icon icon="lucide:check-circle-2"></iconify-icon>
+                          Thành công
+                        </span>
+                      </td>
+                      <td class="px-4 py-4 text-ink/65">28/04/2026 09:15</td>
+                      <td class="px-4 py-4 text-right">
+                        <a id="receipt-link-2" href="#receipt-8741" class="p-2 rounded-lg bg-sage hover:bg-forest hover:text-white text-forest transition-colors inline-block" title="Xem chứng từ">
+                          <iconify-icon icon="lucide:file-text" class="text-base"></iconify-icon>
+                        </a>
+                      </td>
+                    </tr>
+
+                    <!-- Row 3 -->
+                    <tr class="hover:bg-cream-soft/60 transition-colors">
+                      <td class="px-4 py-4 font-mono font-bold text-forest">#RT-2026-6204</td>
+                      <td class="px-4 py-4 font-medium text-ink">
+                        <span class="font-bold block text-sm">Bữa ăn dinh dưỡng cho trẻ mồ côi</span>
+                        <span class="text-ink/55 text-[11px]">Mái ấm Ánh Sáng, TP. Hồ Chí Minh</span>
+                      </td>
+                      <td class="px-4 py-4 font-serif font-bold text-sm text-forest">$400.00</td>
+                      <td class="px-4 py-4">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-leaf/15 text-leaf font-bold text-[11px]">
+                          <iconify-icon icon="lucide:check-circle-2"></iconify-icon>
+                          Thành công
+                        </span>
+                      </td>
+                      <td class="px-4 py-4 text-ink/65">12/03/2026 18:40</td>
+                      <td class="px-4 py-4 text-right">
+                        <a id="receipt-link-3" href="#receipt-6204" class="p-2 rounded-lg bg-sage hover:bg-forest hover:text-white text-forest transition-colors inline-block" title="Xem chứng từ">
+                          <iconify-icon icon="lucide:file-text" class="text-base"></iconify-icon>
+                        </a>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination / Bottom Action -->
+              <div class="mt-6 pt-4 border-t border-sage/60 flex items-center justify-between text-xs">
+                <span class="text-ink/60">Hiển thị 3 trên tổng số 8 giao dịch</span>
+                <a id="make-new-donation-btn" href="#donate" class="py-2.5 px-4 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold flex items-center gap-1.5 transition-all">
+                  <iconify-icon icon="lucide:heart-handshake"></iconify-icon>
+                  <span>Quyên góp chiến dịch mới</span>
+                </a>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- TAB CONTENT 3: REGISTERED EVENTS & VOLUNTEERING          -->
+          <!-- ======================================================== -->
+          <div id="tab-content-events" class="space-y-4 hidden">
+            
+            <!-- Event Card 1 -->
+            <div class="bg-white rounded-3xl p-6 shadow-warm border border-sage/60 transition-all hover:border-forest/40">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="flex items-start gap-4">
+                  <span class="w-12 h-12 rounded-2xl bg-forest/10 text-forest grid place-items-center shrink-0">
+                    <iconify-icon icon="lucide:calendar-days" class="text-2xl"></iconify-icon>
+                  </span>
+                  <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-leaf/15 text-leaf text-[11px] font-bold mb-1.5">
+                      Đã xác nhận tham gia
+                    </span>
+                    <h3 class="font-serif text-lg font-bold text-ink">
+                      Chuyến xe thiện nguyện: Tiếp sức đến trường hè 2026
+                    </h3>
+                    <p class="text-xs text-ink/60 mt-1 flex items-center gap-3">
+                      <span class="flex items-center gap-1">
+                        <iconify-icon icon="lucide:clock" class="text-forest"></iconify-icon>
+                        Đăng ký lúc: 05/05/2026
+                      </span>
+                      <span>·</span>
+                      <span class="flex items-center gap-1">
+                        <iconify-icon icon="lucide:map-pin" class="text-forest"></iconify-icon>
+                        Điểm trường Lũng Cú, Hà Giang
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <a id="event-action-details-1" href="#programmes/1" class="py-2 px-4 rounded-xl border border-sage hover:border-forest text-xs font-bold text-forest hover:bg-forest hover:text-white transition-all text-center shrink-0">
+                  Xem chi tiết lịch trình
+                </a>
+              </div>
+
+              <!-- Motivation Quote Block -->
+              <div class="mt-4 pt-3.5 border-t border-sage/60 bg-cream-soft rounded-2xl p-4">
+                <span class="text-[11px] font-bold text-forest uppercase tracking-wider block mb-1">
+                  Động lực tham gia của bạn:
+                </span>
+                <p class="font-serif italic text-xs text-ink/80 leading-relaxed">
+                  &ldquo;Tôi muốn dành kỳ nghỉ phép để trực tiếp đem sách vở và thiết bị lọc nước sạch đến tận tay các em học sinh bản nghèo.&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <!-- Event Card 2 -->
+            <div class="bg-white rounded-3xl p-6 shadow-warm border border-sage/60 transition-all hover:border-forest/40">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="flex items-start gap-4">
+                  <span class="w-12 h-12 rounded-2xl bg-earth/15 text-earth-dark grid place-items-center shrink-0">
+                    <iconify-icon icon="lucide:trees" class="text-2xl"></iconify-icon>
+                  </span>
+                  <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-forest/15 text-forest text-[11px] font-bold mb-1.5">
+                      Chiến dịch thực địa
+                    </span>
+                    <h3 class="font-serif text-lg font-bold text-ink">
+                      Ngày hội trồng cây: Rừng phòng hộ ven biển miền Trung
+                    </h3>
+                    <p class="text-xs text-ink/60 mt-1 flex items-center gap-3">
+                      <span class="flex items-center gap-1">
+                        <iconify-icon icon="lucide:clock" class="text-forest"></iconify-icon>
+                        Đăng ký lúc: 20/04/2026
+                      </span>
+                      <span>·</span>
+                      <span class="flex items-center gap-1">
+                        <iconify-icon icon="lucide:map-pin" class="text-forest"></iconify-icon>
+                        Huyện Gio Linh, Quảng Trị
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <a id="event-action-details-2" href="#programmes/2" class="py-2 px-4 rounded-xl border border-sage hover:border-forest text-xs font-bold text-forest hover:bg-forest hover:text-white transition-all text-center shrink-0">
+                  Xem chi tiết lịch trình
+                </a>
+              </div>
+
+              <div class="mt-4 pt-3.5 border-t border-sage/60 bg-cream-soft rounded-2xl p-4">
+                <span class="text-[11px] font-bold text-forest uppercase tracking-wider block mb-1">
+                  Động lực tham gia của bạn:
+                </span>
+                <p class="font-serif italic text-xs text-ink/80 leading-relaxed">
+                  &ldquo;Chung tay ngăn chặn sạt lở bờ biển và lan tỏa ý thức bảo vệ môi trường đến thế hệ trẻ.&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <!-- Explore More Programmes Box -->
+            <div class="text-center pt-4">
+              <a id="explore-more-programmes-link" href="#programmes" class="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold text-xs uppercase tracking-wider shadow-md shadow-forest/20 transition-all">
+                <iconify-icon icon="lucide:compass"></iconify-icon>
+                <span>Khám phá thêm các chương trình thiện nguyện</span>
+              </a>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Interactive JavaScript for Tab Switching -->
+  <script>
+    const tabAccount = document.getElementById('tab-btn-account');
+    const tabDonations = document.getElementById('tab-btn-donations');
+    const tabEvents = document.getElementById('tab-btn-events');
+
+    const contentAccount = document.getElementById('tab-content-account');
+    const contentDonations = document.getElementById('tab-content-donations');
+    const contentEvents = document.getElementById('tab-content-events');
+
+    function setActiveTab(btn, content) {
+      [tabAccount, tabDonations, tabEvents].forEach(b => {
+        b.classList.remove('tab-active');
+        b.classList.add('tab-inactive');
+      });
+      [contentAccount, contentDonations, contentEvents].forEach(c => {
+        c.classList.add('hidden');
+      });
+
+      btn.classList.add('tab-active');
+      btn.classList.remove('tab-inactive');
+      content.classList.remove('hidden');
+    }
+
+    if (tabAccount) tabAccount.addEventListener('click', () => setActiveTab(tabAccount, contentAccount));
+    if (tabDonations) tabDonations.addEventListener('click', () => setActiveTab(tabDonations, contentDonations));
+    if (tabEvents) tabEvents.addEventListener('click', () => setActiveTab(tabEvents, contentEvents));
+  </script>
+</body>
+</html>

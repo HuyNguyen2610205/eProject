@@ -1,0 +1,86 @@
+using System.ComponentModel.DataAnnotations;
+using Donation.Api.Services.Implementations;
+
+namespace Donation.Api.DTOs.Requests;
+
+public class DonateRequest : IValidatableObject
+{
+    private int _causeId;
+
+    [Required(ErrorMessage = "Vui lòng chọn danh mục quyên góp")]
+    public int CauseId
+    {
+        get => _causeId != 0 ? _causeId : (CampaignId ?? 0);
+        set => _causeId = value;
+    }
+
+    public int? CampaignId { get; set; }
+
+    [Required(ErrorMessage = "Họ và tên người quyên góp không được để trống")]
+    [MaxLength(150, ErrorMessage = "Họ và tên không vượt quá 150 ký tự")]
+    public string DonorName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Email không được để trống")]
+    [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
+    [MaxLength(256, ErrorMessage = "Email không vượt quá 256 ký tự")]
+    public string DonorEmail { get; set; } = string.Empty;
+
+    [Phone(ErrorMessage = "Số điện thoại không đúng định dạng")]
+    [MaxLength(50, ErrorMessage = "Số điện thoại không vượt quá 50 ký tự")]
+    public string? DonorPhone { get; set; }
+
+    [Required(ErrorMessage = "Số tiền quyên góp không được để trống")]
+    [Range(1.00, 100000.00, ErrorMessage = "Số tiền quyên góp phải từ $1 đến $100.000 USD")]
+    public decimal Amount { get; set; }
+
+    [MaxLength(500, ErrorMessage = "Lời nhắn không vượt quá 500 ký tự")]
+    public string? Notes { get; set; }
+
+    [MaxLength(100, ErrorMessage = "IdempotencyKey không vượt quá 100 ký tự")]
+    public string? IdempotencyKey { get; set; }
+
+    // Mock payment information (không lưu PAN đầy đủ hoặc CVV)
+    [Required(ErrorMessage = "Tên chủ thẻ không được để trống")]
+    [MaxLength(150, ErrorMessage = "Tên chủ thẻ không vượt quá 150 ký tự")]
+    public string CardHolderName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Số thẻ không được để trống")]
+    public string CardNumber { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Hạn thẻ không được để trống")]
+    [RegularExpression(@"^(0[1-9]|1[0-2])\/?([0-9]{2})$", ErrorMessage = "Hạn thẻ phải có định dạng MM/YY")]
+    public string ExpiryDate { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Mã bảo mật CVV không được để trống")]
+    [RegularExpression(@"^[0-9]{3,4}$", ErrorMessage = "Mã CVV phải có 3 hoặc 4 chữ số")]
+    public string Cvv { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Kịch bản kiểm thử: Đặt là true nếu muốn ép buộc giao dịch giả lập thất bại
+    /// </summary>
+    public bool SimulateFailure { get; set; } = false;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(CardNumber) && !CardValidationHelper.IsValidLuhn(CardNumber))
+        {
+            yield return new ValidationResult(
+                "Số thẻ giả lập phải gồm 16 chữ số và hợp lệ theo thuật toán Luhn.",
+                new[] { nameof(CardNumber) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(ExpiryDate) && !CardValidationHelper.IsValidExpiryDate(ExpiryDate))
+        {
+            yield return new ValidationResult(
+                "Thẻ thanh toán đã hết hạn hoặc ngày hết hạn không hợp lệ.",
+                new[] { nameof(ExpiryDate) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(Cvv) && !CardValidationHelper.IsValidCvv(Cvv))
+        {
+            yield return new ValidationResult(
+                "Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.",
+                new[] { nameof(Cvv) });
+        }
+    }
+}

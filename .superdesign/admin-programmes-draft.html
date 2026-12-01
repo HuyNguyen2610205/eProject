@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Programmes Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#2D7B56',
+            leaf: '#4A9B6F',
+            earth: '#D4A574',
+            cream: '#F5F3F0',
+            ink: '#18352A',
+            sage: '#E3EEE7'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['"DM Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+    .serif { font-family: 'Playfair Display', serif; }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-cream text-ink flex flex-col" data-sd-id="1">
+    <!-- Header Component -->
+    <sd-component componentid="aaec786b-8cb8-432e-b1ec-9864c5d173c6" name="NavigationHeader" props="{&quot;activeItem&quot;:&quot;campaigns&quot;}"></sd-component>
+    
+    <main class="flex-1 w-full max-w-7xl mx-auto px-6 lg:px-10 py-32" data-sd-id="2">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-sd-id="3">
+        <div data-sd-id="4">
+          <h1 class="serif text-4xl lg:text-5xl font-semibold mb-3" data-sd-id="5">Programmes Management</h1>
+          <p class="text-ink/70" data-sd-id="6">Manage campaigns, flagships, and track volunteer participation.</p>
+        </div>
+        <button id="add-programme-btn" class="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-white font-semibold hover:bg-ink transition shadow-md whitespace-nowrap" data-sd-id="7">
+          <iconify-icon icon="lucide:plus"></iconify-icon>
+          New Programme
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12" data-sd-id="8">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-sage/50" data-sd-id="9">
+          <div class="flex items-center gap-3 text-forest mb-4" data-sd-id="10">
+            <div class="w-10 h-10 rounded-full bg-sage grid place-items-center" data-sd-id="11">
+              <iconify-icon icon="lucide:folder-open" class="text-xl"></iconify-icon>
+            </div>
+            <span class="font-medium text-sm" data-sd-id="12">Total Programmes</span>
+          </div>
+          <p class="serif text-3xl font-semibold" data-sd-id="13">42</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-sage/50" data-sd-id="14">
+          <div class="flex items-center gap-3 text-leaf mb-4" data-sd-id="15">
+            <div class="w-10 h-10 rounded-full bg-sage grid place-items-center" data-sd-id="16">
+              <iconify-icon icon="lucide:activity" class="text-xl"></iconify-icon>
+            </div>
+            <span class="font-medium text-sm" data-sd-id="17">Active / Ongoing</span>
+          </div>
+          <p class="serif text-3xl font-semibold" data-sd-id="18">18</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-sage/50" data-sd-id="19">
+          <div class="flex items-center gap-3 text-earth mb-4" data-sd-id="20">
+            <div class="w-10 h-10 rounded-full bg-earth/10 grid place-items-center" data-sd-id="21">
+              <iconify-icon icon="lucide:users" class="text-xl"></iconify-icon>
+            </div>
+            <span class="font-medium text-sm" data-sd-id="22">Volunteers Registered</span>
+          </div>
+          <p class="serif text-3xl font-semibold" data-sd-id="23">3,240</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-sage/50" data-sd-id="24">
+          <div class="flex items-center gap-3 text-ink mb-4" data-sd-id="25">
+            <div class="w-10 h-10 rounded-full bg-ink/5 grid place-items-center" data-sd-id="26">
+              <iconify-icon icon="lucide:star" class="text-xl"></iconify-icon>
+            </div>
+            <span class="font-medium text-sm" data-sd-id="27">Featured Flagships</span>
+          </div>
+          <p class="serif text-3xl font-semibold" data-sd-id="28">4</p>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-sage/50 mb-6 flex flex-col md:flex-row items-center justify-between gap-4" data-sd-id="29">
+        <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 hide-scrollbar" data-sd-id="30">
+          <button class="px-4 py-2 rounded-full bg-forest text-white text-sm font-medium whitespace-nowrap" data-sd-id="31">All</button>
+          <button class="px-4 py-2 rounded-full bg-sage text-ink hover:bg-forest/10 text-sm font-medium whitespace-nowrap transition" data-sd-id="32">Active</button>
+          <button class="px-4 py-2 rounded-full bg-sage text-ink hover:bg-forest/10 text-sm font-medium whitespace-nowrap transition" data-sd-id="33">Upcoming</button>
+          <button class="px-4 py-2 rounded-full bg-sage text-ink hover:bg-forest/10 text-sm font-medium whitespace-nowrap transition" data-sd-id="34">Completed</button>
+        </div>
+        <div class="flex items-center gap-3 w-full md:w-auto" data-sd-id="35">
+          <div class="relative flex-1 md:w-64" data-sd-id="36">
+            <iconify-icon icon="lucide:search" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40"></iconify-icon>
+            <input type="text" placeholder="Search programmes..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-cream border-none focus:ring-2 focus:ring-forest text-sm outline-none placeholder:text-ink/40" data-sd-id="37">
+          </div>
+          <button class="p-2.5 rounded-xl bg-cream text-ink hover:bg-sage transition flex items-center justify-center" title="Export CSV" data-sd-id="38">
+            <iconify-icon icon="lucide:download"></iconify-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-sage/50 overflow-hidden" data-sd-id="39">
+        <div class="overflow-x-auto" data-sd-id="40">
+          <table class="w-full text-left border-collapse" data-sd-id="41">
+            <thead data-sd-id="42">
+              <tr class="bg-sage/30 text-ink/70 text-xs uppercase tracking-wider" data-sd-id="43">
+                <th class="p-4 font-semibold" data-sd-id="44">Programme</th>
+                <th class="p-4 font-semibold" data-sd-id="45">Host NGO / Location</th>
+                <th class="p-4 font-semibold" data-sd-id="46">Status</th>
+                <th class="p-4 font-semibold" data-sd-id="47">Volunteers</th>
+                <th class="p-4 font-semibold text-right" data-sd-id="48">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-sage/50 text-sm" data-sd-id="49">
+              <tr class="hover:bg-cream/50 transition group" data-sd-id="50">
+                <td class="p-4" data-sd-id="51">
+                  <div class="flex items-center gap-4" data-sd-id="52">
+                    <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-sage" data-sd-id="53">
+                      <img src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&amp;fit=crop&amp;q=80&amp;w=200" class="w-full h-full object-cover" alt="Thumbnail" data-sd-id="54">
+                    </div>
+                    <div data-sd-id="55">
+                      <p class="font-semibold text-ink" data-sd-id="56">Urban Canopy Restoration</p>
+                      <p class="text-xs text-ink/60 mt-0.5" data-sd-id="57">Oct 12 - Nov 30, 2024</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-4" data-sd-id="58">
+                  <p class="font-medium" data-sd-id="59">GreenEarth Alliance</p>
+                  <p class="text-xs text-ink/60 mt-0.5 flex items-center gap-1" data-sd-id="60">
+                    <iconify-icon icon="lucide:map-pin"></iconify-icon> Seattle, WA
+                  </p>
+                </td>
+                <td class="p-4" data-sd-id="61">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-leaf/10 text-leaf text-xs font-semibold" data-sd-id="62">
+                    <span class="w-1.5 h-1.5 rounded-full bg-leaf" data-sd-id="63"></span> Active
+                  </span>
+                </td>
+                <td class="p-4" data-sd-id="64">
+                  <div class="flex items-center gap-2" data-sd-id="65">
+                    <div class="h-1.5 w-16 bg-sage rounded-full overflow-hidden" data-sd-id="66">
+                      <div class="h-full bg-earth rounded-full" style="width: 85%" data-sd-id="67"></div>
+                    </div>
+                    <span class="text-xs font-medium text-ink/70" data-sd-id="68">85/100</span>
+                  </div>
+                </td>
+                <td class="p-4 text-right" data-sd-id="69">
+                  <div class="flex items-center justify-end gap-2" data-sd-id="70">
+                    <button class="p-1.5 text-ink/50 hover:text-forest transition rounded-lg hover:bg-sage" data-sd-id="71">
+                      <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                    </button>
+                    <button class="p-1.5 text-ink/50 hover:text-red-500 transition rounded-lg hover:bg-red-50" data-sd-id="72">
+                      <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="hover:bg-cream/50 transition group" data-sd-id="73">
+                <td class="p-4" data-sd-id="74">
+                  <div class="flex items-center gap-4" data-sd-id="75">
+                    <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-sage" data-sd-id="76">
+                      <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&amp;fit=crop&amp;q=80&amp;w=200" class="w-full h-full object-cover" alt="Thumbnail" data-sd-id="77">
+                    </div>
+                    <div data-sd-id="78">
+                      <p class="font-semibold text-ink flex items-center gap-2" data-sd-id="79">
+                        Community Food Gardens
+                        <iconify-icon icon="lucide:star" class="text-earth text-xs" title="Featured Flagship"></iconify-icon>
+                      </p>
+                      <p class="text-xs text-ink/60 mt-0.5" data-sd-id="80">Jan 01 - Dec 31, 2024</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-4" data-sd-id="81">
+                  <p class="font-medium" data-sd-id="82">Rooted Together</p>
+                  <p class="text-xs text-ink/60 mt-0.5 flex items-center gap-1" data-sd-id="83">
+                    <iconify-icon icon="lucide:map-pin"></iconify-icon> Multiple Cities
+                  </p>
+                </td>
+                <td class="p-4" data-sd-id="84">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-leaf/10 text-leaf text-xs font-semibold" data-sd-id="85">
+                    <span class="w-1.5 h-1.5 rounded-full bg-leaf" data-sd-id="86"></span> Active
+                  </span>
+                </td>
+                <td class="p-4" data-sd-id="87">
+                  <div class="flex items-center gap-2" data-sd-id="88">
+                    <div class="h-1.5 w-16 bg-sage rounded-full overflow-hidden" data-sd-id="89">
+                      <div class="h-full bg-earth rounded-full" style="width: 60%" data-sd-id="90"></div>
+                    </div>
+                    <span class="text-xs font-medium text-ink/70" data-sd-id="91">1,200/2,000</span>
+                  </div>
+                </td>
+                <td class="p-4 text-right" data-sd-id="92">
+                  <div class="flex items-center justify-end gap-2" data-sd-id="93">
+                    <button class="p-1.5 text-ink/50 hover:text-forest transition rounded-lg hover:bg-sage" data-sd-id="94">
+                      <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                    </button>
+                    <button class="p-1.5 text-ink/50 hover:text-red-500 transition rounded-lg hover:bg-red-50" data-sd-id="95">
+                      <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="hover:bg-cream/50 transition group" data-sd-id="96">
+                <td class="p-4" data-sd-id="97">
+                  <div class="flex items-center gap-4" data-sd-id="98">
+                    <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-sage grid place-items-center text-ink/30" data-sd-id="99">
+                      <iconify-icon icon="lucide:image"></iconify-icon>
+                    </div>
+                    <div data-sd-id="100">
+                      <p class="font-semibold text-ink" data-sd-id="101">Youth Climate Summit</p>
+                      <p class="text-xs text-ink/60 mt-0.5" data-sd-id="102">Feb 15 - Feb 18, 2025</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-4" data-sd-id="103">
+                  <p class="font-medium" data-sd-id="104">EcoVoices Network</p>
+                  <p class="text-xs text-ink/60 mt-0.5 flex items-center gap-1" data-sd-id="105">
+                    <iconify-icon icon="lucide:map-pin"></iconify-icon> Virtual
+                  </p>
+                </td>
+                <td class="p-4" data-sd-id="106">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-earth/10 text-earth text-xs font-semibold" data-sd-id="107">
+                    <span class="w-1.5 h-1.5 rounded-full bg-earth" data-sd-id="108"></span> Upcoming
+                  </span>
+                </td>
+                <td class="p-4" data-sd-id="109">
+                  <div class="flex items-center gap-2" data-sd-id="110">
+                    <div class="h-1.5 w-16 bg-sage rounded-full overflow-hidden" data-sd-id="111">
+                      <div class="h-full bg-earth rounded-full" style="width: 15%" data-sd-id="112"></div>
+                    </div>
+                    <span class="text-xs font-medium text-ink/70" data-sd-id="113">75/500</span>
+                  </div>
+                </td>
+                <td class="p-4 text-right" data-sd-id="114">
+                  <div class="flex items-center justify-end gap-2" data-sd-id="115">
+                    <button class="p-1.5 text-ink/50 hover:text-forest transition rounded-lg hover:bg-sage" data-sd-id="116">
+                      <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                    </button>
+                    <button class="p-1.5 text-ink/50 hover:text-red-500 transition rounded-lg hover:bg-red-50" data-sd-id="117">
+                      <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-4 border-t border-sage/50 flex items-center justify-between text-sm text-ink/60" data-sd-id="118">
+          <p data-sd-id="119">Showing 1 to 10 of 42 entries</p>
+          <div class="flex gap-1" data-sd-id="120">
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-sage transition disabled:opacity-50" disabled="" data-sd-id="121">
+              <iconify-icon icon="lucide:chevron-left"></iconify-icon>
+            </button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center bg-forest text-white font-medium" data-sd-id="122">1</button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-sage transition font-medium" data-sd-id="123">2</button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-sage transition font-medium" data-sd-id="124">3</button>
+            <span class="w-8 h-8 flex items-center justify-center" data-sd-id="125">...</span>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-sage transition" data-sd-id="126">
+              <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer Component -->
+    <sd-component componentid="0f5a2b12-3850-48b1-bf7f-409228076a4f" name="Footer"></sd-component>
+
+    <!-- Modal Overlay (Hidden by default for visual editor purposes, normally would use JS) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-ink/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" data-sd-id="127">
+      <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl" data-sd-id="128">
+        <div class="sticky top-0 bg-white/95 backdrop-blur px-8 py-6 border-b border-sage/50 flex justify-between items-center z-10" data-sd-id="129">
+          <h2 class="serif text-2xl font-semibold text-ink" data-sd-id="130">Add New Programme</h2>
+          <button class="w-10 h-10 rounded-full bg-cream hover:bg-sage flex items-center justify-center text-ink/60 hover:text-ink transition" data-sd-id="131">
+            <iconify-icon icon="lucide:x" class="text-xl"></iconify-icon>
+          </button>
+        </div>
+        <div class="p-8 space-y-6" data-sd-id="132">
+          <!-- Add form fields here based on requirements -->
+        </div>
+        <div class="sticky bottom-0 bg-white/95 backdrop-blur px-8 py-6 border-t border-sage/50 flex justify-end gap-4 z-10" data-sd-id="133">
+          <button class="px-6 py-3 rounded-full bg-cream text-ink font-semibold hover:bg-sage transition" data-sd-id="134">
+            Cancel
+          </button>
+          <button class="px-6 py-3 rounded-full bg-forest text-white font-semibold hover:bg-ink transition" data-sd-id="135">
+            Save Programme
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body></html>

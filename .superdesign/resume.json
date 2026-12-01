@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/programmes": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "dae262c5-fdb6-4410-b938-bbf9fe1bd09c",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/pages/ProgrammesPage.tsx"
+      ],
+      "drafts": {
+        "dae262c5-fdb6-4410-b938-bbf9fe1bd09c": {
+          "title": "Rooted Together — Programmes Redesign",
+          "currentVersion": 1
+        },
+        "33c695c9-63a0-4b37-9f49-c7659b87aefc": {
+          "title": "Rooted Together — Frontline Programmes & Volunteer Hub",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/about": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "4acb220f-1cb1-4dad-bdbf-e681266b3118",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/pages/AboutPage.tsx"
+      ],
+      "drafts": {
+        "4acb220f-1cb1-4dad-bdbf-e681266b3118": {
+          "title": "Rooted Together — About Us Experience",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "b09bc49c-c477-4f85-a39a-eca46f0e1a02",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/pages/HomePage.tsx",
+        "frontend/src/components/home/HeroSection.tsx",
+        "frontend/src/components/home/AboutSection.tsx",
+        "frontend/src/components/home/CausesSection.tsx",
+        "frontend/src/components/home/ImpactStatistics.tsx",
+        "frontend/src/components/home/CommunityTestimonialsSection.tsx",
+        "frontend/src/components/home/CallToActionSection.tsx",
+        "frontend/src/components/home/FooterSection.tsx"
+      ],
+      "drafts": {
+        "b09bc49c-c477-4f85-a39a-eca46f0e1a02": {
+          "title": "Rooted Together — Homepage Experience",
+          "currentVersion": 2
+        }
+      }
+    },
+    "/campaigns": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "488a244c-3236-4204-95be-6c4885242930",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/pages/CampaignsPage.tsx",
+        "frontend/src/components/causes/CampaignCard.tsx"
+      ],
+      "drafts": {
+        "488a244c-3236-4204-95be-6c4885242930": {
+          "title": "Rooted Together — Explore Campaigns Portal",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/profile": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "71fab2f7-6191-4fab-87f3-4802b8dd3e03",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AppLayout.tsx",
+        "frontend/src/pages/ProfilePage.tsx"
+      ],
+      "drafts": {
+        "71fab2f7-6191-4fab-87f3-4802b8dd3e03": {
+          "title": "Rooted Together — Member Profile Dashboard",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/login": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "d97d2726-54fd-4f77-9ed4-9f14e82e7d6a",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AuthLayout.tsx",
+        "frontend/src/pages/LoginPage.tsx",
+        "frontend/src/pages/RegisterPage.tsx"
+      ],
+      "drafts": {
+        "d97d2726-54fd-4f77-9ed4-9f14e82e7d6a": {
+          "title": "Rooted Together — Auth Portal (Login & Register)",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/admin/donations": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "76c88ed0-a35c-4ab5-9e18-2dd2832a478d",
+      "contextFiles": [
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AdminLayout.tsx",
+        "frontend/src/pages/admin/AdminDonationsPage.tsx"
+      ],
+      "drafts": {
+        "76c88ed0-a35c-4ab5-9e18-2dd2832a478d": {
+          "title": "Donor Management — Admin Dashboard",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/admin/campaigns/new": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "d788be09-53b5-4a1f-8280-74ad19de3469",
+      "contextFiles": [
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AdminLayout.tsx",
+        "frontend/src/pages/admin/AdminCampaignEditorPage.tsx"
+      ],
+      "drafts": {
+        "d788be09-53b5-4a1f-8280-74ad19de3469": {
+          "title": "Rooted Together — Campaign Editor",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/admin/programmes": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "fe1fe3aa-75a3-419f-8d26-5ceb583183fa",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AdminLayout.tsx",
+        "frontend/src/pages/admin/AdminProgrammesPage.tsx"
+      ],
+      "drafts": {
+        "fe1fe3aa-75a3-419f-8d26-5ceb583183fa": {
+          "title": "Admin Programmes Management",
+          "currentVersion": 1
+        }
+      }
+    },
+    "/admin/users": {
+      "targetKind": "existing-ui",
+      "projectId": "92c8fe23-69c6-4191-8a20-7c2727e129c1",
+      "activeDraftId": "a6c6ef49-7c26-4290-8968-363ca71bb97a",
+      "contextFiles": [
+        ".superdesign/init/theme.md",
+        "frontend/src/layouts/AdminLayout.tsx",
+        "frontend/src/pages/admin/AdminUsersPage.tsx"
+      ],
+      "drafts": {
+        "a6c6ef49-7c26-4290-8968-363ca71bb97a": {
+          "title": "Volunteer Management Interface",
+          "currentVersion": 1
+        }
+      }
+    }
+  }
+}

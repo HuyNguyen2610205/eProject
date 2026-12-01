@@ -1,0 +1,33 @@
+export const queryKeys = {
+  causes: {
+    all: ['causes'] as const,
+    active: ['causes', 'active'] as const,
+    detail: (id: number | string) => ['causes', id] as const,
+  },
+  donations: {
+    all: (params?: unknown) => ['donations', params] as const,
+    stats: ['donations', 'stats'] as const,
+    recent: ['donations', 'recent'] as const,
+  },
+  programmes: {
+    all: (params?: unknown) => ['programmes', params] as const,
+    detail: (id: number) => ['programmes', id] as const,
+    registrations: (programmeId: number) => ['programmes', programmeId, 'registrations'] as const,
+  },
+  content: {
+    partners: ['content', 'partners'] as const,
+    ngos: ['content', 'ngos'] as const,
+    galleries: ['content', 'galleries'] as const,
+    aboutPages: ['content', 'about-pages'] as const,
+    aboutPage: (slug: string) => ['content', 'about-pages', slug] as const,
+  },
+  queries: {
+    all: (status?: string) => ['queries', status] as const,
+  },
+  users: {
+    list: (params: unknown) => ['users', params] as const,
+  },
+  auth: {
+    profile: ['auth', 'profile'] as const,
+  },
+} as const

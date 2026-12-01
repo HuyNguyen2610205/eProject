@@ -1,0 +1,18 @@
+erDiagram
+    ProcessedMessages {
+        uniqueidentifier Id PK
+        nvarchar ConsumerName "nvarchar(128) NOT NULL"
+        uniqueidentifier MessageId "UQ_ProcessedMessages_MessageId_ConsumerName"
+        uniqueidentifier CorrelationId "Nullable"
+        nvarchar Status "Processing | Succeeded | Failed | DeadLettered"
+        int AttemptCount "NOT NULL DEFAULT 1"
+        uniqueidentifier LeaseId "Nullable lease UUID"
+        nvarchar LeaseOwner "nvarchar(128) worker PID/Host"
+        datetime2 CreatedAtUtc
+        datetime2 LastAttemptAtUtc "Nullable"
+        datetime2 LockedUntilUtc "IX_ProcessedMessages_Status_LockedUntilUtc"
+        datetime2 ProcessedAtUtc "Nullable"
+        datetime2 ExpiresAtUtc "IX_ProcessedMessages_ExpiresAtUtc"
+        nvarchar LastErrorCode "nvarchar(128) sanitized code only"
+        rowversion RowVersion "Optimistic CAS concurrency token"
+    }

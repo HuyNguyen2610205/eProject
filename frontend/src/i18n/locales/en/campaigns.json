@@ -1,0 +1,100 @@
+{
+  "hero": {
+    "badge": "100% Transparent · Creating Impact Together",
+    "title": "Community Humanitarian Campaigns",
+    "subtitle": "Every contribution nurtures a greener tomorrow. Discover and stand beside verified field projects across education, clean water, healthcare, and sustainable agriculture.",
+    "statCampaigns": "Active Campaigns",
+    "statDonors": "Generous Donors",
+    "statTransparent": "Direct to Field"
+  },
+  "spotlight": {
+    "badge": "Critical Relief Hotline",
+    "monthlySubtitle": "Featured Spotlight Mission",
+    "verifiedNgo": "Verified by Rooted Together NGO",
+    "daysLeft": "{{count}} days left",
+    "donorsJoined": "{{count}} philanthropists joined",
+    "needMore": "Need",
+    "donateCTA": "Support This Mission",
+    "detailsCTA": "Explore Field Blueprint"
+  },
+  "toolbar": {
+    "showingResults": "Showing <bold>{{count}}</bold> of <bold>{{total}}</bold> campaigns",
+    "sortBy": "Sort by:",
+    "sortUrgent": "Most Urgent",
+    "sortNewest": "Newest",
+    "sortProgress": "Closest to Goal",
+    "sortGoal": "Highest Goal"
+  },
+  "categories": {
+    "all": "All Sectors",
+    "cleanWater": "Clean Water",
+    "healthcare": "Healthcare",
+    "nutrition": "Child Nutrition",
+    "education": "Education",
+    "climate": "Climate & Agriculture"
+  },
+  "search": {
+    "placeholder": "Search campaigns by keyword, mission or region..."
+  },
+  "card": {
+    "raised": "Raised",
+    "goal": "Goal",
+    "donors": "donors",
+    "donationsCount": "{{count}} donations",
+    "donateNow": "Donate Now",
+    "viewStory": "View Story",
+    "readMore": "Read Story & Field Plan",
+    "daysLeft": "days left",
+    "funded": "funded"
+  },
+  "empty": {
+    "title": "No matching campaigns found",
+    "description": "Try adjusting your search query or switching categories to explore other active campaigns.",
+    "reset": "Reset filters"
+  },
+  "emergency": {
+    "title": "Rooted Together Emergency Relief Reserve",
+    "description": "Empower our field coordinators to instantly allocate capital to unexpected disasters, neonatal emergencies, and crisis relief where urgency is highest.",
+    "button": "Support General Relief"
+  },
+  "trust": {
+    "tagline": "Our Guarantee",
+    "title": "Complete Transparency in Every Dollar",
+    "p1Title": "100% Field Verified",
+    "p1Desc": "Every initiative is vetted on-site by field coordinators before launch.",
+    "p2Title": "Public Financial Ledgers",
+    "p2Desc": "Milestone disbursements backed by verifiable receipts and photo audits.",
+    "p3Title": "Instant Digital Receipts",
+    "p3Desc": "Receive automated donor certificates and trackable transaction IDs instantly.",
+    "p4Title": "Sustainable Long-Term Impact",
+    "p4Desc": "Empowering localized stewardship and self-sufficiency for lasting dignity."
+  },
+  "details": {
+    "backToList": "All Campaigns",
+    "tagline": "Building bright futures through direct community action.",
+    "funded": "Funded",
+    "daysRemaining": "Days Remaining",
+    "verifiedNgo": "Verified NGO Partner",
+    "share": "Share Campaign",
+    "donateCTA": "Make a Contribution",
+    "tabs": {
+      "story": "Campaign Story",
+      "updates": "Field Updates",
+      "donors": "Donor Roll",
+      "faq": "Transparency & FAQ"
+    },
+    "organizerInfo": "Organized by",
+    "recentDonations": "Recent Contributions",
+    "noDonationsYet": "Be the first philanthropist to back this cause!"
+  },
+  "storyModal": {
+    "fieldReport": "Verified Field Report & Impact Blueprint",
+    "campaignOverview": "Campaign Overview",
+    "fundingProgress": "Funding Progress",
+    "directFieldDisbursement": "100% Direct Field Disbursement",
+    "directFieldDesc": "All proceeds are tracked via milestone verification.",
+    "recentDonors": "Recent Philanthropists",
+    "noDonorsYet": "Be the first to step forward for this mission.",
+    "donateAction": "Support This Mission"
+  }
+}
