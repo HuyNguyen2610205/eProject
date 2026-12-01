@@ -283,7 +283,7 @@ jobs:
           write_json("backend/Gateway/ApiGateway/appsettings.Development.json", {
               "Logging": {"LogLevel": {"Default": "Warning"}},
               "JwtOptions": {"Secret": jwt},
-              "Redis": {"ConnectionString": "localhost:6379,abortConnect=false", "RequireDistributed": True},
+              "Redis": {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True},
               "RateLimiting": {
                   "EmailActionPermitLimit": 50,
                   "EmailActionWindowMinutes": 1,
@@ -309,10 +309,13 @@ jobs:
               }
               if svc in ("Identity", "Donation"):
                   payload["AppOptions"] = app_cfg
+              if svc == "Identity":
+                  payload["RateLimiting"] = {"EmailActionPermitLimit": 50, "EmailActionWindowMinutes": 1}
               if svc == "Donation":
                   payload["DonationSecurity"] = fp_cfg
+                  payload["RateLimiting"] = {"TrackingPermitLimit": 100, "TrackingWindowMinutes": 1}
               if svc == "Content":
-                  payload["Redis"] = {"ConnectionString": "localhost:6379,abortConnect=false", "RequireDistributed": True}
+                  payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}
                   payload["RateLimiting"] = {"InvitationPermitLimit": 50, "InvitationWindowMinutes": 1}
               write_json(f"backend/Services/{svc}/{svc}.Api/appsettings.Development.json", payload)
 
@@ -363,15 +366,48 @@ jobs:
 
       - name: Seed ephemeral CI admin user
         run: |
-          curl -sf -X POST http://localhost:5169/api/auth/register \
-            -H "Content-Type: application/json" \
-            -d "{\"fullName\":\"E2E Ephemeral Admin\",\"email\":\"$E2E_ADMIN_EMAIL\",\"password\":\"$E2E_ADMIN_PASSWORD\",\"confirmPassword\":\"$E2E_ADMIN_PASSWORD\"}" >/dev/null
-          docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q \
-            "USE IdentityDb; UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='$E2E_ADMIN_EMAIL'; DECLARE @uid NVARCHAR(450)=(SELECT Id FROM AspNetUsers WHERE Email='$E2E_ADMIN_EMAIL'); DECLARE @rid NVARCHAR(450)=(SELECT Id FROM AspNetRoles WHERE NormalizedName='ADMIN'); IF @uid IS NOT NULL AND @rid IS NOT NULL AND NOT EXISTS(SELECT 1 FROM AspNetUserRoles WHERE UserId=@uid AND RoleId=@rid) INSERT INTO AspNetUserRoles(UserId,RoleId) VALUES(@uid,@rid)"
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          payload = json.dumps({
+              "fullName": "E2E Ephemeral Admin",
+              "email": os.environ["E2E_ADMIN_EMAIL"],
+              "password": os.environ["E2E_ADMIN_PASSWORD"],
+              "confirmPassword": os.environ["E2E_ADMIN_PASSWORD"],
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              "http://127.0.0.1:5169/api/auth/register",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  body = resp.read().decode("utf-8", errors="replace")
+                  print(f"Register admin HTTP {resp.status}: {body}")
+          except urllib.error.HTTPError as e:
+              err_body = e.read().decode("utf-8", errors="replace")
+              print(f"Register admin FAILED HTTP {e.code}: {err_body}")
+              raise
+          PY
+
+          docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -b -Q \
+            "SET QUOTED_IDENTIFIER ON; USE IdentityDb; UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='$E2E_ADMIN_EMAIL'; DECLARE @uid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetUsers WHERE Email='$E2E_ADMIN_EMAIL'); DECLARE @rid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetRoles WHERE NormalizedName='ADMIN'); IF @uid IS NULL OR @rid IS NULL RAISERROR('Failed to resolve CI admin user or role', 16, 1); IF NOT EXISTS(SELECT 1 FROM AspNetUserRoles WHERE UserId=@uid AND RoleId=@rid) INSERT INTO AspNetUserRoles(UserId,RoleId) VALUES(@uid,@rid);"
 
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: npm run e2e
+
+      - name: Print service diagnostics on failure
+        if: failure()
+        run: |
+          for f in /tmp/Notification.Api.log /tmp/Identity.Api.log /tmp/Donation.Api.log /tmp/Content.Api.log /tmp/ApiGateway.log /tmp/Frontend.log; do
+            if [ -f "$f" ]; then
+              echo "=== $f (last 60 lines) ==="
+              tail -n 60 "$f"
+            fi
+          done
 
       - name: Upload Playwright report & failure traces
         if: always()
