@@ -33,8 +33,10 @@ Nhóm dự án đã hoàn tất toàn bộ giai đoạn khắc phục bảo mậ
   - **Frontend Lint / TypeCheck / Vitest / Build:** `0 errors`, Vitest **5 files / 15 tests Passed**, `vite build` thành công.
   - **Frontend Playwright E2E (Chromium headless lặp 2 lượt liên tiếp Local + Cleanup):** **4/4 test cases Passed ở cả lượt 1 (`46.9s`) và lượt 2 (`43.5s`)**, `0` dữ liệu rò rỉ sau teardown, `E2E_REQUIRE_ADMIN=true`.
   - **Database Backup, Checksum SHA-256 & Trial Restore:** Sao lưu & khôi phục thử nghiệm thành công **4 databases** (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb` — batch `20261201_231236`).
-  - **Secret Scan (`Gitleaks`) & GitHub Repo Security API:** Quét toàn bộ 21 commits lịch sử Git (`no leaks found`); GitHub API xác nhận `secret_scanning: enabled` và `secret_scanning_push_protection: enabled`.
-  - **GitHub Actions CI trên nhánh `develop` (`F-05` / `R-07`):** Mốc v2.3 trước đó đạt 5/5 jobs (`46674211300`); Run ID mới của bản v2.4 đang được đồng bộ sau lượt push tiếp theo.
+  - **Secret Scan (`Gitleaks`) & GitHub Repo Security API:** Quét toàn bộ 23 commits lịch sử Git trên CI (`secret-scan`) & bản source sạch (`no leaks found`); GitHub API xác nhận `secret_scanning: enabled` và `secret_scanning_push_protection: enabled`.
+  - **GitHub Actions CI trên nhánh `develop` (`F-05` / `R-07`):** Đã commit (`fe7b2e374bffaef790fbe028656041b9eb481baf`) và push lên `origin/develop`. Toàn bộ **5/5 jobs `success`** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright` với `4 passed (37.5s)`):
+    - **Push Run ID:** [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988) (`completed / success`)
+    - **PR Run ID:** [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) (`completed / success`)
 
 - **Bộ Hồ sơ Bàn giao Đã Hoàn thiện (`docs/` & `Downloads` tách riêng theo `R-09`):**
   - [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục, kèm vị trí đính kèm Certificate chính thức)

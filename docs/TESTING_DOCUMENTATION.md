@@ -35,7 +35,7 @@
 | **Frontend Playwright E2E (2 lượt liên tiếp Local)** | `npm --prefix frontend run e2e` *(stack local `start.ps1`, `E2E_REQUIRE_ADMIN=true`, `E2E_CLEANUP_ENABLED=true`)* | **4/4 Passed lượt 1 (`46.9s`)** & **4/4 Passed lượt 2 (`43.5s`)**, `0 leaked rows`, giữ nguyên `admin@eproject.com` | Playwright + DB verification logs |
 | **Docker Compose Validate** | `docker compose -f docker-compose.yml config --quiet` & `docker compose -f docker-compose.prod.yml config --quiet` | **Exit code 0** cho cả 2 file | Console CLI output |
 | **SQL Backup, Verify & Restore Test** | `database/backup-databases.ps1 -TrialRestore` (4 DB) | **4/4 hợp lệ** (`29`/`5`/`15`/`2` bảng) + SHA-256 checksums (`20261201_231236`) | Output `sqlcmd` & `Get-FileHash` (mục 6) |
-| **Gitleaks & GitHub Repo Security API** | `zricethezav/gitleaks:latest detect` & GitHub REST API `/repos/...` | **21 commits scanned — `no leaks found`**; GitHub `secret_scanning: enabled`, `secret_scanning_push_protection: enabled` | Console Gitleaks + API check (cùng lượt CI `develop` sau khi push) |
+| **Gitleaks & GitHub Repo Security API** | `zricethezav/gitleaks:latest detect` & GitHub REST API `/repos/...` | **23 commits scanned — `no leaks found`**; GitHub `secret_scanning: enabled`, `secret_scanning_push_protection: enabled` | Job `Secret Scan` CI Run `46702463988` |
 
 ---
 
@@ -150,8 +150,8 @@ Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright
 | 17 | Backend Unit Tests & Frontend Vitest đạt | `GiveAid.Tests`: **78/78 Passed**; Vitest: **5 files / 15 tests Passed** | **PASS** |
 | 18 | Backend Integration Tests đạt | `GiveAid.IntegrationTests`: **16/16 Passed** (`31s` Testcontainers thật) | **PASS** |
 | 19 | Frontend E2E Tests đạt | Playwright Chromium (`E2E_REQUIRE_ADMIN=true`): **4/4 test cases Passed cả 2 lượt liên tiếp** (`46.9s` & `43.5s` local + `E2E_CLEANUP_ENABLED=true`, `0 leaked rows`, `0 skipped`) | **PASS** |
-| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | *(Đang cập nhật Run ID mới cho commit v2.4 ngay sau khi push lên `develop`; mốc v2.3 trước đó tại [`46674211300`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46674211300) đã PASS 5/5 jobs).* | **PENDING_PUSH** |
-| 21 | Không còn credential mặc định/secret hardcode Production | Quét toàn bộ repo + 21 commits lịch sử bằng **Gitleaks** (`no leaks found`); tách hoàn toàn `admin@eproject.com` sang Dev seed + `ProductionAdminBootstrapper`; GitHub **Secret Scanning & Push Protection** đã bật (`enabled` qua GitHub API). | **PASS** |
+| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | Commit `fe7b2e374bffaef790fbe028656041b9eb481baf` (`F-01` → `F-05`) trên `develop`: **5/5 jobs `success`** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright` với `4 passed (37.5s)` và `E2E_REQUIRE_ADMIN=true`).<br>• Run `push` (`develop`): [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988)<br>• Run `pull_request`: [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) | **PASS** |
+| 21 | Không còn credential mặc định/secret hardcode Production | Quét toàn bộ repo + 23 commits lịch sử bằng **Gitleaks** (`no leaks found`); tách hoàn toàn `admin@eproject.com` sang Dev seed + `ProductionAdminBootstrapper`; GitHub **Secret Scanning & Push Protection** đã bật (`enabled` qua GitHub API). | **PASS** |
 | 22 | Không còn lỗi bảo mật nghiêm trọng chưa xử lý trong audit | Khắc phục toàn bộ `P0`, `P1` và `R-01`–`R-10`; kết nối SMTP TLS provider ngoài ở Staging/Production chưa test thực tế theo quyết định `R-08` | **PASS (Scope Dev/Local; R-08 SMTP Prod chưa test)** |
 | 23 | Project Report hoàn chỉnh | [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục) | **PASS** |
 | 24 | ERD đầy đủ cho 4 Databases | [DATABASE_DOCUMENTATION.md](./DATABASE_DOCUMENTATION.md) + 4 ERD `.mmd` (`IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) | **PASS** |

@@ -5,7 +5,7 @@
 > **Ngày cập nhật:** 01/12/2026  
 > **Phiên bản hệ thống:** `v2.4-hardened`  
 > **Kiến trúc:** .NET 10 Microservices (Database-per-service: `IdentityDb`, `DonationDb`, `ContentDb`, `NotificationDb`) + YARP API Gateway (`:5169`) + Redis 7 Distributed Rate Limiting + RabbitMQ/MassTransit Transactional Outbox (AES-256-GCM AAD, retry thống nhất `MaxDeliveryAttempts=4`) + Mailpit (Dev) + React 19 Client (`:5173`)  
-> **Trạng thái tổng thể:** Đã hoàn tất **100% Phần I–IV, Hardening v2.2/v2.3 (`FIX-01`–`FIX-09`) và Hoàn thiện Cuối v2.4 (`F-01`–`F-05`)** — tách hoàn toàn Admin seed dev & `ProductionAdminBootstrapper`, Lease heartbeat fail-closed, retry `MaxDeliveryAttempts=4` + Ops redrive `allow-redrive`, dọn E2E theo `E2E_TEST_RUN_ID`, **78** Unit Tests, **16** Integration Tests, **15** Vitest, **4/4 Playwright E2E x2 lượt liên tiếp (`0 leaked`)**, quét Gitleaks (`21 commits, 0 leaks`), GitHub Secret Scanning & Push Protection `enabled`, và backup/trial restore 4 DB (`20261201_231236`). Ghi nhận lưu ý `R-08` (chưa test SMTP TLS provider thật ngoài Staging/Production) và đính kèm Certificate khi được cấp (`R-09`).
+> **Trạng thái tổng thể:** Đã hoàn tất **100% Phần I–IV, Hardening v2.2/v2.3 (`FIX-01`–`FIX-09`) và Hoàn thiện Cuối v2.4 (`F-01`–`F-05`) trên cả Local & CI nhánh `develop`** — tách hoàn toàn Admin seed dev & `ProductionAdminBootstrapper`, Lease heartbeat fail-closed, retry `MaxDeliveryAttempts=4` + Ops redrive `allow-redrive`, dọn E2E theo `E2E_TEST_RUN_ID`, **78** Unit Tests, **16** Integration Tests, **15** Vitest, **4/4 Playwright E2E x2 lượt liên tiếp (`0 leaked`)**, **GitHub Actions CI Run `46702463988` & PR `46702484910` (`5/5 jobs success`)**, quét Gitleaks (`23 commits, 0 leaks`), GitHub Secret Scanning & Push Protection `enabled`, và backup/trial restore 4 DB (`20261201_231236`). Ghi nhận lưu ý `R-08` (chưa test SMTP TLS provider thật ngoài Staging/Production) và đính kèm Certificate khi được cấp (`R-09`).
 
 ---
 
@@ -14,7 +14,7 @@
 ```mermaid
 flowchart TD
     M1["🟢 Phần I (Mục 1–6): P0 Bảo mật Cốt lõi\nEmail Verify, Reset Link, Tracking không PII, SMTP TLS, Secrets"] --> M2["🟢 Phần II & v2.2–v2.4 (Mục 7–16, F-01..05)\nProd Admin Bootstrap, Heartbeat Fail-Closed, Retry=4 & Redrive, AES-GCM Outbox, Redis Fail-Closed"]
-    M2 --> M3["🟢 Phần III (Mục 17–20): Kiểm thử & GitHub CI\n78 Unit + 15 Vitest + 16 Integration + 4/4 E2E x2 + Gitleaks Clean"]
+    M2 --> M3["🟢 Phần III (Mục 17–20): Kiểm thử & GitHub CI\n78 Unit + 15 Vitest + 16 Integration + 4/4 E2E x2 + Run 46702463988 (5/5 Green)"]
     M3 --> M4["🟢 Phần IV (Mục 21–26, R-05..R-10): Tài liệu & Bàn giao\nProject Report, 4 ERD, Testing Docs, Backup 4 DB (20261201_231236), Clean Source + Artifacts ZIP"]
 ```
 
@@ -23,7 +23,7 @@ flowchart TD
 | **Nền tảng & Chức năng Core** | Microservices `Identity.Api`, `Donation.Api`, `Content.Api`, `Notification.Api`, `ApiGateway`; Redis 7; React 19 Client & Admin Portal (Neoclassical Botanical `DESIGN.md`, USD $1–$100.000, i18n VI/EN). | 🟢 **HOÀN THÀNH** | Build & chạy full stack qua `start.ps1` |
 | **Phần I — P0 Bảo mật (Mục 1–6)** | Fix Email Verification E2E, Resend/Forgot chống enumeration, `PublicDonationTrackResponse` + SHA-256 token 256-bit, bỏ bypass SSL SMTP, Password Reset `FrontendBaseUrl`, quản lý `.env`/secrets. | 🟢 **HOÀN THÀNH** | Verified via `P0SecurityTests`, Integration & E2E |
 | **Phần II — P1 & v2.2–v2.4 (`F-01`..`F-04`)** | Tách Admin Dev seed & `ProductionAdminBootstrapper`, Heartbeat fail-closed + retry `MaxDeliveryAttempts=4` + Ops `allow-redrive`, `HttpOnly` Cookie + CSRF, HMAC v2 Idempotency `409` + bỏ HTTP `TrackingToken`, Outbox AES-256-GCM AAD, `NotificationDb`, Friend Invitation + Redis fail-closed, dọn E2E theo `E2E_TEST_RUN_ID`, `docker-compose.prod.yml`. | 🟢 **HOÀN THÀNH** | Verified via `V22HardeningTests`, `V23PostAuditTests`, `V24ClosureTests` & `docker compose config` |
-| **Phần III — Testing, QA & GitHub CI (Mục 17–20)** | Backend Unit + Integration trên SQL Server 2022/RabbitMQ/Redis/Mailpit thật, Vitest/Vite build, Playwright E2E Chromium headless x2 lượt liên tiếp (`0 leaked`), Gitleaks & `.github/workflows/ci.yml`. | 🟢 **ĐẠT LOCAL (Đồng bộ CI v2.4)** | **78 Unit, 15 Vitest, 16 Integration, 4/4 E2E x2 Passed, Gitleaks 0 leaks** |
+| **Phần III — Testing, QA & GitHub CI (Mục 17–20)** | Backend Unit + Integration trên SQL Server 2022/RabbitMQ/Redis/Mailpit thật, Vitest/Vite build, Playwright E2E Chromium headless x2 lượt liên tiếp (`0 leaked`) & CI (`37.5s`), Gitleaks & `.github/workflows/ci.yml`. | 🟢 **ĐẠT LOCAL & CI** | **78 Unit, 15 Vitest, 16 Integration, 4/4 E2E Passed, CI Run `46702463988` (5/5 Green), Gitleaks `23 commits / 0 leaks`** |
 | **Phần IV — Tài liệu & Bàn giao (Mục 21–26)** | `docs/PROJECT_REPORT.md`, `docs/DATABASE_DOCUMENTATION.md` + **4 ERD** `.mmd`, `docs/TESTING_DOCUMENTATION.md`, `docs/DEMO_SCRIPT.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/STATUS_MAIL_2.md`, Backup/Trial Restore **4 DB** + SHA-256, 0 absolute local links, đóng gói tách biệt Source & Artifacts. | 🟢 **HOÀN THÀNH** | Toàn bộ tài liệu khớp schema, CI & kết quả test mới nhất |
 
 ---
