@@ -1,7 +1,8 @@
 # Tài liệu Kiểm thử (Testing Documentation) — Give-AID NGO Platform
 
 **Phiên bản hệ thống:** v2.5 (Hoàn thiện Luồng Nghiệp vụ v1.0: Giai đoạn 1–5, `BW-01` → `BW-18`)  
-**Thời điểm chạy kiểm thử gần nhất:** 04/12/2026  
+**Thời điểm chạy kiểm thử gần nhất:** 08/12/2026
+
 **Mục tiêu:** Tổng hợp chiến lược kiểm thử, test cases, kết quả thực tế (`.trx`, `coverage.cobertura.xml`, Vitest, Playwright E2E lặp lại + CI report, 4-DB Backup/Restore, Gitleaks), các lỗi đã phát hiện/khắc phục và bảng nghiệm thu **20 AC Criteria (SRS)** + **29 Tiêu chí Nghiệm thu cuối**.
 
 ---
@@ -21,7 +22,21 @@
 
 ---
 
-## 2. Kết quả Tổng hợp Các Đợt Chạy Kiểm thử (04/12/2026 — Hoàn thiện Luồng Nghiệp vụ `BW-01` → `BW-18` & `BIZ-19` → `BIZ-21`)
+## 2. Kết quả trên commit bàn giao dc63593
+
+Commit bàn giao `dc63593` trên `develop` đạt **193/193 test** và **5/5 job CI** ngày 08/12/2026. Kết quả gồm 106/106 backend unit, 27/27 integration, 51/51 Vitest và 9/9 Playwright Chromium. Invite Friend và ca cleanup có dữ liệu lời mời nằm ngoài phạm vi nghiệm thu. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782)
+
+| Kiểm tra | Kết quả | Bằng chứng CI |
+| --- | --- | --- |
+| Backend unit | 106/106 | unit-test-results |
+| Integration | 27/27 | integration-test-results |
+| Frontend | 51/51 Vitest, lint, typecheck và build đạt | Log job frontend |
+| Playwright Chromium | 9/9 | playwright-report |
+| Gitleaks | Đạt | Log job Secret Scan |
+
+AC-20 đạt ở cả 9 luồng demo trên DB riêng, 149–1.250 ms với một mẫu mỗi luồng. [Demo, số đo và RAM/OOM](COMPLETION_PLAN.md)
+
+### Lịch sử kiểm thử 04/12/2026
 
 | Hạng mục kiểm thử | Lệnh thực thi | Kết quả quan sát | Bằng chứng / Artifact |
 |---|---|---|---|
@@ -49,7 +64,7 @@
 
 ---
 
-## 3. Unit Testing Checklist (`GiveAid.Tests` & Vitest)
+## 3. Unit Testing Checklist lịch sử
 
 > **Cập nhật R-06:** Tính năng **Friend Invitation** đã được khôi phục đầy đủ kèm lớp `InvitationTests`, kiểm chứng tự mời bị chặn, validation, danh tính từ JWT claims, AES-GCM Outbox, Consumer HTML encoding và Redis rate limiting.
 
@@ -60,7 +75,7 @@
 | `P0SecurityTests` | [P0SecurityTests.cs](../backend/Tests/GiveAid.Tests/P0SecurityTests.cs) | `RegisterAsync` không cấp JWT/RefreshToken và gửi Event có `UserId`; chặn Login khi `!EmailConfirmed`; `VerifyEmailAsync` xác nhận lần đầu & từ chối dùng lại; Resend/Forgot chống enumeration & rate limit; `MailKitEmailSender` ép TLS ở Production & HTML-encode link/input. | **PASS** |
 | `P1TechnicalTests` | [P1TechnicalTests.cs](../backend/Tests/GiveAid.Tests/P1TechnicalTests.cs) | `LoginAsync` Lockout 5 lần sai & reset khi login đúng; `PasswordPolicy` đồng bộ; `RefreshTokenAsync` phát hiện reuse, thu hồi toàn bộ token user & chạy cookie-only; `CsrfTokenService` kiểm tra chữ ký & Origin; `CardValidationHelper` (Luhn 16 số, expiry MM/YY, CVV); `DonationService` retry SQL collision & replay `IdempotencyKey`; Notification consumer dedup `MessageId`. | **PASS** |
 | `Part3UnitTests` (`PermissionTests`, `AuthServiceTests`, `EmailVerificationTests`, `PasswordResetTests`, `PasswordPolicyTests`, `EmailTemplateSecurityTests`, `DonationTrackingSecurityTests`) | [Part3UnitTests.cs](../backend/Tests/GiveAid.Tests/Part3UnitTests.cs) | `PermissionAuthorizationHandler` kiểm tra Auth/Admin/Claim; Login/Refresh chặn user inactive hoặc chưa verify; `RevokeAll` xóa phiên; Verify từ chối arg/token sai; ResetPassword từ chối token sai & thu hồi RefreshToken khi thành công; chặn weak/common passwords & validate DTO; kiểm tra URL https & HTML escape; tracking từ chối token giả mạo và chỉ serialize trường công khai. | **PASS** |
-| `V22HardeningTests` (`DonationIdempotencyTests`, `OutboxEncryptionTests`, `DurableConsumerIdempotencyTests`, `InvitationTests`) | [V22HardeningTests.cs](../backend/Tests/GiveAid.Tests/V22HardeningTests.cs) | • **R-01:** Canonical HMAC-SHA256 không chứa PAN/CVV, key rotation `PreviousKeys`, `409 IDEMPOTENCY_KEY_CONFLICT`, cô lập theo `IdempotencyScope`, `TrackingToken == null` khi replay/tạo mới.<br>• **R-03:** AES-256-GCM nonce duy nhất mỗi lần mã hóa, AAD fail khi sửa `MessageId`/`EventType`/`PayloadVersion`, xoay vòng khóa `PreviousKeys`, từ chối plaintext.<br>• **R-02:** `SqlNotificationDeduplicationStore` giữ lease khi đang xử lý, reclaim lease hết hạn tăng `AttemptCount`, chuẩn hóa `LastErrorCode` không PII, xóa batch retention terminal rows mà giữ nguyên active lease.<br>• **R-06:** `ContentCmsService.SendFriendInvitationAsync` chặn self-invite & lưu atomic UoW; `FriendInvitationRequestedConsumer` giải mã AAD + HTML-encode; `RedisFixedWindowStore` chặn vượt ngưỡng & fail-fast khi `RequireDistributed=true`. | **PASS** |
+| `V22HardeningTests` (`DonationIdempotencyTests`, `OutboxEncryptionTests`, `DurableConsumerIdempotencyTests`, `InvitationTests`) | [V22HardeningTests.cs](../backend/Tests/GiveAid.Tests/V22HardeningTests.cs) | • **R-01:** Canonical HMAC-SHA256 không chứa PAN/CVV, key rotation `PreviousKeys`, `409 IDEMPOTENCY_KEY_CONFLICT`, cô lập theo `IdempotencyScope`, `TrackingToken == null` khi replay/tạo mới.<br>• **R-03:** AES-256-GCM nonce duy nhất mỗi lần mã hóa, AAD fail khi sửa `MessageId`/`EventType`/`PayloadVersion`, xoay vòng khóa `PreviousKeys`, từ chối plaintext.<br>• **R-02:** `SqlNotificationDeduplicationStore` giữ lease khi đang xử lý, reclaim lease hết hạn tăng `AttemptCount`, chuẩn hóa `LastErrorCode` không PII, xóa batch retention terminal rows mà giữ nguyên active lease.<br>• **R-06:** `ContentCmsService.SendFriendInvitationAsync` chặn self-invite & lưu atomic UoW; `FriendInvitationRequestedConsumer` giải mã AAD + HTML-encode; `RedisFixedWindowStore` chặn vượt ngưỡng & fail-fast khi `RequireDistributed=true`. | **Lịch sử. Các ca Invite Friend nằm ngoài bàn giao.** |
 | `V23PostAuditTests` (`TrackingTokenRotationSecurityTests`, `DonationFingerprintV2Tests`, `DurableInboxLeaseAndRetryTests`, `RedisFailClosedAndRetryAfterTests`) | [V23PostAuditTests.cs](../backend/Tests/GiveAid.Tests/V23PostAuditTests.cs) | • **FIX-01:** Gỡ bỏ thuộc tính `TrackingToken` khỏi DTO HTTP tạo mới & xoay vòng; rollback hash cũ nếu gửi email Outbox lỗi.<br>• **FIX-02:** Canonical v2 kiểm tra đủ `DonorPhone`/`Notes`/`PaymentMethod`/`SimulateFailure` & phân biệt thẻ khác PAN trùng 4 số cuối (`409`).<br>• **FIX-05/06/07:** `RenewLeaseAsync` + heartbeat hủy token & ném `LeaseLostException`, bỏ fallback `IMemoryCache`, `PermanentNotificationException` vào `DeadLettered` không retry.<br>• **FIX-08/09:** Staging/Production bỏ qua `REDIS_REQUIRED=false`, bắt buộc Redis + password, fail-closed `DistributedRateLimiterUnavailableException`, xuất `Retry-After` chuẩn trên 429. | **PASS** |
 | `DonationServiceTests` | [DonationServiceTests.cs](../backend/Tests/GiveAid.Tests/DonationServiceTests.cs) | Giao dịch hợp lệ lưu hash & xếp hàng email (không còn thuộc tính `TrackingToken` trên DTO); xoay vòng trả `RequestAccepted` & vô hiệu token cũ; mô phỏng thẻ lỗi lưu `Failed` và bỏ qua email; Cause inactive bị từ chối; Tracking bắt buộc token & loại bỏ PII. | **PASS** |
 | `TokenServiceTests` | [TokenServiceTests.cs](../backend/Tests/GiveAid.Tests/TokenServiceTests.cs) | Access Token chứa đúng claim roles/permissions; Refresh Token sinh chuỗi ngẫu nhiên mật mã duy nhất. | **PASS** |
@@ -77,7 +92,7 @@
 | [authPages.test.tsx](../frontend/src/__tests__/authPages.test.tsx) | 3 | `VerifyEmailPage` gọi `POST /api/auth/verify-email` thành công / thất bại; `authService.verifyEmail` & `resendVerificationEmail` gọi đúng endpoint. | **PASS** |
 | [components.test.tsx](../frontend/src/__tests__/components.test.tsx) | 2 | Render & kiểm tra quyền menu Mailpit ở `AppHeader`, `FooterSection`. | **PASS** |
 | `services.test.ts` -> [services.test.ts](../frontend/src/__tests__/services.test.ts) | 4 | Chuẩn hóa tham số, `rotateTrackingToken` & kết nối HTTP service layer. | **PASS** |
-| [v22Features.test.tsx](../frontend/src/__tests__/v22Features.test.tsx) | 3 | Hook `useDonationIdempotencyKey` (v2, Web Crypto, khôi phục `sessionStorage` không PII/PAN/CVV); `InviteFriendModal` chặn tự mời & gửi payload; HTTP `429` + `Retry-After` hiển thị thời gian chờ & không auto-retry. | **PASS** |
+| [v22Features.test.tsx](../frontend/src/__tests__/v22Features.test.tsx) | 3 | Hook `useDonationIdempotencyKey` (v2, Web Crypto, khôi phục `sessionStorage` không PII/PAN/CVV); `InviteFriendModal` chặn tự mời & gửi payload; HTTP `429` + `Retry-After` hiển thị thời gian chờ & không auto-retry. | **Lịch sử. Các ca Invite Friend nằm ngoài bàn giao.** |
 
 ---
 
@@ -96,7 +111,7 @@ Tất cả chạy qua `WebApplicationFactory` nối với **SQL Server 2022**, *
 | `DonationIntegrationTests.EndToEndDonation_PersistsTrackingHash_SendsMailpitEmail_IsIdempotent_AndProtectsPii` | Donate với `IdempotencyKey` -> JSON không có thuộc tính `trackingToken`; replay cùng mã GD; đổi `amount`/`donorPhone`/`notes` cùng key trả **`409 Conflict`**; Mailpit nhận link tracking; xoay vòng `rotate-token` không lộ token qua HTTP, gửi token mới qua Mailpit và vô hiệu token cũ (`404`). | **PASS** |
 | `V22ResilienceAndSecurityTests.OutboxPersistence_ContainsZeroPlaintext_AndSupportsKeyRotationAcrossWorkerRestart` | **R-03:** Xác minh `[OutboxMessage].[Body]` trong SQL **không chứa plaintext** email/sender/message (chỉ có `v1:<KeyId>:<nonce>:<ct>:<tag>`); consumer dùng khóa mới + `PreviousKeys` giải mã thành công event mã hóa bằng khóa cũ qua RabbitMQ và gửi tới Mailpit. | **PASS** |
 | `V22ResilienceAndSecurityTests.NotificationDb_DeduplicatesAcrossMultipleWorkerInstances_AndExposesAtLeastOnceLeaseBoundary` | **R-02 / FIX-05:** 2 `Notification.Api` instances đồng thời chia sẻ `NotificationDb` & RabbitMQ chỉ gửi **đúng 1 email** Mailpit với 1 dòng `Succeeded`; kiểm chứng `RenewLeaseAsync`, reclaim (`AttemptCount = 2`) và `LeaseLost` cho lease cũ trên SQL Server thật. | **PASS** |
-| `V22ResilienceAndSecurityTests.FriendInvitation_RejectsSelfInvite_DeliversToMailpit_AndEnforcesRedisDistributedRateLimitAcrossInstances` | **R-06 / FIX-09:** `POST /api/content/invitations` chặn tự mời (`400`), gửi HTML-encoded email mời tới Mailpit; **2 `Content.Api` instances** chia sẻ cùng Redis container với limit 3 request cho cùng User -> request thứ 4 sang instance 2 nhận **`429 TooManyRequests`** kèm header **`Retry-After`**. | **PASS** |
+| `V22ResilienceAndSecurityTests.FriendInvitation_RejectsSelfInvite_DeliversToMailpit_AndEnforcesRedisDistributedRateLimitAcrossInstances` | **R-06 / FIX-09:** `POST /api/content/invitations` chặn tự mời (`400`), gửi HTML-encoded email mời tới Mailpit; **2 `Content.Api` instances** chia sẻ cùng Redis container với limit 3 request cho cùng User -> request thứ 4 sang instance 2 nhận **`429 TooManyRequests`** kèm header **`Retry-After`**. | **Lịch sử. Các ca Invite Friend nằm ngoài bàn giao.** |
 | `V22ResilienceAndSecurityTests.ProductionRateLimiter_WithoutRedisOrWhenDisconnected_FailsClosedWithNoInMemoryFallback` | **FIX-08:** Gateway trong Production thiếu Redis (kể cả `REDIS_REQUIRED=false`) fail-fast khi khởi động; endpoint có Redis mất kết nối trả **`503`** (không fallback In-Memory `200`). | **PASS** |
 | `V22ResilienceAndSecurityTests.CorruptedNotificationPayload_RoutesDirectlyToDeadLettered_WithoutRetry` | **FIX-07:** Payload giải mã hỏng gửi qua RabbitMQ thật đi thẳng sang `DeadLettered` (`AttemptCount = 1`) không retry. | **PASS** |
 | `V24ClosureIntegrationTests.IdentityCleanSqlAndDevSeedAndProdBootstrap_BehavePerEnvironmentPolicy` | **F-01:** `01_IdentityDb_Full.sql` sạch trên SQL Server thật (`0` tài khoản `admin@eproject.com`, giữ đủ roles/permissions); `ProductionAdminBootstrapper` tạo Admin Production hợp lệ; `01_IdentityDb_DevelopmentSeed.sql` chạy 2 lần tạo đúng 1 Admin Development. | **PASS** |
@@ -106,7 +121,7 @@ Tất cả chạy qua `WebApplicationFactory` nối với **SQL Server 2022**, *
 
 ---
 
-## 5. E2E Test Cases (`Playwright Chromium — 4/4 Test Cases trên 2 Spec Files Passed`)
+## 5. Kịch bản E2E của lượt nghiệm thu v2.4
 
 Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright.config.ts)) trên toàn bộ stack khởi động từ `start.ps1`, với `E2E_REQUIRE_ADMIN=true` và `E2E_TEST_RUN_ID`:
 
@@ -157,10 +172,10 @@ Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright
 | 14 | Friend Invitation hoạt động từ FE -> BE/Email & Redis 429 | Ngoài phạm vi bản web bàn giao. Bộ lọc CI cũng loại ca cleanup có dữ liệu lời mời. | **Ngoài phạm vi** |
 | 15 | RabbitMQ, AES-GCM Outbox & `NotificationDb` Deduplication | `OutboxEncryptionTests`, `DurableConsumerIdempotencyTests`, `V22ResilienceAndSecurityTests` (zero plaintext Outbox, key rotation, 2-worker dedup) | **PASS** |
 | 16 | Refresh Token Rotation, HttpOnly Cookie & CSRF | `P1TechnicalTests`, `ApiGatewayYarpSecurityTests`, `auth-security.spec.ts` | **PASS** |
-| 17 | Backend Unit Tests & Frontend Vitest đạt | `GiveAid.Tests`: **78/78 Passed**; Vitest: **5 files / 15 tests Passed** | **PASS** |
-| 18 | Backend Integration Tests đạt | `GiveAid.IntegrationTests`: **16/16 Passed** (`31s` Testcontainers thật) | **PASS** |
-| 19 | Frontend E2E Tests đạt | Playwright Chromium (`E2E_REQUIRE_ADMIN=true`): **4/4 test cases Passed cả 2 lượt liên tiếp** (`46.9s` & `43.5s` local + `E2E_CLEANUP_ENABLED=true`, `0 leaked rows`, `0 skipped`) | **PASS** |
-| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | Commit `fe7b2e374bffaef790fbe028656041b9eb481baf` (`F-01` → `F-05`) trên `develop`: **5/5 jobs `success`** (`secret-scan`, `backend-unit`, `backend-integration`, `frontend`, `e2e-playwright` với `4 passed (37.5s)` và `E2E_REQUIRE_ADMIN=true`).<br>• Run `push` (`develop`): [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988)<br>• Run `pull_request`: [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) | **PASS** |
+| 17 | Backend unit và Vitest | 106/106 backend unit, 51/51 Vitest. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **PASS** |
+| 18 | Backend Integration Tests đạt | 27/27 trên DB thử nghiệm. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **PASS** |
+| 19 | Frontend E2E Tests đạt | Chromium 9/9 trên DB thử nghiệm, có Admin. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **PASS** |
+| 20 | GitHub Actions CI đạt trên nhánh mục tiêu | 5/5 trên `dc63593`, nhánh `develop`. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **PASS** |
 | 21 | Không còn credential mặc định/secret hardcode Production | Quét toàn bộ repo + 23 commits lịch sử bằng **Gitleaks** (`no leaks found`); tách hoàn toàn `admin@eproject.com` sang Dev seed + `ProductionAdminBootstrapper`; GitHub **Secret Scanning & Push Protection** đã bật (`enabled` qua GitHub API). | **PASS** |
 | 22 | Không còn lỗi bảo mật nghiêm trọng chưa xử lý trong audit | Khắc phục toàn bộ `P0`, `P1` và `R-01`–`R-10`; kết nối SMTP TLS provider ngoài ở Staging/Production chưa test thực tế theo quyết định `R-08` | **PASS (Scope Dev/Local; R-08 SMTP Prod chưa test)** |
 | 23 | Project Report hoàn chỉnh | [PROJECT_REPORT.md](./PROJECT_REPORT.md) (13/13 mục) | **PASS** |

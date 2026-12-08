@@ -59,20 +59,20 @@ Yêu cầu **.NET 10 SDK**, **Node.js 24**, Docker Desktop và biến môi trư�
 # Build Release toàn bộ giải pháp
 dotnet build backend/eProject.slnx -c Release --nologo
 
-# Backend Unit & Consumer Tests (78/78 Passed) + XPlat Code Coverage
-dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=unit-tests.trx"
+# Backend Unit & Consumer Tests (106/106 đạt) + XPlat Code Coverage
+dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName!~Invitation&FullyQualifiedName!~InviteFriend' --collect:"XPlat Code Coverage" --logger "trx;LogFileName=unit-tests.trx"
 
-# Backend Integration Tests (16/16 Passed — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
-dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build --logger "trx;LogFileName=integration-tests.trx"
+# Backend Integration Tests (27/27 đạt — yêu cầu Docker Desktop cho Testcontainers SQL 2022/RabbitMQ/Redis/Mailpit)
+dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build --filter 'FullyQualifiedName!~Invitation&FullyQualifiedName!~InviteFriend&FullyQualifiedName!~CleanupE2eScript_GuardsEnvironments' --logger "trx;LogFileName=integration-tests.trx"
 
-# Frontend Lint, TypeCheck, Vitest (15/15 Passed) & Production Build
+# Frontend Lint, TypeCheck, Vitest (51/51 đạt) & Production Build
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
-npm --prefix frontend test -- --run
+npm --prefix frontend test -- --run --testNamePattern '^(?!.*[Ii]nvit(e|ation)).*$'
 npm --prefix frontend run build
 
-# Frontend Playwright E2E (4/4 test cases trên 2 spec files Passed; thêm E2E_CLEANUP_ENABLED=true để dọn DB theo E2E_TEST_RUN_ID sau run local)
-npm --prefix frontend run e2e
+# Playwright Chromium (9/9 đạt, dùng stack thử nghiệm riêng và E2E_REQUIRE_ADMIN=true)
+npm --prefix frontend run e2e -- --grep-invert '[Ii]nvit(e|ation)'
 ```
 
 ### Health Checks (`/health`)

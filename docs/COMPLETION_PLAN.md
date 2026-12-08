@@ -1,16 +1,16 @@
 # Kế hoạch hoàn thiện Give-AID
 
-**Cập nhật:** 08/12/2026 · **Nhánh bàn giao:** `develop` · **Commit mã nguồn sau merge:** [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/1b8fdea919fa6f64456fa9d10f2aa482d6223502)
+**Cập nhật:** 08/12/2026 · **Nhánh bàn giao:** `develop` · **Commit đã nghiệm thu:** [`dc63593`](https://github.com/HuyNguyen2610205/eProject/commit/dc635932bc928c5f0c1c74e22d88e68085812243) · **Commit mã nguồn sau merge:** [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/1b8fdea919fa6f64456fa9d10f2aa482d6223502)
 
 ## Trạng thái bàn giao
 
-**Đã chốt commit bản web và hoàn tất CI.** Trước khi bàn giao cần bổ sung bằng chứng demo, đo AC-20, đồng bộ hồ sơ và chốt các rủi ro phụ thuộc còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
+**Đã chốt commit bản web và hoàn tất CI.** Đã lưu bằng chứng demo và đo AC-20 cho chín luồng ưu tiên. Hồ sơ QA đã đồng bộ. Các quyết định về rủi ro phụ thuộc vẫn còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
 
 Phạm vi kế hoạch là **bản web để demo và bàn giao đồ án**, đối chiếu theo FR/AC trong repo. **Invite Friend (FR-18, AC-16) nằm ngoài phạm vi và không tính vào nghiệm thu.** Quyên góp dùng thanh toán giả lập, Monthly Pledge là cam kết. Newsletter và PDF Statement giữ trạng thái *Coming Soon* theo BIZ-19/20. Staging/Production và Android có checklist riêng nếu được đưa vào bản giao. Hai tệp đề gốc `NGO-website.doc` và `Project Specification - NGO.DOC` chưa có trong workspace để đối chiếu độc lập. [Báo cáo dự án và ma trận nghiệm thu](PROJECT_REPORT.md)
 
 ## Bằng chứng CI trên commit bàn giao
 
-Bản web trên [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/1b8fdea919fa6f64456fa9d10f2aa482d6223502) đã tích hợp ba PR theo thứ tự bên dưới. Give-AID CI chạy lại toàn bộ trên sự kiện push vào `develop` và đạt **5/5 job**. Gitleaks, lint, typecheck và build đều đạt. [GitHub Actions #39](https://github.com/HuyNguyen2610205/eProject/actions/runs/48066692850)
+Bản web trên [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/1b8fdea919fa6f64456fa9d10f2aa482d6223502) đã tích hợp ba PR theo thứ tự bên dưới. CI #39 đã xác nhận mã nguồn sau merge. CI #41 chạy lại trên `dc63593` và đạt **5/5 job** cùng kết quả bên dưới. Gitleaks, lint, typecheck và build đều đạt. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782)
 
 | Bộ kiểm thử | Kết quả |
 | --- | ---: |
@@ -24,9 +24,9 @@ Bản web trên [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/
 - [PR #3](https://github.com/HuyNguyen2610205/eProject/pull/3) · Phiên khách thấy nhà tài trợ theo thứ tự Admin đặt trong mục riêng tại `/partners`. Qua Gateway, hai phiên độc lập xác nhận thêm, sửa, đổi thứ tự, ẩn và xóa. Danh sách đầy đủ yêu cầu quyền Admin.
 - [PR #4](https://github.com/HuyNguyen2610205/eProject/pull/4) · Vitest mô phỏng 5xx, timeout, mất mạng, phục hồi 503 → 200 bằng nút Thử lại ở VI/EN và chuyển slug khi phản hồi cũ đến muộn. Integration xác nhận HTTP 200 với bài đã xuất bản và 404 với bài ẩn hoặc slug không tồn tại.
 
-Bộ lọc loại Invite Friend cùng ca cleanup có dữ liệu lời mời. Báo cáo của lượt chạy gồm `unit-test-results`, `integration-test-results` và `playwright-report`. [GitHub Actions #39](https://github.com/HuyNguyen2610205/eProject/actions/runs/48066692850)
+Bộ lọc loại Invite Friend cùng ca cleanup có dữ liệu lời mời. Báo cáo của lượt chạy gồm `unit-test-results`, `integration-test-results` và `playwright-report`. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782)
 
-## Kiểm thử local và RAM trên commit sau merge, ngày 08/12/2026
+## Kiểm thử local và RAM trên commit mã nguồn 1b8fdea, ngày 08/12/2026
 
 Hai bộ chạy lần lượt trên các stack thử nghiệm tách biệt, với SQL Server Docker, RabbitMQ, Redis và Mailpit theo giới hạn trong Compose. Playwright có tài khoản Admin riêng và dùng DB sạch. Stack dev tiếp tục chạy trong lúc đo. [Docker Compose](../docker-compose.yml) · [Cấu hình RAM và cách áp dụng](DEPLOYMENT_GUIDE.md#34-theo-dõi-và-giới-hạn-ram-trên-windows-với-docker-desktop-wsl-2)
 
@@ -60,6 +60,26 @@ Trước ba PR, commit `891ecd8` đạt 162/162 test và 5/5 job. Khi kiểm th�
 | Nâng cấp DB | Khôi phục được cả bốn DB từ bản `20261201_231236`. Cả hai lượt migration giữ 19 campaign, 40 quyên góp, 4 chương trình, 9 đơn đăng ký và 5 câu hỏi cũ. Playwright trên bản khôi phục xác nhận tạo được campaign, quyên góp, đăng ký chương trình và câu hỏi mới. |
 | Áp dụng RAM và sao lưu dev | Xác minh đủ 4 bản sao SQL và 3 bản sao volume Docker. Sau khi khởi động lại WSL, Docker Desktop và project, số bản ghi trên cả 7 bảng SQL đối chiếu giữ nguyên. Mailpit còn đủ 2 thư cũ theo ID và RabbitMQ mở lại đúng node với 6 hàng đợi bền vững. Bản sao lưu và manifest SHA‑256 nằm tại `%USERPROFILE%/GiveAid-backups/ram-rollout-20261208-160641/`. |
 
+## Demo ba vai trò và AC-20 trên commit dc63593
+
+Ngày 08/12/2026, Playwright Chromium chạy trên Windows, qua Gateway và SQL Server Docker riêng, với RabbitMQ, Redis và Mailpit. Dữ liệu demo gồm một bài đã xuất bản, một bài ẩn và tài khoản thử nghiệm. Ba vai trò sử dụng các phiên trình duyệt độc lập. User xác minh email qua Mailpit trước khi gửi hồ sơ.
+
+Mỗi luồng có một mẫu đo bằng đồng hồ đơn điệu của Playwright. Luồng đọc tính từ lúc gọi mở trang hoặc tải lại đến khi nội dung đích xuất hiện. Luồng ghi tính từ lúc bấm nút đến khi giao diện xác nhận trạng thái mới. Thời gian nhập form, đăng nhập, xác minh email và chụp ảnh nằm ngoài số đo. Trình duyệt tải qua Vite local. Kết quả đối chiếu ngưỡng ≤ 3 giây trên môi trường demo này.
+
+| Vai trò | Luồng và mốc hoàn tất | Thời gian | AC-20 |
+| --- | --- | ---: | --- |
+| Khách | Mở bài About CMS đã xuất bản → tiêu đề bài xuất hiện | 973 ms | Đạt |
+| Khách | Mở bài About CMS chưa xuất bản → hiện trang không tìm thấy | 722 ms | Đạt |
+| Admin | Lưu đối tác tài trợ → tên xuất hiện trong bảng | 309 ms | Đạt |
+| Khách | Mở /partners → thấy nhà tài trợ và mục NGO riêng | 792 ms | Đạt |
+| Admin | Lưu ảnh Gallery → tiêu đề ảnh xuất hiện | 199 ms | Đạt |
+| Admin | Tải lại Gallery → ảnh thử nghiệm vẫn xuất hiện | 1.250 ms | Đạt |
+| User | Gửi hồ sơ Nhà từ thiện → Gateway trả thành công và form chuyển sang trạng thái đã gửi | 149 ms | Đạt |
+| Admin | Bấm duyệt hồ sơ và xác nhận → màn quản trị báo đã cấp quyền | 210 ms | Đạt |
+| User sau khi được duyệt | Mở trang Nhà từ thiện sau khi đăng nhập lại → API thống kê trả thành công và tiêu đề trang xuất hiện | 850 ms | Đạt |
+
+Bằng chứng local nằm tại `%USERPROFILE%/GiveAid-test-results/ram-20261208-201911/playwright/`. Thư mục có chín ảnh PNG, `measurements.json`, `demo-run.log`, báo cáo HTML và kịch bản Playwright. Lượt đầu dừng vì bộ chọn Playwright khớp hai ô trong bảng đối tác. Lượt chạy lại trên DB mới đạt đủ chín luồng. Invite Friend nằm ngoài kịch bản.
+
 ## Việc cần làm theo thứ tự
 
 ### P0 · Sửa danh sách nhà hảo tâm
@@ -84,9 +104,9 @@ Trước ba PR, commit `891ecd8` đạt 162/162 test và 5/5 job. Khi kiểm th�
 
 ### P1 · Hoàn tất hồ sơ và tiêu chí chất lượng
 
-- [ ] Bổ sung bằng chứng demo theo ba vai trò khách, User và Admin, ưu tiên About CMS, Partners, Gallery và duyệt Nhà từ thiện. Lưu kịch bản, kết quả và commit dùng để demo. [Kịch bản demo](DEMO_SCRIPT.md) · [Ma trận kiểm thử](TESTING_DOCUMENTATION.md)
-- [ ] Đo AC-20 theo từng luồng ưu tiên trên dữ liệu demo, ghi mốc bắt đầu, mốc hoàn thành, số đo và điều kiện chạy. Báo cáo cũ ghi AC-20 đạt dựa trên tổng thời lượng Playwright. Cần bằng chứng đo trực tiếp để đối chiếu với ngưỡng `≤ 3 giây`. [Báo cáo dự án, AC-20](PROJECT_REPORT.md)
-- [ ] Đồng bộ số test trong README, báo cáo dự án và hồ sơ QA theo SHA bàn giao. Gom báo cáo `.trx` và Playwright từ CI #39 cùng các CSV RAM/OOM từ lượt local sau merge vào bộ hồ sơ nộp để giữ bằng chứng sau khi artifact GitHub hết hạn. [README](../README.md) · [Báo cáo dự án](PROJECT_REPORT.md) · [Hồ sơ kiểm thử](TESTING_DOCUMENTATION.md)
+- [x] Lưu bằng chứng demo theo vai trò Khách, User và Admin trên commit dc63593.
+- [x] Đo AC-20 cho chín luồng ưu tiên trên DB demo. Cả chín đạt ngưỡng ≤ 3 giây trong lượt đo.
+- [x] Đồng bộ README, báo cáo dự án và hồ sơ QA theo `dc63593`. Gói `GiveAid-handoff-dc63593.zip` lưu ba artifact gốc CI #41, chín ảnh demo, số đo AC-20, CSV RAM/OOM và bản sao tài liệu. [README](../README.md) · [Báo cáo dự án](PROJECT_REPORT.md) · [Hồ sơ kiểm thử](TESTING_DOCUMENTATION.md)
 - [ ] Xử lý hoặc ghi nhận quyết định chấp nhận rủi ro cho ba mục mức cao từ `npm audit --omit=dev` ngày 08/12 (`follow-redirects`, `react-router`, `react-router-dom`). Rà 26 cảnh báo lint, ưu tiên dependency của React hooks và cập nhật trạng thái trong effect ở các màn quyên góp/quản trị. [Lockfile frontend](../frontend/package-lock.json)
 
 ### Sau đánh giá · Chứng nhận
@@ -115,4 +135,4 @@ $env:E2E_REQUIRE_ADMIN = 'true'
 npm --prefix frontend run e2e -- --grep-invert '[Ii]nvit(e|ation)'
 ```
 
-**Điều kiện nộp bản web:** lưu kết quả demo trên commit mã nguồn [`1b8fdea`](https://github.com/HuyNguyen2610205/eProject/commit/1b8fdea919fa6f64456fa9d10f2aa482d6223502), xác nhận AC-20 và hoàn tất hồ sơ QA, gồm quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.
+**Điều kiện nộp bản web:** chốt quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.

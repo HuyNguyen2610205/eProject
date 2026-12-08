@@ -78,7 +78,7 @@ Dự án hoàn thiện theo trình tự **P0 → P1 Chức năng/Kỹ thuật �
 | **Giai đoạn 1 — P0 Security Fixes (Mục 1–6)** | Bảo mật & khôi phục luồng lõi | Sửa Email Verification end-to-end, Resend/Forgot chống enumeration & rate limit, `PublicDonationTrackResponse` + SHA-256 token, bỏ bypass SSL SMTP, link Reset Password dùng `FrontendBaseUrl`, tách toàn bộ secret khỏi source/scripts. | **Hoàn thành** |
 | **Giai đoạn 2 — P1 Chức năng & Kỹ thuật (Mục 7–16)** | Auth, Cookie, Card, Outbox, Docker | Enforce `EmailConfirmed` & `IsActive`, Lockout 5/5, Password Policy 8 ký tự, HttpOnly Cookie + CSRF + single-flight refresh, Luhn 16 số + Expiry + CVV, HTML/URL encoding email, Retry SQL collision + `IdempotencyKey`, Outbox/RabbitMQ user riêng + DLQ, Docker Compose Dev + `docker-compose.prod.yml`. | **Hoàn thành** |
 | **Giai đoạn 3 — Nâng cấp v2.2/v2.3 & Hoàn thiện v2.4 (`F-01` → `F-05`)** | Hardening kiến trúc, DB, vận hành & tính năng | `NotificationDb` (`InitialNotificationDb`), Heartbeat Fail-Closed (`LeaseLost`/`Transient`/`Permanent`) & retry thống nhất `MaxDeliveryAttempts=4` + Ops redrive, AES-256-GCM AAD Outbox, tách Admin Dev seed + `ProductionAdminBootstrapper`, gỡ `TrackingToken` HTTP, khôi phục Friend Invitation + Redis fail-closed, dọn dữ liệu E2E (`Method A` CI / `Method B` `E2E_TEST_RUN_ID`) & tài liệu sạch. | **Hoàn thành & Xác minh Local 100%** |
-| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử đa tầng & Bàn giao | **78** Backend Unit Tests, **15** Vitest, **16** Integration Tests (Testcontainers SQL 2022/RabbitMQ/Mailpit/Redis), **4/4 Playwright E2E** lặp lại 2 lượt liên tiếp (`0` rò rỉ dữ liệu) & CI (`37.5s`) + Gitleaks (`23 commits / no leaks`) + Backup/Restore **4 DBs** (`20261201_231236`). | **PASS 100% Local & CI Run `46702463988` — Chờ SMTP Prod (`R-08`)** |
+| **Giai đoạn 4 — Testing, QA & CI (Mục 17–26)** | Kiểm thử và bàn giao | 106/106 backend unit, 27/27 integration, 51/51 Vitest và 9/9 Playwright Chromium. | **5/5 job** trên `dc63593`. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) |
 
 ---
 
@@ -177,8 +177,8 @@ Hệ thống thiết kế tuân thủ tài liệu chuẩn [DESIGN.md](../DESIGN.
 | 15 | P1 | Outbox AES-256-GCM AAD & `NotificationDb` | `OutboxPayloadProtector.cs`, `MessagingExtensions.cs`, `NotificationDb` (`ProcessedMessages`) | **Đạt (At-least-once + durable deduplication)** |
 | 16 | P1 | Docker Compose Dev & Prod (+ Redis 7) | `docker-compose.yml`, `docker-compose.prod.yml` | **Đạt (`config --quiet` = 0)** |
 | 17 | P1 | Backend Unit Tests + Vitest | `GiveAid.Tests` (**78/78 Passed**), `frontend/src/__tests__` (**15/15 Passed** / 5 files) | **Đạt** |
-| 18 | P1 | Backend Integration Tests | `GiveAid.IntegrationTests` (**16/16 Passed** trên SQL Server, RabbitMQ, Redis & Mailpit thật) | **Đạt** |
-| 19 | P1 | Frontend Playwright E2E | `frontend/e2e/auth-security.spec.ts`, `donation-programmes-admin.spec.ts` (4/4 test cases lặp 2 lượt liên tiếp `0 leaked`, `E2E_REQUIRE_ADMIN=true`) | **Đạt (0 skipped)** |
+| 18 | P1 | Backend Integration Tests | 27/27 qua Gateway và DB thử nghiệm. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **Đạt** |
+| 19 | P1 | Frontend Playwright E2E | 9/9 Chromium với Admin thử nghiệm. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782) | **Đạt** |
 | 20 | P1 | GitHub Actions CI Workflow | `.github/workflows/ci.yml` (`develop`, commit `fe7b2e3`) | **Đạt ([Run 46702463988](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988) · [PR 46702484910](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) — 5/5 jobs `success`)** |
 | 21–26 | P2 | Tài liệu, ERD, Testing Docs, Demo, Deploy, Đóng gói | `docs/*.md`, `docs/erd/*.mmd` (4 ERDs), `README.md`, `BACKLOG.md`, `ROADMAP.md` | **Đạt (01/12/2026)** |
 
@@ -221,7 +221,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 | **AC-17** | User đã đăng nhập đăng ký tham gia Programme và được chặn đăng ký trùng. Khách được chuyển đến trang đăng nhập. | `ContentDb` unique filtered index `(ProgrammeId, UserId)` và Playwright BW-08, Scenario 14. | **PASS local** |
 | **AC-18** | User thường bị chặn khi truy cập Admin bằng URL | `PermissionTests`, `ApiGatewayYarpSecurityTests`, E2E Scenario 15a | **PASS** |
 | **AC-19** | Lỗi trả `ApiResponse` rõ ràng, không lộ stack/token | Unit & Integration Tests across Identity/Donation/Content/Notification | **PASS** |
-| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | Chờ số đo theo từng luồng trên dữ liệu demo. | **Chưa xác nhận** |
+| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | 9 luồng trên DB demo của `dc63593`, mỗi luồng một mẫu, 149–1.250 ms. [Số đo từng luồng](COMPLETION_PLAN.md#demo-ba-vai-trò-và-ac-20-trên-commit-dc63593) | **Đạt trong lượt demo** |
 
 ---
 
@@ -229,7 +229,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 
 Chi tiết bằng chứng đối chiếu từng tiêu chí được trình bày đầy đủ tại mục **Bảng Ma trận 29 Tiêu chí Nghiệm thu** trong [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md).
 
-- **Đã đạt 100% trên Local cho bản hoàn thiện Luồng Nghiệp vụ v1.0 & v1.1 (`BW-01` → `BW-18`, `BIZ-19` → `BIZ-21`) và 29 tiêu chí nghiệm thu:** Backend Release Build `0 Warnings/0 Errors`, **100** Backend Unit Tests (`GiveAid.Tests`), **23** Integration Tests (`GiveAid.IntegrationTests` trên SQL Server/RabbitMQ/Mailpit/Redis thật), Frontend `oxlint` 0 errors / `tsc -b --noEmit` 0 errors / Vitest **16/16** / `vite build`, và **7/7 Playwright E2E** (`2.2m`, `E2E_REQUIRE_ADMIN=true`). *(Lịch sử CI v2.4 trước đó: GitHub Actions Push Run [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988) & PR Run [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) 5/5 jobs `success`, Gitleaks `23 commits / no leaks found`).*
+- Commit bàn giao `dc63593` trên `develop` đạt **193/193 test** và **5/5 job CI** ngày 08/12/2026. Kết quả gồm 106/106 backend unit, 27/27 integration, 51/51 Vitest và 9/9 Playwright Chromium. Invite Friend và ca cleanup có dữ liệu lời mời nằm ngoài phạm vi nghiệm thu. [GitHub Actions #41](https://github.com/HuyNguyen2610205/eProject/actions/runs/48067632782)
 - **Lưu ý vận hành & chứng nhận ngoài mã nguồn (`R-08`, `R-09`):**
   - **Phạm vi SMTP Production/Staging (`R-08`):** Toàn bộ luồng email đã kiểm thử thực tế qua Mailpit Dev (`localhost:1025`/`8025`), giữ nguyên TLS + certificate validation trong `MailKitEmailSender`; **kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này**.
   - **Chứng nhận hoàn thành (`R-09`):** Bản scan/PDF Certificate of Completion chính thức từ Hội đồng sẽ đính kèm vào `docs/certificates/` sau đánh giá cuối kỳ.
