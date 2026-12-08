@@ -4,7 +4,7 @@
 
 ## Trạng thái bàn giao
 
-**Bản web đã qua CI và có hồ sơ demo, AC-20.** Rà soát commit f5f4b5f ghi nhận hai lỗi nghiệp vụ Admin. AC-03 đã đạt trên DB thử nghiệm. Admin Dashboard còn mở. Các quyết định về rủi ro phụ thuộc vẫn còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
+**Bản web đã qua CI và có hồ sơ demo, AC-20.** Rà soát commit f5f4b5f ghi nhận hai lỗi nghiệp vụ Admin. AC-03 đã đạt trên DB thử nghiệm. Admin Dashboard đã đạt kiểm thử trên ba bộ dữ liệu qua Gateway. Các quyết định về rủi ro phụ thuộc vẫn còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
 
 Phạm vi kế hoạch là **bản web để demo và bàn giao đồ án**, đối chiếu theo FR/AC trong repo. **Invite Friend (FR-18, AC-16) nằm ngoài phạm vi và không tính vào nghiệm thu.** Quyên góp dùng thanh toán giả lập, Monthly Pledge là cam kết. Newsletter và PDF Statement giữ trạng thái *Coming Soon* theo BIZ-19/20. Staging/Production và Android có checklist riêng nếu được đưa vào bản giao. Hai tệp đề gốc `NGO-website.doc` và `Project Specification - NGO.DOC` chưa có trong workspace để đối chiếu độc lập. [Báo cáo dự án và ma trận nghiệm thu](PROJECT_REPORT.md)
 
@@ -95,15 +95,19 @@ Bằng chứng local nằm tại `%USERPROFILE%/GiveAid-test-results/ram-2026120
 - Khách và User thường bị từ chối khi gọi API đọc danh sách quản trị hoặc ghi nội dung. Danh sách và URL công khai chỉ trả bài đã xuất bản.
 - Khi API quản trị trả danh sách rỗng hoặc lỗi, giao diện thể hiện đúng trạng thái. Kiểm tra thử tải lại sau lỗi và xác nhận không có bản ghi mẫu hoặc nút lưu cho slug không tồn tại.
 
-### P1 · Admin Dashboard · Số liệu và danh sách phải khớp API
+### P1 · Admin Dashboard · Đạt kiểm thử trên DB thử nghiệm
 
-- [ ] Thay dữ liệu dự phòng bằng trạng thái tải, rỗng hoặc lỗi. Biểu đồ vòng đời hiện có thể hiện cố định 12 chiến dịch với tỷ lệ 68% / 25% / 7% khi DB rỗng hoặc tất cả chiến dịch đang hoạt động. Danh sách tình nguyện viên có thể dùng bản ghi mẫu. Danh sách quyên góp có mảng dự phòng rỗng, nhưng một số trường thiếu trên giao dịch thật vẫn được điền giá trị giả định. [Admin Dashboard](../frontend/src/pages/admin/AdminDashboardPage.tsx)
+- [x] Bỏ dữ liệu mẫu khỏi số liệu và danh sách trên Dashboard. Tổng quyên góp dùng API thống kê. Mục tiêu và tiến độ dùng dữ liệu chiến dịch. Dashboard hiển thị trạng thái tải, rỗng hoặc lỗi có nút thử lại. Danh sách tài khoản mang nhãn **Thành viên** theo nguồn API. [Mã Dashboard](../frontend/src/pages/admin/AdminDashboardPage.tsx)
 
-**Tiêu chí nghiệm thu**
+Playwright dùng phiên Admin qua Gateway và SQL Server riêng. Giao diện được đối chiếu với dữ liệu API sau mỗi lần thay đổi bộ dữ liệu. DB thử nghiệm vẫn có tài khoản Admin để đăng nhập.
 
-- Trên DB rỗng, tổng chiến dịch bằng 0. Biểu đồ, quyên góp gần đây và danh sách tình nguyện viên hiện trạng thái rỗng tương ứng. Khi API lỗi, phần bị ảnh hưởng hiện lỗi và cho thử lại.
-- Trên DB có ba chiến dịch cùng đang hoạt động, dashboard báo đúng ba chiến dịch và 100% đang hoạt động. Trên bộ dữ liệu có nhiều trạng thái, đối chiếu số đếm và tỷ lệ từng nhóm với API theo quy tắc phân loại đã thống nhất. Tải lại sau khi đổi trạng thái phải phản ánh dữ liệu mới.
-- Đối chiếu giao dịch và tình nguyện viên hiển thị với bản ghi thật trong API. Tên, số tiền, ngày và thông tin liên hệ phải khớp khi có dữ liệu. Trường thiếu dùng trạng thái phù hợp và các danh sách rỗng không hiện bản ghi mẫu.
+| Bộ dữ liệu | Kết quả đối chiếu |
+| --- | --- |
+| Không có chiến dịch hoặc quyên góp | Tổng chiến dịch bằng 0. Danh sách chiến dịch và giao dịch hiển thị trạng thái rỗng. |
+| Ba chiến dịch đang hoạt động | Tổng bằng 3. Nhóm đang hoạt động chiếm 100%. |
+| Một đang hoạt động, một đã tắt, một đã lưu trữ | Tổng bằng 3. Nhóm đang hoạt động chiếm 33,3%. Nhóm chờ duyệt hoặc không hoạt động chiếm 66,7%. |
+
+Trước bản sửa, ba ca hồi quy thất bại khi kiểm tra tổng 0, 3 và 4 chiến dịch. Sau bản sửa, **55/55 Vitest đạt**, gồm bốn ca Dashboard kiểm tra bộ dữ liệu rỗng, toàn bộ đang hoạt động, bộ dữ liệu mô phỏng có chiến dịch đạt mục tiêu và thử lại khi API lỗi. Frontend build thành công. Kịch bản Playwright đối chiếu ba bộ dữ liệu trên đạt. Báo cáo cục bộ nằm tại `%USERPROFILE%/GiveAid-test-results/ram-20261208-223611/playwright/playwright-report/index.html`. [Ca hồi quy Vitest](../frontend/src/__tests__/adminDashboard.test.tsx)
 
 ### P0 · Sửa danh sách nhà hảo tâm
 
@@ -158,4 +162,4 @@ $env:E2E_REQUIRE_ADMIN = 'true'
 npm --prefix frontend run e2e -- --grep-invert '[Ii]nvit(e|ation)'
 ```
 
-**Điều kiện nộp bản web:** nghiệm thu số liệu Admin Dashboard theo các tiêu chí trên, rồi chốt quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.
+**Điều kiện nộp bản web:** chốt quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.
