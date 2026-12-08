@@ -151,6 +151,8 @@
   "aboutCms": {
     "loading": "Loading article...",
     "notFoundTitle": "Page Not Found",
+    "unavailableTitle": "Content is temporarily unavailable",
+    "unavailableDesc": "Please try loading the article again.",
     "notFoundDesc": "The article you are looking for does not exist or has not been published yet.",
     "backToAbout": "Back to About Us",
     "breadcrumbAbout": "About · Rooted Together",

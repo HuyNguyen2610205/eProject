@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Clock, FileText, Globe, Heart, Loader2, Sparkles } from 'lucide-react'
@@ -13,8 +14,8 @@ import { SimpleMarkdown } from '@/components/common/SimpleMarkdown'
 export function AboutCmsPage() {
   const { t } = useTranslation('pages')
   const { slug } = useParams<{ slug: string }>()
-  const { data: page, isLoading, isError } = useAboutPageQuery(slug)
-  const notFound = isError || (!isLoading && !page)
+  const { data: page, isLoading, error, refetch } = useAboutPageQuery(slug)
+  const notFound = isAxiosError(error) && error.response?.status === 404
 
   if (isLoading) {
     return (
@@ -25,20 +26,29 @@ export function AboutCmsPage() {
     )
   }
 
-  if (notFound || !page) {
+  if (error || !page) {
     return (
       <div className="min-h-[70vh] bg-[#F5FBF3] dark:bg-[#111612] flex items-center justify-center px-4 py-20">
-        <div className="mx-auto max-w-md rounded-3xl border border-[#DEC0B7] bg-white p-8 sm:p-10 text-center shadow-lg dark:border-[#2C362F] dark:bg-[#1A221C]">
+        <div role="alert" className="mx-auto max-w-md rounded-3xl border border-[#DEC0B7] bg-white p-8 sm:p-10 text-center shadow-lg dark:border-[#2C362F] dark:bg-[#1A221C]">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EFF5ED] dark:bg-[#224F39]/30 flex items-center justify-center text-[#9F3C16] dark:text-[#FFB59C] mb-4">
             <FileText className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="font-serif text-2xl font-bold text-[#171D18] dark:text-[#ECF2EA]">
-            {t('aboutCms.notFoundTitle')}
+            {t(notFound ? 'aboutCms.notFoundTitle' : 'aboutCms.unavailableTitle')}
           </h1>
           <p className="mt-2 text-sm text-[#57423B] dark:text-[#A1B0A4] leading-relaxed">
-            {t('aboutCms.notFoundDesc')}
+            {t(notFound ? 'aboutCms.notFoundDesc' : 'aboutCms.unavailableDesc')}
           </p>
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {!notFound && (
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="rounded-xl border border-current px-5 py-2.5 text-sm font-semibold"
+              >
+                {t('errors:general.retry')}
+              </button>
+            )}
             <Link
               to={ROUTES.ABOUT}
               className="inline-flex items-center gap-2 rounded-xl bg-[#224F39] hover:bg-[#1B402E] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
