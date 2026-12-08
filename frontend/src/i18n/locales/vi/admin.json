@@ -1,0 +1,783 @@
+{
+  "sidebar": {
+    "members": "Thành viên",
+    "managementGroup": "Quản Trị Hệ Thống",
+    "supportGroup": "Hỗ Trợ & CMS",
+    "dashboard": "Tổng Quan",
+    "campaigns": "Chiến Dịch",
+    "donations": "Quyên Góp & Tài Trợ",
+    "philanthropistRequests": "Duyệt Nhà Từ Thiện",
+    "volunteers": "Tình Nguyện Viên",
+    "programmes": "Chương Trình",
+    "ngos": "Đối Tác NGO",
+    "aboutCms": "Nội Dung Giới Thiệu",
+    "gallery": "Thư Viện Ảnh",
+    "partners": "Đối Tác Liên Kết",
+    "helpDesk": "Hộp Thư Hỗ Trợ",
+    "publicPortal": "Trang Người Dùng",
+    "profile": "Hồ Sơ & Bảo Mật",
+    "logout": "Đăng Xuất",
+    "roleAdmin": "Quản Trị Viên Cấp Cao"
+  },
+  "topbar": {
+    "searchPlaceholder": "Tìm kiếm chiến dịch, nhà hảo tâm, tình nguyện viên...",
+    "notifications": "Thông báo",
+    "language": "Ngôn ngữ",
+    "myAccount": "Tài khoản của tôi"
+  },
+  "dashboard": {
+    "title": "Bảng Điều Khiển Tổng Quan",
+    "subtitle": "Theo dõi thời gian thực số liệu quyên góp, giải ngân thực địa và hoạt động tình nguyện.",
+    "totalDonations": "Tổng Quyên Góp",
+    "activeCampaigns": "Chiến Dịch Đang Chạy",
+    "totalVolunteers": "Tình Nguyện Viên",
+    "partnerNgos": "Đối Tác NGO",
+    "overallProgress": "Tiến Độ Tổng Thể",
+    "vsLastMonth": "so với tháng trước",
+    "liveBadge": "Trực tiếp",
+    "nearingGoal": "chiến dịch sắp đạt mục tiêu",
+    "newVolunteersBadge": "mới",
+    "growingCommunity": "Cộng đồng không ngừng phát triển",
+    "goalAchieved": "Mục tiêu",
+    "donationTrends": "Xu Hướng Quyên Góp",
+    "donationTrendsSubtitle": "Phân tích số liệu đóng góp hàng tháng năm 2024",
+    "daily": "Theo Ngày",
+    "monthly": "Theo Tháng",
+    "yearly": "Theo Năm",
+    "topCampaigns": "Chiến Dịch Tiêu Biểu",
+    "topCampaignsSubtitle": "Các chiến dịch có mức độ tham gia cộng đồng cao nhất",
+    "recentDonations": "Đóng Góp Mới Nhất",
+    "searchDonationsPlaceholder": "Tìm theo tên, email hoặc chiến dịch...",
+    "volunteersRoster": "Tình Nguyện Viên Mới Đăng Ký",
+    "viewDirectory": "Xem Danh Sách",
+    "recentActivity": "Hoạt Động Gần Đây",
+    "viewAll": "Xem Tất Cả",
+    "quickActions": "Thao Tác Nhanh",
+    "createNewCampaign": "Tạo Chiến Dịch",
+    "exportReports": "Xuất Báo Cáo Kiểm Toán",
+    "reviewVolunteers": "Duyệt Tình Nguyện Viên",
+    "manageInquiries": "Phản Hồi Câu Hỏi"
+  },
+  "campaigns": {
+    "title": "Quản Lý Chiến Dịch",
+    "subtitle": "Giám sát các sứ mệnh nhân đạo, mục tiêu tài chính và tiến độ thực địa.",
+    "createNew": "Tạo Chiến Dịch Mới",
+    "searchPlaceholder": "Tìm chiến dịch theo tên, lĩnh vực hoặc tổ chức NGO...",
+    "tabs": {
+      "all": "Tất Cả Chiến Dịch",
+      "active": "Đang Hoạt Động",
+      "draft": "Bản Nháp",
+      "underReview": "Chờ Phê Duyệt",
+      "completed": "Đã Hoàn Thành"
+    },
+    "table": {
+      "campaign": "Thông Tin Chiến Dịch",
+      "ngo": "Đối Tác NGO",
+      "target": "Mục Tiêu",
+      "raised": "Đã Quyên Góp",
+      "progress": "Tiến Độ",
+      "status": "Trạng Thái",
+      "actions": "Thao Tác"
+    },
+    "actions": {
+      "edit": "Chỉnh Sửa",
+      "viewPublic": "Xem Trang Công Khai",
+      "delete": "Xóa",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa chiến dịch này không? Thao tác này không thể hoàn tác."
+    },
+    "empty": "Không tìm thấy chiến dịch nào phù hợp với bộ lọc."
+  },
+  "editor": {
+    "headerTitle": "Chỉnh Sửa Chiến Dịch",
+    "newTitle": "Tạo Chiến Dịch Mới",
+    "editTitle": "Chỉnh Sửa Chiến Dịch",
+    "backToList": "Quay Lại Danh Sách",
+    "saveDraft": "Lưu Bản Nháp",
+    "preview": "Xem Trước",
+    "previewTitle": "Xem Trước Chiến Dịch",
+    "donePreviewing": "Đóng Xem Trước",
+    "publish": "Xuất Bản Chiến Dịch",
+    "update": "Cập Nhật Chiến Dịch",
+    "discard": "Hủy Thay Đổi",
+    "saving": "Đang lưu...",
+    "currentProgress": "Tiến Độ Hiện Tại",
+    "funded": "đạt được",
+    "daysLeft": "ngày còn lại",
+    "dropzoneText": "Kéo thả ảnh vào đây hoặc",
+    "browse": "nhấn để chọn tệp",
+    "dropzoneHint": "Định dạng hỗ trợ: JPG, PNG, GIF, WebP (Tối đa 5MB)",
+    "removeImage": "Xóa ảnh",
+    "completionChecklist": "Danh Sách Kiểm Tra Hoàn Tất",
+    "checklistTitleDesc": "Tiêu đề và mô tả",
+    "checklistImage": "Ảnh đại diện",
+    "checklistGoal": "Mục tiêu gây quỹ",
+    "checklistDates": "Thời hạn chiến dịch",
+    "pageStrength": "Độ Hoàn Thiện Trang",
+    "publishingOptions": "Tùy Chọn Xuất Bản",
+    "publishImmediately": "Xuất bản ngay lập tức",
+    "notifyDonors": "Thông Báo Nhà Hảo Tâm",
+    "emailDonors": "Gửi email cho nhà hảo tâm",
+    "postFacebook": "Đăng lên Facebook",
+    "seoScore": "Điểm Chuẩn SEO",
+    "metaTitle": "Tiêu Đề Meta",
+    "deleteCampaign": "Xóa Chiến Dịch",
+    "autoSavedAt": "Tự động lưu lúc",
+    "slugLocked": "Đã khóa",
+    "slugEditable": "Có thể sửa",
+    "liveCardPreview": "Xem Trước Thẻ Trực Tiếp",
+    "good": "Tốt",
+    "fair": "Trung Bình",
+    "needsImprovement": "Cần Cải Thiện",
+    "tabs": {
+      "basic": "Thông Tin Cơ Bản",
+      "goals": "Mục Tiêu & Ngân Sách",
+      "story": "Câu Chuyện Chi Tiết",
+      "media": "Hình Ảnh & Tài Liệu"
+    },
+    "fields": {
+      "title": "Tiêu Đề Chiến Dịch",
+      "titlePlaceholder": "Ví dụ: Nước sạch học đường cho các trường vùng cao",
+      "slug": "Đường Dẫn Định Danh (Slug)",
+      "category": "Lĩnh Vực / Danh Mục",
+      "selectCategory": "Chọn một lĩnh vực",
+      "status": "Trạng Thái",
+      "ngo": "Tổ Chức NGO Phụ Trách",
+      "selectNgo": "Chọn đối tác NGO",
+      "shortDescription": "Tóm Tắt Ngắn Gọn",
+      "shortDescriptionPlaceholder": "Một hoặc hai câu nêu bật mục đích cốt lõi của chiến dịch...",
+      "targetAmount": "Mục Tiêu Quyên Góp ($)",
+      "targetAmountPlaceholder": "50000",
+      "startDate": "Ngày Bắt Đầu",
+      "endDate": "End Date",
+      "emergencyRelief": "Quỹ Cứu Trợ Khẩn Cấp (Ưu tiên hiển thị)",
+      "fullStory": "Toàn Bộ Câu Chuyện & Kế Hoạch Triển Khai",
+      "coverImage": "Đường Dẫn Ảnh Bìa Chính",
+      "coverImagePlaceholder": "https://images.unsplash.com/...",
+      "additionalImages": "Đường dẫn thư viện ảnh bổ sung (mỗi dòng một link)"
+    },
+    "messages": {
+      "createSuccess": "Chiến dịch mới đã được tạo thành công!",
+      "updateSuccess": "Chiến dịch đã được cập nhật thành công!",
+      "draftSaved": "Bản nháp chiến dịch đã được lưu thành công.",
+      "imageTooLarge": "Kích thước ảnh vượt quá 5MB.",
+      "imageUploaded": "Đã tải lên ảnh thành công.",
+      "titleRequired": "Vui lòng nhập tiêu đề chiến dịch.",
+      "saveSuccess": "Đã lưu chiến dịch thành công vào hệ thống Rooted Together!",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa chiến dịch này không? Thao tác này không thể hoàn tác.",
+      "deleteSuccess": "Đã xóa chiến dịch thành công.",
+      "error": "Lưu chiến dịch thất bại. Vui lòng kiểm tra lại các trường bắt buộc."
+    }
+  },
+  "donations": {
+    "directory": {
+      "label": "Danh sách nhà hảo tâm",
+      "tableLabel": "Kết quả nhà hảo tâm",
+      "anonymous": "Nhà hảo tâm ẩn danh",
+      "search": "Tên hoặc email nhà hảo tâm",
+      "find": "Tìm kiếm",
+      "allTiers": "Tất cả hạng",
+      "allDates": "Mọi thời điểm",
+      "days_other": "{{count}} ngày gần đây",
+      "export": "Xuất CSV",
+      "exporting": "Đang xuất…",
+      "exportError": "Không thể xuất danh sách nhà hảo tâm. Vui lòng thử lại.",
+      "loadError": "Không tải được danh sách nhà hảo tâm.",
+      "historyError": "Không tải được lịch sử quyên góp của nhà hảo tâm này.",
+      "empty": "Không có nhà hảo tâm phù hợp với bộ lọc.",
+      "history": "Các khoản quyên góp thành công",
+      "columns": {
+        "name": "Nhà hảo tâm",
+        "email": "Email",
+        "total": "Tổng quyên góp",
+        "gifts": "Số lượt",
+        "average": "Bình quân mỗi lượt",
+        "frequency": "Tần suất",
+        "tier": "Hạng",
+        "lastGiftAt": "Lần quyên góp gần nhất",
+        "lastGiftAmount": "Số tiền lần gần nhất"
+      },
+      "tiers": {
+        "Gold": "Vàng",
+        "Silver": "Bạc",
+        "Bronze": "Đồng",
+        "Supporter": "Nhà hảo tâm"
+      },
+      "frequencies": {
+        "OneTime": "Một lần",
+        "MonthlyPledge": "Cam kết hằng tháng",
+        "Mixed": "Một lần và cam kết hằng tháng"
+      }
+    },
+    "ledger": {
+      "label": "Sổ giao dịch",
+      "loadError": "Không tải được sổ giao dịch quyên góp.",
+      "exportPage": "Xuất trang này",
+      "code": "Mã giao dịch",
+      "copy": "Sao chép mã giao dịch",
+      "copyError": "Không thể sao chép mã giao dịch.",
+      "receipt": "Xem biên lai quyên góp"
+    },
+    "title": "Quản Lý Quyên Góp & Tài Trợ",
+    "subtitle": "Kiểm toán đầy đủ các khoản đóng góp nhân đạo, phương thức thanh toán và phân hạng nhà tài trợ.",
+    "exportCsv": "Xuất File CSV",
+    "printReceipts": "In Biên Lai",
+    "addDonor": "Thêm nhà hảo tâm",
+    "addDonorModal": {
+      "title": "Thêm Nhà Hảo Tâm Mới",
+      "subtitle": "Tạo hồ sơ nhà hảo tâm và tùy chọn ghi nhận khoản đóng góp ban đầu.",
+      "nameLabel": "Họ và tên",
+      "namePlaceholder": "Ví dụ: Nguyễn Văn A",
+      "emailLabel": "Địa chỉ Email",
+      "emailPlaceholder": "email@example.com",
+      "phoneLabel": "Số điện thoại",
+      "phonePlaceholder": "+84 912 345 678",
+      "statusLabel": "Trạng thái",
+      "frequencyLabel": "Tần suất đóng góp",
+      "tierLabel": "Hạng thành viên",
+      "notesLabel": "Ghi chú nội bộ",
+      "notesPlaceholder": "Ghi chú về nhà hảo tâm, nguồn tiếp cận hoặc ưu tiên...",
+      "initialGiftTitle": "Ghi nhận đóng góp ban đầu (Tùy chọn)",
+      "initialGiftDesc": "Bật để tự động tạo giao dịch thành công và tính hạng thành viên ngay.",
+      "amountLabel": "Số tiền đóng góp (USD)",
+      "campaignLabel": "Chiến dịch thụ hưởng",
+      "paymentMethodLabel": "Phương thức thanh toán",
+      "referenceLabel": "Mã giao dịch / Biên nhận tham chiếu",
+      "referencePlaceholder": "Ví dụ: TXN-BANK-10294",
+      "cancelBtn": "Hủy bỏ",
+      "submitBtn": "Lưu & Tạo hồ sơ",
+      "submitting": "Đang xử lý..."
+    },
+    "metrics": {
+      "totalRaised": "Tổng Số Tiền Quyên Góp",
+      "verifiedDisbursed": "Đã Giải Ngân Thực Địa",
+      "pendingClearance": "Chờ Đối Soát",
+      "activeSupporters": "Nhà Hảo Tâm Đồng Hành"
+    },
+    "filterTiers": {
+      "all": "Tất Cả Hạng",
+      "gold": "Nhà Bảo Trợ Vàng",
+      "silver": "Đối Tác Bạc",
+      "bronze": "Người Ủng Hộ Đồng",
+      "supporter": "Nhà Hảo Tâm Cộng Đồng"
+    },
+    "searchPlaceholder": "Tìm nhà hảo tâm theo tên, mã giao dịch hoặc chiến dịch...",
+    "table": {
+      "donor": "Nhà Hảo Tâm",
+      "campaign": "Chiến Dịch",
+      "amount": "Số Tiền",
+      "method": "Phương Thức",
+      "date": "Thời Gian",
+      "tier": "Hạng Đóng Góp",
+      "status": "Trạng Thái",
+      "actions": "Thao Tác"
+    },
+    "actions": {
+      "viewReceipt": "Xem Chứng Từ Thuế",
+      "verify": "Xác Minh Chuyển Khoản",
+      "refund": "Xử Lý Hoàn Tiền"
+    },
+    "empty": "Không có khoản quyên góp nào phù hợp với bộ lọc."
+  },
+  "pagination": {
+    "label": "Phân trang kết quả",
+    "summary_other": "Trang {{page}}/{{pages}} · {{count}} kết quả",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "members": {
+    "tableLabel": "Kết quả thành viên",
+    "search": "Họ tên hoặc email",
+    "find": "Tìm kiếm",
+    "lockFilter": "Khóa tài khoản",
+    "all": "Tất cả tài khoản",
+    "unlocked": "Chưa khóa",
+    "requests": "Đơn đăng ký Nhà từ thiện",
+    "export": "Xuất CSV",
+    "exporting": "Đang xuất…",
+    "exportError": "Không thể xuất danh sách thành viên. Vui lòng thử lại.",
+    "loadError": "Không tải được danh sách thành viên.",
+    "empty": "Không có thành viên phù hợp với bộ lọc.",
+    "columns": {
+      "name": "Thành viên",
+      "email": "Email",
+      "roles": "Vai trò",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tham gia",
+      "actions": "Thao tác"
+    },
+    "roles": {
+      "User": "Thành viên",
+      "Philanthropist": "Nhà từ thiện",
+      "Admin": "Quản trị viên"
+    },
+    "status": {
+      "locked": "Đã khóa",
+      "inactive": "Ngừng hoạt động",
+      "active": "Đang hoạt động",
+      "unverified": "Chưa xác minh email"
+    },
+    "changeRole": "Đổi vai trò cho {{name}}",
+    "changeRoleLabel": "Đổi vai trò",
+    "lock": "Khóa",
+    "unlock": "Mở khóa",
+    "confirm": {
+      "role": "Thay thế các vai trò hiện tại của {{name}} bằng vai trò {{role}}?",
+      "lock": "Khóa tài khoản của {{name}}?",
+      "unlock": "Mở khóa tài khoản của {{name}}?"
+    },
+    "updated": "Đã cập nhật tài khoản của {{name}}.",
+    "updateError": "Không cập nhật được tài khoản của {{name}}. Vui lòng thử lại."
+  },
+  "volunteers": {
+    "title": "Quản Lý Tình Nguyện Viên",
+    "subtitle": "Điều phối cộng đồng tình nguyện viên, lịch ca làm việc và các chuyến đi thực địa.",
+    "addVolunteer": "Thêm Tình Nguyện Viên",
+    "searchPlaceholder": "Tìm tình nguyện viên theo tên, email hoặc kỹ năng...",
+    "metrics": {
+      "active": "Đang Hoạt Động",
+      "hoursLogged": "Số Giờ Đã Đóng Góp",
+      "upcomingShifts": "Ca Hoạt Động Sắp Tới",
+      "pendingApprovals": "Hồ Sơ Chờ Duyệt"
+    },
+    "tabs": {
+      "all": "Tất Cả Tình Nguyện Viên",
+      "active": "Đang Hoạt Động",
+      "onLeave": "Tạm Nghỉ Phép",
+      "pending": "Chờ Phê Duyệt",
+      "archived": "Đã Lưu Trữ"
+    },
+    "roles": {
+      "all": "Tất Cả Vai Trò",
+      "fieldCoordinator": "Điều Phối Viên Hiện Trường",
+      "logistics": "Hậu Cần & Vận Chuyển",
+      "outreach": "Gắn Kết Cộng Đồng",
+      "medical": "Hỗ Trợ Y Tế Khẩn Cấp",
+      "education": "Giáo Viên & Trợ Giảng"
+    },
+    "table": {
+      "volunteer": "Tình Nguyện Viên",
+      "contact": "Thông Tin Liên Hệ",
+      "assignedProjects": "Dự Án Đang Tham Gia",
+      "hours": "Tổng Giờ Cống Hiến",
+      "status": "Trạng Thái",
+      "actions": "Thao Tác"
+    },
+    "card": {
+      "hours": "giờ đã cống hiến",
+      "shifts": "ca đã hoàn thành",
+      "viewProfile": "Xem Hồ Sơ",
+      "contact": "Liên Hệ",
+      "lockAccount": "Khóa Tài Khoản",
+      "unlockAccount": "Mở Khóa Tài Khoản"
+    },
+    "modals": {
+      "detailsTitle": "Kiểm Tra Hồ Sơ Tình Nguyện Viên",
+      "addTitle": "Đăng Ký Tình Nguyện Viên Mới",
+      "fullName": "Họ và Tên",
+      "email": "Địa Chỉ Email",
+      "phone": "Số Điện Thoại",
+      "role": "Vai Trò Chuyên Trách",
+      "status": "Trạng Thái Tài Khoản",
+      "joinedDate": "Ngày Tham Gia",
+      "hoursLogged": "Số Giờ Đã Ghi Nhận",
+      "assignedInitiatives": "Sứ Mệnh Thực Địa Phụ Trách",
+      "notes": "Ghi Chú Đánh Giá Hiện Trường",
+      "save": "Lưu Thay Đổi",
+      "cancel": "Hủy Bỏ",
+      "confirmLock": "Bạn có chắc chắn muốn khóa tài khoản người dùng này?",
+      "confirmUnlock": "Bạn có chắc chắn muốn mở khóa tài khoản người dùng này?"
+    }
+  },
+  "programmes": {
+    "badge": "Chiến dịch thực địa",
+    "title": "Chương trình thiện nguyện",
+    "subtitle": "Quản lý chiến dịch thực địa, điều phối các tổ chức NGO và quản lý danh sách tình nguyện viên đăng ký tham gia.",
+    "countBadge": "{{count}} chương trình thiện nguyện",
+    "createBtn": "Tạo chương trình",
+    "kpi": {
+      "total": "Tổng chương trình",
+      "totalDesc": "Đã thiết lập trong hệ thống",
+      "active": "Đang & Sắp diễn ra",
+      "activeDesc": "Đang tiếp nhận tình nguyện viên",
+      "registrations": "Đăng ký tham gia",
+      "registrationsDesc": "Tình nguyện viên đã ghi danh",
+      "featured": "Tiêu biểu",
+      "featuredDesc": "Ghim nổi bật trên cổng TT"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "upcoming": "Sắp diễn ra",
+      "ongoing": "Đang diễn ra",
+      "completed": "Đã hoàn tất",
+      "cancelled": "Đã tạm dừng"
+    },
+    "searchPlaceholder": "Tìm theo tên chương trình, NGO, địa điểm...",
+    "table": {
+      "name": "Chương trình & Sứ mệnh",
+      "ngo": "Đối tác NGO",
+      "category": "Lĩnh vực",
+      "location": "Địa bàn",
+      "timeline": "Thời gian",
+      "volunteers": "Đăng ký",
+      "status": "Trạng thái",
+      "actions": "Thao tác",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "viewRegistrations": "Xem danh sách đăng ký"
+    },
+    "modals": {
+      "createTitle": "Tạo chương trình thực địa mới",
+      "editTitle": "Chỉnh sửa chương trình thực địa",
+      "deleteTitle": "Xác nhận xóa chương trình",
+      "deleteDesc": "Bạn có chắc chắn muốn xóa chương trình này? Toàn bộ danh sách đăng ký liên quan có thể bị ảnh hưởng.",
+      "registrationsTitle": "Danh sách tình nguyện viên đăng ký — {{name}}",
+      "exportCsv": "Xuất danh sách (.csv)",
+      "close": "Đóng",
+      "save": "Lưu chương trình",
+      "cancel": "Hủy",
+      "delete": "Xác nhận xóa"
+    },
+    "form": {
+      "title": "Tên chương trình",
+      "ngo": "Tổ chức NGO chủ trì",
+      "selectNgo": "Chọn tổ chức NGO...",
+      "category": "Lĩnh vực",
+      "selectCategory": "Chọn lĩnh vực...",
+      "location": "Địa điểm triển khai",
+      "startDate": "Ngày bắt đầu",
+      "endDate": "Ngày kết thúc",
+      "imageUrl": "Đường dẫn ảnh bìa",
+      "status": "Trạng thái",
+      "description": "Mô tả sứ mệnh & mục tiêu",
+      "isFeatured": "Ghim nổi bật trên Cổng thông tin cộng đồng"
+    },
+    "messages": {
+      "loadError": "Không tải được danh sách chương trình.",
+      "saveSuccess": "Đã lưu chương trình thành công.",
+      "saveError": "Lưu chương trình thất bại.",
+      "deleteSuccess": "Đã xóa chương trình thành công.",
+      "deleteError": "Xóa chương trình thất bại.",
+      "exportSuccess": "Đã tải xuống danh sách tình nguyện viên (.csv).",
+      "noRegistrations": "Không có dữ liệu đăng ký để xuất CSV."
+    }
+  },
+  "ngos": {
+    "badge": "Mạng lưới đối tác thực thi",
+    "title": "Tổ chức NGO đối tác",
+    "subtitle": "Quản lý các tổ chức NGO bảo trợ, gắn kết với các chiến dịch Cause và chương trình thực địa.",
+    "countBadge": "{{count}} tổ chức phi chính phủ",
+    "addBtn": "Thêm tổ chức NGO",
+    "kpi": {
+      "total": "Tổng tổ chức NGO",
+      "totalDesc": "Hồ sơ đối tác đã đăng ký",
+      "active": "Đang hoạt động",
+      "activeDesc": "Hiển thị trên hệ sinh thái Rooted Together",
+      "programmes": "Chương trình liên kết",
+      "programmesDesc": "Chiến dịch thực địa do các NGO chủ trì",
+      "causes": "Chiến dịch hỗ trợ",
+      "causesDesc": "Lĩnh vực Cause có NGO bảo trợ"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "active": "Hoạt động",
+      "inactive": "Ngừng hoạt động"
+    },
+    "searchPlaceholder": "Tìm theo tên NGO, email, địa chỉ...",
+    "table": {
+      "ngo": "Tổ chức NGO",
+      "contact": "Liên hệ",
+      "address": "Địa chỉ",
+      "displayOrder": "Thứ tự",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "modals": {
+      "addTitle": "Thêm mới tổ chức NGO",
+      "editTitle": "Chỉnh sửa thông tin NGO",
+      "toggleTitle": "Xác nhận chuyển trạng thái",
+      "toggleDesc": "Bạn có chắc chắn muốn {{action}} tổ chức NGO \"{{name}}\"?",
+      "activate": "kích hoạt",
+      "deactivate": "ngừng hoạt động",
+      "save": "Lưu tổ chức NGO",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận"
+    },
+    "form": {
+      "name": "Tên tổ chức NGO",
+      "website": "Website chính thức",
+      "email": "Email liên hệ",
+      "phone": "Số điện thoại",
+      "address": "Địa chỉ trụ sở",
+      "logoUrl": "Đường dẫn Logo",
+      "displayOrder": "Thứ tự ưu tiên hiển thị",
+      "description": "Mô tả sứ mệnh & năng lực",
+      "causes": "Lĩnh vực hoạt động (Causes)",
+      "isActive": "Đang hoạt động trên hệ thống"
+    },
+    "messages": {
+      "loadError": "Không tải được danh sách NGO.",
+      "saveSuccess": "Đã lưu tổ chức NGO thành công.",
+      "saveError": "Lưu tổ chức NGO thất bại.",
+      "toggleSuccess": "Đã cập nhật trạng thái NGO thành công.",
+      "toggleError": "Cập nhật trạng thái NGO thất bại."
+    }
+  },
+  "aboutCms": {
+    "badge": "Quản trị nội dung",
+    "title": "Nội dung Giới thiệu & Sứ mệnh",
+    "subtitle": "Biên tập các trang tuyên ngôn, sứ mệnh, giá trị cốt lõi và cột mốc lịch sử của Rooted Together.",
+    "kpi": {
+      "totalPages": "Tổng số trang",
+      "published": "Đã xuất bản",
+      "drafts": "Bản nháp",
+      "lastUpdated": "Cập nhật gần nhất"
+    },
+    "manifestoTab": "Sứ Mệnh & Tuyên Ngôn",
+    "leadersTab": "Ban Điều Hành & Cố Vấn",
+    "saveChanges": "Lưu Thay Đổi CMS",
+    "editor": {
+      "title": "Tiêu đề trang",
+      "slug": "Đường dẫn định danh (Slug)",
+      "banner": "Ảnh bìa đại diện (Banner URL)",
+      "content": "Nội dung chi tiết (Markdown)",
+      "publishStatus": "Trạng thái công khai",
+      "save": "Lưu nội dung",
+      "preview": "Xem thử"
+    },
+    "messages": {
+      "saveSuccess": "Đã lưu nội dung trang thành công.",
+      "saveError": "Lưu nội dung trang thất bại."
+    }
+  },
+  "gallery": {
+    "empty": "Chưa có ảnh",
+    "noMatch": "Không có ảnh phù hợp với bộ lọc",
+    "badge": "Kho tư liệu thực địa",
+    "title": "Thư viện ảnh hoạt động",
+    "subtitle": "Quản lý hình ảnh thực địa, minh chứng giải ngân và khoảnh khắc cộng đồng.",
+    "upload": "Tải Lên Ảnh Mới",
+    "uploadBtn": "Thêm ảnh mới",
+    "allCategories": "Tất Cả Danh Mục",
+    "filterAll": "Tất cả chương trình",
+    "form": {
+      "programme": "Chương trình liên kết",
+      "title": "Tiêu đề ảnh",
+      "imageUrl": "Đường dẫn ảnh",
+      "caption": "Chú thích hình ảnh",
+      "displayOrder": "Thứ tự hiển thị"
+    },
+    "messages": {
+      "loadError": "Không thể tải thư viện ảnh.",
+      "programmesError": "Không thể tải danh sách chương trình liên kết.",
+      "uploadSuccess": "Đã thêm ảnh vào thư viện thành công.",
+      "uploadError": "Thêm ảnh thất bại.",
+      "deleteSuccess": "Đã xóa ảnh thành công.",
+      "deleteError": "Xóa ảnh thất bại."
+    }
+  },
+  "partners": {
+    "badge": "Hợp tác & Tài trợ",
+    "countBadge": "{{count}} đối tác doanh nghiệp",
+    "title": "Đối tác tài trợ & Đồng hành",
+    "subtitle": "Quản lý logo, website và thứ tự hiển thị của các doanh nghiệp, tập đoàn đồng hành trên Rooted Together.",
+    "addPartner": "Thêm đối tác",
+    "kpi": {
+      "total": "Tổng đối tác",
+      "totalDesc": "Tổ chức, tập đoàn đồng hành",
+      "active": "Đang hiển thị công khai",
+      "activeDesc": "Xuất hiện trong mục Đối tác tài trợ tại /partners",
+      "withWebsite": "Có liên kết website",
+      "withWebsiteDesc": "Cho phép người xem bấm truy cập"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "active": "Hiển thị",
+      "inactive": "Đã ẩn"
+    },
+    "searchPlaceholder": "Tìm theo tên đối tác, website...",
+    "table": {
+      "order": "Thứ tự",
+      "partner": "Đối tác",
+      "website": "Website",
+      "status": "Trạng thái",
+      "actions": "Thao tác",
+      "edit": "Sửa",
+      "delete": "Xóa",
+      "visible": "Hiển thị",
+      "hidden": "Đã ẩn"
+    },
+    "modals": {
+      "createTitle": "Thêm đối tác tài trợ mới",
+      "editTitle": "Cập nhật đối tác tài trợ",
+      "subtitle": "Khi bật hiển thị, logo và thông tin sẽ xuất hiện trong mục Đối tác tài trợ tại /partners.",
+      "deleteTitle": "Xóa đối tác này?",
+      "deleteDesc": "Bạn có chắc chắn muốn xóa đối tác {{name}} khỏi hệ thống? Hành động này không thể hoàn tác.",
+      "previewLogo": "Xem trước logo",
+      "showPublic": "Hiển thị logo đối tác này trên trang công khai",
+      "save": "Lưu thay đổi",
+      "create": "Tạo đối tác",
+      "cancel": "Hủy bỏ",
+      "confirmDelete": "Xác nhận xóa"
+    },
+    "form": {
+      "name": "Tên đối tác *",
+      "namePlaceholder": "VD: Vinamilk, Techcombank, Shopee...",
+      "logoUrl": "Đường dẫn Logo URL *",
+      "logoPlaceholder": "https://.../logo.png",
+      "website": "Website chính thức",
+      "websitePlaceholder": "https://company.com",
+      "displayOrder": "Thứ tự hiển thị",
+      "description": "Mô tả quan hệ hợp tác",
+      "descPlaceholder": "Đối tác chiến lược bảo trợ dinh dưỡng cho trẻ em...",
+      "isActive": "Đang hợp tác"
+    },
+    "messages": {
+      "nameRequired": "Vui lòng nhập tên đối tác.",
+      "logoRequired": "Vui lòng nhập đường dẫn logo.",
+      "loadError": "Không tải được danh sách đối tác.",
+      "saveSuccess": "Đã lưu đối tác thành công.",
+      "updateSuccess": "Đã cập nhật đối tác thành công.",
+      "createSuccess": "Đã thêm đối tác mới thành công.",
+      "saveError": "Lưu đối tác thất bại.",
+      "deleteSuccess": "Đã xóa đối tác thành công.",
+      "deleteError": "Xóa đối tác thất bại."
+    },
+    "empty": {
+      "title": "Không tìm thấy đối tác nào",
+      "filterDesc": "Không có kết quả phù hợp với bộ lọc.",
+      "searchDesc": "Không có kết quả khớp với \"{{query}}\".",
+      "emptyDesc": "Hãy thêm đối tác tài trợ đầu tiên."
+    },
+    "loading": "Đang tải danh sách đối tác..."
+  },
+  "queries": {
+    "badge": "Trung tâm CSKH & Giải đáp",
+    "pendingBadge": "{{count}} thư cần xử lý",
+    "title": "Hộp thư Help Centre",
+    "subtitle": "Tiếp nhận câu hỏi, thắc mắc từ nhà hảo tâm và gửi phản hồi tự động qua email chính thức.",
+    "kpi": {
+      "total": "Tổng yêu cầu",
+      "totalDesc": "Đã gửi từ trang Contact",
+      "pending": "Đang chờ trả lời",
+      "pendingDesc": "Cần phản hồi trong 24 giờ",
+      "resolved": "Đã giải quyết",
+      "resolvedDesc": "Hoàn tất xử lý yêu cầu"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "pending": "Chờ giải đáp",
+      "answered": "Đã trả lời",
+      "resolved": "Đã giải quyết"
+    },
+    "searchPlaceholder": "Tìm theo email, họ tên, chủ đề...",
+    "empty": {
+      "title": "Không có câu hỏi nào",
+      "filterDesc": "Không tìm thấy câu hỏi khớp với điều kiện lọc.",
+      "emptyDesc": "Chưa có độc giả nào gửi câu hỏi qua biểu mẫu liên hệ."
+    },
+    "loading": "Đang tải danh sách câu hỏi...",
+    "status": {
+      "pending": "Chờ giải đáp",
+      "answered": "Đang xử lý",
+      "resolved": "Đã giải quyết"
+    },
+    "repliesCount": "{{count}} phản hồi",
+    "actions": {
+      "expand": "Xem & Trả lời",
+      "collapse": "Thu gọn",
+      "originalMessage": "Nội dung thư của độc giả:",
+      "responseHistory": "Lịch sử phản hồi từ Ban Quản Trị ({{count}})",
+      "hqResponse": "Rooted Together HQ Response",
+      "composeTitle": "Soạn phản hồi cho độc giả",
+      "composePlaceholder": "Nội dung giải đáp sẽ được gửi trực tiếp đến hòm thư email của người gửi...",
+      "markResolved": "Đánh dấu câu hỏi này là \"Đã giải quyết\" (Resolved)",
+      "sendReply": "Gửi phản hồi qua Email"
+    },
+    "messages": {
+      "contentRequired": "Vui lòng nhập nội dung phản hồi.",
+      "replySuccess": "Đã gửi phản hồi thành công qua email cho độc giả.",
+      "replyError": "Gửi phản hồi thất bại.",
+      "loadError": "Không tải được hộp thư hỗ trợ."
+    }
+  },
+  "status": {
+    "active": "Đang Hoạt Động",
+    "pending": "Chờ Phê Duyệt",
+    "approved": "Đã Phê Duyệt",
+    "rejected": "Từ Chối",
+    "underReview": "Đang Đánh Giá",
+    "draft": "Bản Nháp",
+    "completed": "Đã Hoàn Thành",
+    "ongoing": "Đang Diễn Ra",
+    "upcoming": "Sắp Diễn Ra",
+    "cancelled": "Đã Tạm Dừng",
+    "onLeave": "Tạm Nghỉ Phép",
+    "archived": "Đã Lưu Trữ",
+    "locked": "Đã Khóa",
+    "verified": "Đã Xác Minh",
+    "refunded": "Đã Hoàn Tiền",
+    "new": "Mới",
+    "inProgress": "Đang Xử Lý",
+    "answered": "Đang Xử Lý",
+    "resolved": "Đã Giải Quyết",
+    "closed": "Đã Đóng"
+  },
+  "philanthropistRequests": {
+    "breadcrumbParent": "Quản lý người dùng",
+    "breadcrumbCurrent": "Thẩm định Nhà từ thiện",
+    "title": "Thẩm định & Cấp quyền Nhà từ thiện",
+    "subtitle": "Xem xét hồ sơ đề xuất, xác minh tổ chức / cá nhân hảo tâm trước khi cấp quyền đề xuất chiến dịch và chứng nhận vinh danh.",
+    "refresh": "Làm mới",
+    "kpi": {
+      "total": "Tổng hồ sơ",
+      "pending": "Chờ thẩm định",
+      "approved": "Đã phê chuẩn",
+      "rejected": "Đã từ chối"
+    },
+    "searchPlaceholder": "Tìm theo email, họ tên, tổ chức, nội dung giới thiệu...",
+    "filters": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối"
+    },
+    "loading": "Đang tải danh sách hồ sơ thẩm định...",
+    "emptyTitle": "Không có hồ sơ nào",
+    "emptyDesc": "Hiện tại không tìm thấy đơn đăng ký Nhà từ thiện nào theo điều kiện lọc.",
+    "individual": "Cá nhân hảo tâm",
+    "noName": "Chưa cập nhật họ tên",
+    "submittedAt": "Nộp ngày:",
+    "emailLabel": "Email tài khoản",
+    "taxIdLabel": "Mã số thuế / CCCD",
+    "notProvided": "Không cung cấp",
+    "websiteLabel": "Website / Cổng thông tin",
+    "externalLink": "Liên kết ngoài",
+    "bioLabel": "Giới thiệu quá trình hoạt động thiện nguyện",
+    "adminNotesLabel": "Ghi chú quản trị:",
+    "roleHint": "Hành động phê duyệt sẽ tự động cấp vai trò Philanthropist.",
+    "rejectBtn": "Từ chối",
+    "approveBtn": "Phê duyệt & Cấp quyền Nhà từ thiện",
+    "reapproveBtn": "Xem xét lại & Phê duyệt",
+    "approvedDone": "Đã hoàn tất cấp quyền vào hệ thống",
+    "status": {
+      "approved": "Đã phê chuẩn",
+      "approvedCompact": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "pending": "Chờ thẩm định",
+      "pendingCompact": "Chờ duyệt"
+    },
+    "prompts": {
+      "confirmApprove": "Xác nhận phê duyệt và chính thức cấp quyền \"Nhà từ thiện\" cho tài khoản {{email}}?",
+      "defaultApproveNote": "Hồ sơ đã được xác minh và phê chuẩn tư cách Nhà từ thiện đồng hành.",
+      "rejectReason": "Nhập lý do từ chối hồ sơ của {{email}}:",
+      "defaultRejectReason": "Thông tin chưa đầy đủ hoặc không đạt tiêu chuẩn xét duyệt."
+    },
+    "messages": {
+      "loadError": "Không thể tải danh sách hồ sơ Nhà từ thiện.",
+      "approveSuccess": "Đã phê duyệt và cấp quyền Nhà từ thiện cho {{email}}!",
+      "approveError": "Không thể phê duyệt hồ sơ.",
+      "rejectInfo": "Đã từ chối hồ sơ đăng ký của {{email}}.",
+      "rejectError": "Không thể từ chối hồ sơ."
+    }
+  }
+}

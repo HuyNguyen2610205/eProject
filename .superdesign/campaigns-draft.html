@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooted Together — Các Chiến Dịch Nhân Đạo (Campaigns)</title>
+  
+  <!-- Google Fonts: Playfair Display & DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  
+  <!-- Iconify Icon Web Component -->
+  <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#2D7B56',
+              light: '#3D8E67',
+              dark: '#1E533A',
+            },
+            leaf: '#4A9B6F',
+            earth: {
+              DEFAULT: '#D4A574',
+              light: '#E2BD96',
+              dark: '#B88655',
+            },
+            cream: {
+              DEFAULT: '#F5F3F0',
+              soft: '#FAF8F5',
+              muted: '#ECEAE6',
+            },
+            ink: {
+              DEFAULT: '#18352A',
+              soft: '#254A3C',
+              muted: '#3D6253',
+            },
+            sage: {
+              DEFAULT: '#E3EEE7',
+              light: '#F0F6F2',
+              dark: '#CAD8D0',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'warm': '0 20px 40px -15px rgba(24, 53, 42, 0.08), 0 0 1px 1px rgba(24, 53, 42, 0.04)',
+            'card': '0 10px 30px -5px rgba(24, 53, 42, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .cat-active {
+      background-color: #2D7B56;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(45, 123, 86, 0.25);
+    }
+    .cat-inactive {
+      background-color: #ffffff;
+      color: #18352A;
+      border: 1px solid #CAD8D0;
+    }
+    .cat-inactive:hover {
+      border-color: #2D7B56;
+      background-color: #FAF8F5;
+    }
+    .bg-pattern-dots {
+      background-image: radial-gradient(rgba(212, 165, 116, 0.15) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-cream font-sans text-ink selection:bg-leaf selection:text-white pb-20">
+    
+    <!-- Top Site Navigation Header -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-sage/70 sticky top-0 z-40 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        
+        <!-- Logo -->
+        <a id="nav-brand-logo" href="#home" class="flex items-center gap-3 group">
+          <span class="w-10 h-10 rounded-2xl bg-earth text-white grid place-items-center shadow-xs group-hover:scale-105 transition-transform duration-200">
+            <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+          </span>
+          <span class="font-serif text-2xl font-bold tracking-tight text-ink">
+            Rooted<span class="text-forest">Together</span>
+          </span>
+        </a>
+
+        <!-- Main Nav Links -->
+        <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-ink/75">
+          <a id="nav-link-home" href="#home" class="hover:text-forest transition-colors">Trang chủ</a>
+          <a id="nav-link-campaigns" href="#campaigns" class="text-forest border-b-2 border-forest pb-0.5">Chiến dịch</a>
+          <a id="nav-link-about" href="#about" class="hover:text-forest transition-colors">Về chúng tôi</a>
+          <a id="nav-link-transparency" href="#transparency" class="hover:text-forest transition-colors">Minh bạch 100%</a>
+          <a id="nav-link-programmes" href="#programmes" class="hover:text-forest transition-colors">Chương trình</a>
+          <a id="nav-link-contact" href="#contact" class="hover:text-forest transition-colors">Liên hệ</a>
+        </nav>
+
+        <!-- Right Action Button -->
+        <div class="flex items-center gap-3">
+          <a id="nav-donate-cta" href="#donate" class="rounded-full bg-forest text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-ink transition shadow-sm flex items-center gap-1.5">
+            <span>Ủng hộ ngay</span>
+            <iconify-icon icon="lucide:arrow-up-right"></iconify-icon>
+          </a>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      
+      <!-- ======================================================== -->
+      <!-- 1. HERO BANNER: INSPIRING INK-FOREST IMPACT HEADER       -->
+      <!-- ======================================================== -->
+      <section class="relative rounded-3xl bg-gradient-to-br from-ink via-ink-soft to-forest text-white p-8 sm:p-12 lg:p-16 mb-10 overflow-hidden shadow-warm">
+        <!-- Ambient Botanical Glows & Radial Dots -->
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-forest/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-earth/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute inset-0 bg-pattern-dots opacity-30 pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl">
+          <!-- Badge -->
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-earth-light text-xs font-semibold uppercase tracking-wider mb-5">
+            <iconify-icon icon="lucide:sparkles" class="text-earth text-sm"></iconify-icon>
+            <span>Minh Bạch 100% · Cùng Nhau Kiến Tạo Thay Đổi</span>
+          </div>
+
+          <!-- Main Heading in Playfair Display serif -->
+          <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
+            Chiến Dịch Nhân Đạo Vì Cộng Đồng
+          </h1>
+
+          <p class="mt-5 text-sm sm:text-base lg:text-lg text-sage-light/85 font-normal leading-relaxed max-w-2xl">
+            Mỗi đóng góp là một mầm xanh nuôi dưỡng tương lai. Khám phá và đồng hành cùng các dự án giáo dục, nước sạch, y tế và nông nghiệp bền vững được thẩm định trực tiếp tại thực địa.
+          </p>
+
+          <!-- 3 Impact Metric Badges -->
+          <div class="grid grid-cols-3 gap-3 sm:gap-6 mt-8 pt-8 border-t border-white/15 max-w-xl">
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-earth-light block">24+</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Chiến dịch đang mở</span>
+            </div>
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-leaf block">15,000+</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Lượt nhà hảo tâm</span>
+            </div>
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-white block">100%</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Tiền đến thực địa</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 2. SPOTLIGHT / FEATURED CAMPAIGN OF THE MONTH            -->
+      <!-- ======================================================== -->
+      <section class="mb-12">
+        <div class="bg-white rounded-3xl border border-sage/80 overflow-hidden shadow-warm p-6 sm:p-8 lg:p-10 transition-all hover:border-forest/40">
+          <div class="flex items-center gap-2 mb-6">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold uppercase tracking-wider">
+              <iconify-icon icon="lucide:alert-triangle" class="text-sm"></iconify-icon>
+              <span>Điểm Nóng Khẩn Cấp Cần Chung Tay</span>
+            </span>
+            <span class="text-xs font-semibold text-ink/50">· Chiến dịch tiêu điểm trong tháng</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Left: Featured Visual Media -->
+            <div class="lg:col-span-5 relative rounded-2xl overflow-hidden shadow-md group h-72 lg:h-96">
+              <img
+                src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=80"
+                alt="Xây dựng thư viện trường em vùng cao"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent"></div>
+              
+              <!-- Location Chip -->
+              <div class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ink/75 backdrop-blur-md text-white text-xs font-medium border border-white/20">
+                <iconify-icon icon="lucide:map-pin" class="text-earth-light"></iconify-icon>
+                <span>Huyện Mù Cang Chải, Yên Bái</span>
+              </div>
+
+              <!-- NGO Partner Badge -->
+              <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white text-xs">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-full bg-forest text-white grid place-items-center font-bold text-[10px]">
+                    RT
+                  </div>
+                  <span class="font-semibold">Thẩm định bởi Rooted Together NGO</span>
+                </div>
+                <span class="text-earth-light font-bold">12 ngày còn lại</span>
+              </div>
+            </div>
+
+            <!-- Right: Campaign Narrative & Live Progress -->
+            <div class="lg:col-span-7 flex flex-col justify-between h-full space-y-4">
+              <div>
+                <span class="text-xs font-bold text-forest uppercase tracking-widest block mb-2">
+                  Giáo Dục &amp; Trẻ Em
+                </span>
+                
+                <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-ink leading-snug">
+                  Xây dựng 05 thư viện xanh &amp; trao tặng 10.000 đầu sách cho học sinh vùng cao
+                </h2>
+
+                <p class="text-sm sm:text-base text-ink/70 mt-3 leading-relaxed font-normal">
+                  Hơn 1.200 em nhỏ tại 5 điểm trường miền núi đang học tập trong các gian nhà gỗ dột nát, thiếu thốn sách vở và ánh sáng chuẩn. Dự án triển khai xây dựng thư viện chống rét, lắp hệ thống năng lượng mặt trời và tủ sách phát triển trí tuệ.
+                </p>
+              </div>
+
+              <!-- Financial Progress Meter -->
+              <div class="bg-cream-soft rounded-2xl p-5 border border-sage space-y-3">
+                <div class="flex items-baseline justify-between">
+                  <div>
+                    <span class="font-serif text-3xl font-bold text-forest">$38,900</span>
+                    <span class="text-xs text-ink/60 font-medium ml-1.5">đã quyên góp / mục tiêu $50,000</span>
+                  </div>
+                  <span class="font-serif text-2xl font-bold text-ink">78%</span>
+                </div>
+
+                <div class="h-3 bg-sage rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-forest to-leaf rounded-full w-[78%]"></div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-ink/60 pt-1">
+                  <span class="flex items-center gap-1.5 text-forest font-semibold">
+                    <iconify-icon icon="lucide:users" class="text-sm"></iconify-icon>
+                    428 nhà hảo tâm đã đồng hành
+                  </span>
+                  <span class="text-earth font-bold">Cần thêm $11,100</span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex flex-col sm:flex-row items-center gap-4 pt-2">
+                <a id="spotlight-donate-cta" href="#donate-spotlight" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-forest hover:bg-ink text-white font-semibold text-sm transition-all duration-300 shadow-md shadow-forest/20 cursor-pointer">
+                  <iconify-icon icon="lucide:heart" class="text-base"></iconify-icon>
+                  <span>Chung tay quyên góp ngay</span>
+                </a>
+                <a id="spotlight-details-link" href="#campaign-details-spotlight" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-cream hover:bg-white text-ink border border-sage font-semibold text-sm transition-all cursor-pointer">
+                  <span>Tìm hiểu kế hoạch thực địa</span>
+                  <iconify-icon icon="lucide:arrow-right" class="text-sm"></iconify-icon>
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 3. INTERACTIVE CATEGORY FILTER, SEARCH & SORT TOOLBAR    -->
+      <!-- ======================================================== -->
+      <section class="mb-8">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-sage/70 shadow-xs space-y-4">
+          
+          <!-- Category Tabs Row -->
+          <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-2 scrollbar-none">
+            <button id="cat-btn-all" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-active">
+              Tất Cả Danh Mục (24)
+            </button>
+            <button id="cat-btn-water" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-inactive">
+              Nước Sạch Sinh Hoạt
+            </button>
+            <button id="cat-btn-health" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-inactive">
+              Y Tế Cộng Đồng
+            </button>
+            <button id="cat-btn-nutrition" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-inactive">
+              Dinh Dưỡng Trẻ Em
+            </button>
+            <button id="cat-btn-education" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-inactive">
+              Giáo Dục
+            </button>
+            <button id="cat-btn-climate" type="button" class="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer cat-inactive">
+              Khí Hậu &amp; Nông Nghiệp
+            </button>
+          </div>
+
+          <!-- Search & Filter Options Bar -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-sage/60">
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-96">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-ink/40">
+                <iconify-icon icon="lucide:search" class="text-base"></iconify-icon>
+              </span>
+              <input
+                id="campaign-search-input"
+                type="text"
+                placeholder="Tìm chiến dịch theo tên, sứ mệnh hoặc địa phương..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-full border border-sage bg-cream-soft text-ink placeholder:text-ink/40 text-xs focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition-all"
+              />
+            </div>
+
+            <!-- Sort Dropdown & Result Count -->
+            <div class="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4">
+              <span class="text-xs font-medium text-ink/60">
+                Đang hiển thị <b>6</b> trên <b>24</b> chiến dịch
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-ink/60 uppercase tracking-wider">Sắp xếp:</span>
+                <select id="campaign-sort-select" class="text-xs font-bold bg-cream-soft border border-sage rounded-xl px-3 py-2 text-ink focus:outline-none focus:border-forest cursor-pointer">
+                  <option value="urgent">Cần gấp nhất</option>
+                  <option value="newest">Mới nhất</option>
+                  <option value="progress">Gần đạt mục tiêu nhất</option>
+                  <option value="goal">Mục tiêu cao nhất</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 4. CAMPAIGNS CARD GRID (3 COLUMNS)                       -->
+      <!-- ======================================================== -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+        
+        <!-- Card 1 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=800&q=80"
+              alt="Hệ thống giếng khoan nước sạch"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute top-3.5 left-3.5 bg-rose-600 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1 uppercase tracking-wider">
+              <iconify-icon icon="lucide:alert-circle"></iconify-icon>
+              <span>Khẩn cấp</span>
+            </div>
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Huyện Ninh Hải, Ninh Thuận
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Nước Sạch Sinh Hoạt</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-1" href="#campaign-details-1" class="hover:underline">Khoan giếng &amp; trạm lọc nước sạch cho 800 hộ dân vùng hạn mặn</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Nguồn nước ngầm bị nhiễm mặn nghiêm trọng khiến hàng trăm gia đình và trẻ nhỏ thiếu nước ngọt sinh hoạt trong mùa khô hạn.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">82% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$24,600 / $30,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[82%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-1" href="#campaign-details-1" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-1" href="#donate-1" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80"
+              alt="Phẫu thuật nụ cười cho trẻ em"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute top-3.5 left-3.5 bg-earth text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+              Ưu tiên
+            </div>
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Tỉnh Đắk Lắk
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Y Tế Cộng Đồng</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-2" href="#campaign-details-2" class="hover:underline">Tài trợ 50 ca phẫu thuật hàm ếch dị tật bẩm sinh cho trẻ em Tây Nguyên</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Đem lại nụ cười trọn vẹn và cơ hội hòa nhập tương lai cho các em nhỏ có hoàn cảnh khó khăn tại vùng sâu vùng xa.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">65% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$16,250 / $25,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[65%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-2" href="#campaign-details-2" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-2" href="#donate-2" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80"
+              alt="Bữa ăn dinh dưỡng mầm non"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute top-3.5 left-3.5 bg-forest text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1 uppercase tracking-wider">
+              <iconify-icon icon="lucide:check-circle"></iconify-icon>
+              <span>Gần về đích</span>
+            </div>
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Huyện Nam Trà My, Quảng Nam
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Dinh Dưỡng Trẻ Em</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-3" href="#campaign-details-3" class="hover:underline">Bữa cơm có thịt: Cải thiện thể trạng cho 500 học sinh bán trú vùng cao</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Đảm bảo mỗi bữa ăn bán trú đều có đủ protein, sữa và vi chất dinh dưỡng giúp các em khỏe mạnh đến lớp chuyên cần.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">94% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$18,800 / $20,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[94%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-3" href="#campaign-details-3" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-3" href="#donate-3" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80"
+              alt="Rừng phòng hộ ven biển"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Huyện Cần Giờ, TP. HCM
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Khí Hậu &amp; Nông Nghiệp</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-4" href="#campaign-details-4" class="hover:underline">Trồng 20.000 cây đước chắn sóng phục hồi hệ sinh thái rừng ngập mặn</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Tăng cường vành đai xanh chống biến đổi khí hậu, xói mòn bờ biển và bảo vệ sinh kế đánh bắt của ngư dân ven bờ.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">45% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$18,000 / $40,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[45%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-4" href="#campaign-details-4" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-4" href="#donate-4" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80"
+              alt="Học bổng vượt khó"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Tỉnh Sóc Trăng
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Giáo Dục</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-5" href="#campaign-details-5" class="hover:underline">100 suất học bổng tiếp sức đến trường cho học sinh người Khmer nghèo</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Ngăn chặn nguy cơ bỏ học giữa chừng, hỗ trợ học phí, xe đạp và đồng phục năm học mới cho các tấm gương hiếu học.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">52% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$7,800 / $15,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[52%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-5" href="#campaign-details-5" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-5" href="#donate-5" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article class="group rounded-3xl overflow-hidden bg-white border border-sage/80 hover:shadow-card hover:border-forest/50 transition-all duration-300 flex flex-col h-full font-sans">
+          <div class="h-56 overflow-hidden relative">
+            <img
+              src="https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80"
+              alt="Trạm y tế lưu động"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div class="absolute bottom-3 right-3 bg-ink/75 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+              Huyện Kỳ Sơn, Nghệ An
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-forest uppercase tracking-wider">Y Tế Cộng Đồng</span>
+              <h3 class="font-serif text-xl font-bold mt-2 text-ink leading-snug group-hover:text-forest transition-colors">
+                <a id="card-title-6" href="#campaign-details-6" class="hover:underline">Trang bị tủ thuốc cấp cứu &amp; khám bệnh miễn phí cho bà con biên giới</a>
+              </h3>
+              <p class="text-xs sm:text-sm text-ink/65 mt-2 line-clamp-2 leading-relaxed">
+                Đưa đội ngũ bác sĩ tình nguyện và cơ số thuốc thiết yếu đến với các bản làng xa xôi cách trung tâm y tế hàng chục cây số.
+              </p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sage/60">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-forest font-bold text-sm">70% <span class="text-ink/60 font-normal text-xs">đạt mục tiêu</span></span>
+                <span class="text-ink/60">$14,000 / $20,000</span>
+              </div>
+              <div class="h-2 bg-sage rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-forest rounded-full w-[70%]"></div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between">
+                <a id="card-learn-more-6" href="#campaign-details-6" class="inline-flex items-center gap-1.5 text-forest font-semibold text-xs hover:underline">
+                  <span>Chi tiết</span>
+                  <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </a>
+                <a id="card-donate-btn-6" href="#donate-6" class="rounded-full bg-forest text-white px-5 py-2 text-xs font-semibold hover:bg-ink transition shadow-xs">
+                  Ủng hộ ngay
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 5. BOTTOM EMERGENCY RELIEF RESERVE BANNER                -->
+      <!-- ======================================================== -->
+      <section class="max-w-4xl mx-auto mb-16">
+        <div class="p-8 sm:p-10 border border-forest/20 bg-sage/30 rounded-3xl text-center space-y-4 shadow-sm relative overflow-hidden">
+          <div class="w-12 h-12 rounded-full bg-forest text-white flex items-center justify-center mx-auto shadow-sm">
+            <iconify-icon icon="lucide:sparkles" class="text-xl"></iconify-icon>
+          </div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+            Quỹ Cứu Trợ Khẩn Cấp Rooted Together
+          </h2>
+          <p class="text-sm text-ink/75 max-w-xl mx-auto leading-relaxed">
+            Nếu bạn mong muốn đóng góp cho quỹ dự phòng chung để hội đồng chuyên môn lập tức phân bổ tới các điểm nóng thiên tai, bão lũ và cấp cứu y tế bất ngờ, hãy chọn Quỹ Cứu Trợ Khẩn Cấp.
+          </p>
+          <div class="pt-2">
+            <a id="emergency-fund-btn" href="#donate-emergency" class="inline-flex items-center gap-2 px-8 py-3.5 bg-forest hover:bg-ink text-white font-semibold text-xs tracking-wider uppercase rounded-full shadow-md transition-all cursor-pointer">
+              <iconify-icon icon="lucide:heart-handshake" class="text-base"></iconify-icon>
+              <span>Đóng góp quỹ cứu trợ chung</span>
+              <iconify-icon icon="lucide:arrow-right" class="text-sm"></iconify-icon>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 6. TRANSPARENCY & TRUST GUARANTEE PILLARS                -->
+      <!-- ======================================================== -->
+      <section class="py-12 border-t border-sage/80 mb-6">
+        <div class="text-center max-w-xl mx-auto mb-8">
+          <span class="text-xs font-bold text-forest uppercase tracking-widest block mb-1">Cam Kết Vững Chắc</span>
+          <h2 class="font-serif text-2xl font-bold text-ink">Minh Bạch Trong Từng Đồng Đóng Góp</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-sage/60 text-center shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-forest/10 text-forest mx-auto grid place-items-center mb-3">
+              <iconify-icon icon="lucide:shield-check" class="text-xl"></iconify-icon>
+            </div>
+            <h4 class="font-serif font-bold text-sm text-ink">Thẩm định thực địa 100%</h4>
+            <p class="text-xs text-ink/65 mt-1">Mọi dự án đều được chuyên viên kiểm tra trực tiếp trước khi mở gây quỹ.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-sage/60 text-center shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-forest/10 text-forest mx-auto grid place-items-center mb-3">
+              <iconify-icon icon="lucide:file-text" class="text-xl"></iconify-icon>
+            </div>
+            <h4 class="font-serif font-bold text-sm text-ink">Báo cáo tài chính công khai</h4>
+            <p class="text-xs text-ink/65 mt-1">Sao kê giải ngân theo từng hóa đơn và hình ảnh nghiệm thu công trình.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-sage/60 text-center shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-forest/10 text-forest mx-auto grid place-items-center mb-3">
+              <iconify-icon icon="lucide:receipt" class="text-xl"></iconify-icon>
+            </div>
+            <h4 class="font-serif font-bold text-sm text-ink">Chứng nhận điện tử ngay</h4>
+            <p class="text-xs text-ink/65 mt-1">Nhận mã tra cứu giao dịch và biên nhận hảo tâm tức thì qua email.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-sage/60 text-center shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-forest/10 text-forest mx-auto grid place-items-center mb-3">
+              <iconify-icon icon="lucide:heart-handshake" class="text-xl"></iconify-icon>
+            </div>
+            <h4 class="font-serif font-bold text-sm text-ink">Tác động bền vững lâu dài</h4>
+            <p class="text-xs text-ink/65 mt-1">Ưu tiên chuyển giao năng lực tự chủ cho người dân địa phương.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-ink text-white mt-12">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10 py-16 grid md:grid-cols-4 gap-12">
+        <div class="md:col-span-1">
+          <div class="flex items-center gap-3 font-bold text-lg">
+            <span class="w-9 h-9 rounded-full bg-earth grid place-items-center">
+              <iconify-icon icon="lucide:leaf"></iconify-icon>
+            </span>
+            RootedTogether
+          </div>
+          <p class="text-white/55 text-sm leading-6 mt-5">Nuôi dưỡng mầm xanh hy vọng — Vững gốc rễ, bền tương lai.</p>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Khám phá</h3>
+          <div class="mt-4 space-y-2.5 text-sm text-white/60">
+            <a id="footer-about" href="#about" class="block hover:text-white">Về chúng tôi</a>
+            <a id="footer-campaigns" href="#campaigns" class="block hover:text-white">Chiến dịch thực địa</a>
+            <a id="footer-transparency" href="#transparency" class="block hover:text-white">Báo cáo minh bạch</a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Đồng hành</h3>
+          <div class="mt-4 space-y-2.5 text-sm text-white/60">
+            <a id="footer-volunteer" href="#programmes" class="block hover:text-white">Tình nguyện viên</a>
+            <a id="footer-partners" href="#partners" class="block hover:text-white">Mạng lưới đối tác NGO</a>
+            <a id="footer-donate" href="#donate" class="block hover:text-white">Đóng góp trực tuyến</a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Bảo chứng</h3>
+          <p class="text-xs text-white/60 leading-relaxed mt-4">
+            Được kiểm toán độc lập thường niên. 100% ngân quỹ hảo tâm được phân bổ trực tiếp cho các mục tiêu nhân đạo.
+          </p>
+        </div>
+      </div>
+      <div class="border-t border-white/10 py-6 text-center text-xs text-white/40">
+        &copy; 2026 Rooted Together NGO. All rights reserved.
+      </div>
+    </footer>
+
+  </div>
+</body>
+</html>

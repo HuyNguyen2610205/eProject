@@ -1,0 +1,78 @@
+erDiagram
+    Causes {
+        int Id PK "IDENTITY"
+        nvarchar Name "nvarchar(150) NOT NULL"
+        nvarchar Slug UK "UNIQUE nvarchar(150)"
+        nvarchar Description "nvarchar(1000)"
+        nvarchar IconUrl "nvarchar(500)"
+        nvarchar ImageUrl "nvarchar(500)"
+        bit IsActive "IX_Causes_IsActive_DisplayOrder"
+        nvarchar ApprovalStatus "nvarchar(50)"
+        uniqueidentifier CreatorUserId "Logical ref IdentityDb.AspNetUsers"
+        int DisplayOrder
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+
+    Donations {
+        uniqueidentifier Id PK
+        nvarchar TransactionCode UK "UNIQUE nvarchar(50) GD-YYYYMMDD-NNNNNN"
+        int CauseId FK
+        uniqueidentifier UserId "Nullable guest / Logical ref IdentityDb"
+        nvarchar DonorName "nvarchar(150)"
+        nvarchar DonorEmail "nvarchar(256)"
+        nvarchar DonorPhone "nvarchar(50)"
+        decimal Amount "decimal(18,2) $1-$100000"
+        bit CoverProcessingFee "Added Phase 2"
+        decimal ProcessingFee "decimal(18,2) 3% rounded 2 decimals"
+        decimal TotalCharged "decimal(18,2) Amount + ProcessingFee"
+        nvarchar Frequency "OneTime | MonthlyPledge"
+        bit IsAnonymous "Public anonymity flag"
+        nvarchar PaymentMethod "nvarchar(50) MockCard"
+        nvarchar CardLastFour "nvarchar(10) - No full PAN/CVV"
+        nvarchar Status "Successful | Failed"
+        nvarchar Notes "nvarchar(500)"
+        varbinary TrackingTokenHash "varbinary(32) SHA-256 of 32B token"
+        nvarchar IdempotencyKey "Nullable filtered UNIQUE (IdempotencyScope, IdempotencyKey)"
+        nvarchar IdempotencyScope "nvarchar(128) NOT NULL (user:uid or session:sid)"
+        nvarchar RequestFingerprint "nvarchar(128) HMAC-SHA256 canonical payload"
+        nvarchar FingerprintKeyId "nvarchar(32) HMAC key rotation identifier"
+        datetime2 CreatedAt
+        datetime2 CompletedAt
+    }
+
+    InboxState {
+        bigint Id PK
+        uniqueidentifier MessageId "UNIQUE (MessageId, ConsumerId)"
+        uniqueidentifier ConsumerId
+        uniqueidentifier LockId
+        datetime2 Received
+        int ReceiveCount
+        datetime2 Consumed
+        datetime2 Delivered
+    }
+
+    OutboxState {
+        uniqueidentifier OutboxId PK
+        uniqueidentifier LockId
+        datetime2 Created
+        datetime2 Delivered
+        bigint LastSequenceNumber
+    }
+
+    OutboxMessage {
+        bigint SequenceNumber PK
+        uniqueidentifier OutboxId FK
+        uniqueidentifier InboxMessageId FK
+        uniqueidentifier InboxConsumerId FK
+        uniqueidentifier MessageId
+        nvarchar ContentType
+        nvarchar MessageType
+        nvarchar Body
+        datetime2 SentTime
+        datetime2 EnqueueTime
+    }
+
+    Causes ||--o{ Donations : "receives (ON DELETE NO ACTION)"
+    OutboxState ||--o{ OutboxMessage : "batches"
+    InboxState ||--o{ OutboxMessage : "tracks"

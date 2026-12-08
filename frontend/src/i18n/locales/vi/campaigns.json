@@ -1,0 +1,100 @@
+{
+  "hero": {
+    "badge": "Minh Bạch 100% · Cùng Nhau Kiến Tạo Thay Đổi",
+    "title": "Chiến Dịch Nhân Đạo Vì Cộng Đồng",
+    "subtitle": "Mỗi đóng góp là một mầm xanh nuôi dưỡng tương lai. Khám phá và đồng hành cùng các dự án giáo dục, nước sạch, y tế và nông nghiệp bền vững được thẩm định trực tiếp tại thực địa.",
+    "statCampaigns": "Chiến dịch đang mở",
+    "statDonors": "Lượt nhà hảo tâm",
+    "statTransparent": "Tiền đến thực địa"
+  },
+  "spotlight": {
+    "badge": "Điểm Nóng Khẩn Cấp Cần Chung Tay",
+    "monthlySubtitle": "Chiến dịch tiêu điểm trong tháng",
+    "verifiedNgo": "Thẩm định bởi Rooted Together NGO",
+    "daysLeft": "{{count}} ngày còn lại",
+    "donorsJoined": "{{count}} nhà hảo tâm đã đồng hành",
+    "needMore": "Cần thêm",
+    "donateCTA": "Chung tay quyên góp ngay",
+    "detailsCTA": "Tìm hiểu kế hoạch thực địa"
+  },
+  "toolbar": {
+    "showingResults": "Đang hiển thị <bold>{{count}}</bold> trên <bold>{{total}}</bold> chiến dịch",
+    "sortBy": "Sắp xếp:",
+    "sortUrgent": "Cần gấp nhất",
+    "sortNewest": "Mới nhất",
+    "sortProgress": "Gần đạt mục tiêu nhất",
+    "sortGoal": "Mục tiêu cao nhất"
+  },
+  "categories": {
+    "all": "Tất Cả Danh Mục",
+    "cleanWater": "Nước Sạch Sinh Hoạt",
+    "healthcare": "Y Tế Cộng Đồng",
+    "nutrition": "Dinh Dưỡng Trẻ Em",
+    "education": "Giáo Dục",
+    "climate": "Khí Hậu & Nông Nghiệp"
+  },
+  "search": {
+    "placeholder": "Tìm kiếm chiến dịch theo từ khóa, sứ mệnh hoặc địa phương..."
+  },
+  "card": {
+    "raised": "Đã quyên góp",
+    "goal": "Mục tiêu",
+    "donors": "lượt ủng hộ",
+    "donationsCount": "{{count}} lượt ủng hộ",
+    "donateNow": "Quyên Góp Ngay",
+    "viewStory": "Xem Chi Tiết",
+    "readMore": "Đọc Câu Chuyện & Kế Hoạch Thực Địa",
+    "daysLeft": "ngày còn lại",
+    "funded": "đạt mục tiêu"
+  },
+  "empty": {
+    "title": "Không tìm thấy chiến dịch phù hợp",
+    "description": "Hãy thử điều chỉnh từ khóa tìm kiếm hoặc chọn danh mục khác để xem thêm chiến dịch.",
+    "reset": "Đặt lại bộ lọc"
+  },
+  "emergency": {
+    "title": "Quỹ Cứu Trợ Khẩn Cấp Rooted Together",
+    "description": "Nếu bạn mong muốn đóng góp cho quỹ dự phòng chung để hội đồng chuyên môn lập tức phân bổ tới các điểm nóng thiên tai, bão lũ và cấp cứu y tế bất ngờ, hãy chọn Quỹ Cứu Trợ Khẩn Cấp.",
+    "button": "Đóng Góp Quỹ Cứu Trợ Chung"
+  },
+  "trust": {
+    "tagline": "Cam Kết Vững Chắc",
+    "title": "Minh Bạch Trong Từng Đồng Đóng Góp",
+    "p1Title": "Thẩm định thực địa 100%",
+    "p1Desc": "Mọi dự án đều được chuyên viên kiểm tra trực tiếp trước khi mở gây quỹ.",
+    "p2Title": "Báo cáo tài chính công khai",
+    "p2Desc": "Sao kê giải ngân theo từng hóa đơn và hình ảnh nghiệm thu công trình.",
+    "p3Title": "Chứng nhận điện tử ngay",
+    "p3Desc": "Nhận mã tra cứu giao dịch và biên nhận hảo tâm tức thì qua email.",
+    "p4Title": "Tác động bền vững lâu dài",
+    "p4Desc": "Ưu tiên chuyển giao năng lực tự chủ cho người dân địa phương."
+  },
+  "details": {
+    "backToList": "Quay Lại Danh Sách",
+    "tagline": "Kiến tạo tương lai tươi sáng thông qua các hành động thiết thực vì cộng đồng.",
+    "funded": "Đạt Mục Tiêu",
+    "daysRemaining": "Ngày Còn Lại",
+    "verifiedNgo": "Đối Tác NGO Đã Thẩm Định",
+    "share": "Chia Sẻ Chiến Dịch",
+    "donateCTA": "Ủng Hộ Chiến Dịch",
+    "tabs": {
+      "story": "Câu Chuyện Thực Địa",
+      "updates": "Tiến Độ Triển Khai",
+      "donors": "Bảng Vàng Hảo Tâm",
+      "faq": "Minh Bạch & Giải Đáp"
+    },
+    "organizerInfo": "Đơn Vị Chủ Trì",
+    "recentDonations": "Đóng Góp Mới Nhất",
+    "noDonationsYet": "Hãy là nhà hảo tâm đầu tiên chung tay cho chiến dịch này!"
+  },
+  "storyModal": {
+    "fieldReport": "Báo Cáo Thực Địa & Kế Hoạch Tác Động",
+    "campaignOverview": "Tổng Quan Chiến Dịch",
+    "fundingProgress": "Tiến Độ Gây Quỹ",
+    "directFieldDisbursement": "100% Giải Ngân Thực Địa Trực Tiếp",
+    "directFieldDesc": "Mọi khoản tiền đều được kiểm soát nghiêm ngặt theo từng giai đoạn nghiệm thu.",
+    "recentDonors": "Nhà Hảo Tâm Đồng Hành Gần Đây",
+    "noDonorsYet": "Chưa có lượt đóng góp nào. Hãy là người đầu tiên ủng hộ sứ mệnh này.",
+    "donateAction": "Quyên Góp Cho Chiến Dịch"
+  }
+}

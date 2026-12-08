@@ -1,0 +1,415 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donor Management — Rooted Together Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#2D7B56',
+            leaf: '#4A9B6F',
+            cream: '#F5F3F0',
+            earth: '#D4A574',
+            ink: '#18352A',
+            sage: '#E3EEE7',
+            gold: '#FFD700',
+            silver: '#C0C0C0',
+            bronze: '#CD7F32'
+          },
+          fontFamily: {
+            sans: ['DM Sans', 'sans-serif'],
+            serif: ['Playfair Display', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .serif { font-family: 'Playfair Display', serif; }
+    .sidebar-active { background: #2D7B56; color: white; }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #D4A574; border-radius: 10px; }
+    .tier-gold { color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba; }
+    .tier-silver { color: #383d41; background-color: #e2e3e5; border: 1px solid #d6d8db; }
+    .tier-bronze { color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; }
+    .tier-supporter { color: #18352A; background-color: #E3EEE7; border: 1px solid #d1e2d8; }
+  </style>
+</head>
+<body class="bg-cream text-ink font-sans">
+  <div class="min-h-screen flex overflow-hidden" data-sd-id="1">
+    <!-- Sidebar -->
+    <aside class="w-[280px] bg-ink text-white flex-shrink-0 flex flex-col z-50" data-sd-id="2">
+      <div class="p-8 pb-10" data-sd-id="3">
+        <a href="#" class="flex items-center gap-3" data-sd-id="4">
+          <span class="w-10 h-10 rounded-full bg-earth text-white grid place-items-center" data-sd-id="5">
+            <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+          </span>
+          <span class="font-bold tracking-tight text-lg" data-sd-id="6">Rooted<span class="text-leaf" data-sd-id="7">Together</span></span>
+        </a>
+      </div>
+      
+      <nav class="flex-1 px-4 space-y-2 custom-scrollbar overflow-y-auto" data-sd-id="8">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 px-4 mb-4" data-sd-id="9">Management</p>
+        <a id="sidebar-dashboard" href="https://p.superdesign.dev/draft/ac439a2d-7e52-4902-b78b-fa63f8a418f9" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="10">
+          <iconify-icon icon="lucide:layout-dashboard" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="11">Dashboard</span>
+        </a>
+        <a id="sidebar-campaigns" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="12">
+          <iconify-icon icon="lucide:target" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="13">Campaigns</span>
+        </a>
+        <a id="sidebar-donations" href="#" class="sidebar-active flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200" data-sd-id="14">
+          <iconify-icon icon="lucide:heart-handshake" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="15">Donations</span>
+        </a>
+        <a id="sidebar-volunteers" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="16">
+          <iconify-icon icon="lucide:users" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="17">Volunteers</span>
+        </a>
+        <a id="sidebar-analytics" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all duration-200" data-sd-id="18">
+          <iconify-icon icon="lucide:bar-chart-3" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="19">Analytics</span>
+        </a>
+      </nav>
+      
+      <div class="p-6 mt-auto border-t border-white/5" data-sd-id="20">
+        <a id="sidebar-logout" href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-400/10 transition-all duration-200" data-sd-id="21">
+          <iconify-icon icon="lucide:log-out" class="text-lg"></iconify-icon>
+          <span class="font-medium" data-sd-id="22">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Body -->
+    <div class="flex-1 flex flex-col overflow-hidden" data-sd-id="23">
+      <!-- Top Header -->
+      <header class="h-20 bg-white border-b border-ink/5 flex items-center justify-between px-10 flex-shrink-0" data-sd-id="24">
+        <div data-sd-id="25">
+          <h1 class="serif text-2xl text-ink" data-sd-id="26">Donor Management</h1>
+          <nav class="flex items-center gap-2 text-xs text-ink/40 mt-1" data-sd-id="27">
+            <a href="#" class="hover:text-forest transition" data-sd-id="28">Rooted Together</a>
+            <span data-sd-id="29">/</span>
+            <a href="#" class="hover:text-forest transition" data-sd-id="30">Donations</a>
+            <span data-sd-id="31">/</span>
+            <span class="text-ink/70 font-medium" data-sd-id="32">Donors</span>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-4" data-sd-id="33">
+          <button id="export-data-btn" class="flex items-center gap-2 rounded-full border border-ink/10 px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-cream transition" data-sd-id="34">
+            <iconify-icon icon="lucide:download"></iconify-icon>
+            Export Data
+          </button>
+          <button id="add-donor-btn" class="flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-white text-xs font-bold uppercase tracking-widest hover:bg-ink transition shadow-lg shadow-forest/20" data-sd-id="35">
+            <iconify-icon icon="lucide:plus"></iconify-icon>
+            Add Donor
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <div class="flex-1 flex overflow-hidden p-8 gap-8" data-sd-id="36">
+        <!-- Left Column: Search, Filters, Table -->
+        <main class="flex-1 flex flex-col gap-6 overflow-hidden" data-sd-id="37">
+          <!-- Summary Stats -->
+          <div class="flex items-center gap-6" data-sd-id="38">
+            <div class="text-sm text-ink/50" data-sd-id="39">
+              Total Active Donors: <span class="font-bold text-ink" data-sd-id="40">847</span>
+            </div>
+            <div class="w-px h-4 bg-ink/10" data-sd-id="41"></div>
+            <div class="text-sm text-ink/50" data-sd-id="42">
+              New this month: <span class="font-bold text-forest" data-sd-id="43">+32</span>
+            </div>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-ink/5" data-sd-id="44">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4" data-sd-id="45">
+              <div class="md:col-span-1 relative" data-sd-id="46">
+                <iconify-icon icon="lucide:search" class="absolute left-4 top-1/2 -translate-y-1/2 text-ink/30"></iconify-icon>
+                <input type="text" placeholder="Search by name, email..." class="w-full pl-11 pr-4 py-3 bg-cream/40 rounded-xl text-sm outline-none border border-transparent focus:border-forest/30 transition" data-sd-id="47">
+              </div>
+              <select class="bg-cream/40 px-4 py-3 rounded-xl text-sm outline-none border border-transparent focus:border-forest/30 appearance-none" data-sd-id="48">
+                <option data-sd-id="49">All Tiers</option>
+                <option data-sd-id="50">Gold ($1000+)</option>
+                <option data-sd-id="51">Silver ($500-999)</option>
+                <option data-sd-id="52">Bronze ($100-499)</option>
+                <option data-sd-id="53">Supporter (&lt;$100)</option>
+              </select>
+              <select class="bg-cream/40 px-4 py-3 rounded-xl text-sm outline-none border border-transparent focus:border-forest/30 appearance-none" data-sd-id="54">
+                <option data-sd-id="55">All Status</option>
+                <option data-sd-id="56">Active</option>
+                <option data-sd-id="57">Inactive</option>
+                <option data-sd-id="58">At-Risk</option>
+              </select>
+              <select class="bg-cream/40 px-4 py-3 rounded-xl text-sm outline-none border border-transparent focus:border-forest/30 appearance-none" data-sd-id="59">
+                <option data-sd-id="60">Last Donation: All Time</option>
+                <option data-sd-id="61">Last 30 Days</option>
+                <option data-sd-id="62">Last 90 Days</option>
+                <option data-sd-id="63">Last Year</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Donor Table -->
+          <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-ink/5 flex-1 flex flex-col" data-sd-id="64">
+            <div class="overflow-y-auto custom-scrollbar flex-1" data-sd-id="65">
+              <table class="w-full text-left" data-sd-id="66">
+                <thead class="sticky top-0 bg-white z-10" data-sd-id="67">
+                  <tr class="text-[10px] uppercase tracking-widest text-ink/30 bg-cream/20 border-b border-ink/5" data-sd-id="68">
+                    <th class="px-8 py-5 font-bold" data-sd-id="69">Donor Name</th>
+                    <th class="px-6 py-5 font-bold" data-sd-id="70">Total Donated</th>
+                    <th class="px-6 py-5 font-bold" data-sd-id="71">Frequency</th>
+                    <th class="px-6 py-5 font-bold" data-sd-id="72">Last Gift</th>
+                    <th class="px-6 py-5 font-bold text-center" data-sd-id="73">Tier</th>
+                    <th class="px-6 py-5 font-bold text-center" data-sd-id="74">Status</th>
+                    <th class="px-8 py-5" data-sd-id="75"></th>
+                  </tr>
+                </thead>
+                <tbody class="text-sm text-ink/70" data-sd-id="76">
+                  <!-- Sample Row 1 (Selected) -->
+                  <tr class="border-b border-ink/5 bg-forest/5 transition cursor-pointer" data-sd-id="77">
+                    <td class="px-8 py-4" data-sd-id="78">
+                      <div class="flex items-center gap-3" data-sd-id="79">
+                        <img src="https://i.pravatar.cc/80?img=12" class="w-9 h-9 rounded-full border border-forest/20 p-0.5 object-cover" data-sd-id="80">
+                        <div data-sd-id="81">
+                          <p class="font-bold text-ink" data-sd-id="82">Maya Thompson</p>
+                          <p class="text-[10px] text-ink/40" data-sd-id="83">maya@example.com</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 font-bold text-forest" data-sd-id="84">$8,450.00</td>
+                    <td class="px-6 py-4" data-sd-id="85"><span class="px-2 py-1 rounded-md bg-sage text-[10px] font-bold" data-sd-id="86">Monthly</span></td>
+                    <td class="px-6 py-4 text-[11px]" data-sd-id="87">24 Oct, 2024</td>
+                    <td class="px-6 py-4 text-center" data-sd-id="88"><span class="tier-gold text-[9px] px-2 py-1 rounded-full font-bold uppercase" data-sd-id="89">Gold</span></td>
+                    <td class="px-6 py-4 text-center" data-sd-id="90"><span class="text-[9px] font-bold uppercase text-forest" data-sd-id="91">Active</span></td>
+                    <td class="px-8 py-4 text-right" data-sd-id="92">
+                      <button title="Message" class="text-ink/30 hover:text-forest transition px-2" data-sd-id="93"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                    </td>
+                  </tr>
+                  <!-- Sample Row 2 -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition cursor-pointer" data-sd-id="94">
+                    <td class="px-8 py-4" data-sd-id="95">
+                      <div class="flex items-center gap-3" data-sd-id="96">
+                        <img src="https://i.pravatar.cc/80?img=25" class="w-9 h-9 rounded-full border border-ink/5 object-cover" data-sd-id="97">
+                        <div data-sd-id="98">
+                          <p class="font-bold text-ink" data-sd-id="99">David Chen</p>
+                          <p class="text-[10px] text-ink/40" data-sd-id="100">dchen@webmail.org</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 font-bold text-forest" data-sd-id="101">$1,220.00</td>
+                    <td class="px-6 py-4" data-sd-id="102"><span class="px-2 py-1 rounded-md bg-sage text-[10px] font-bold" data-sd-id="103">One-time</span></td>
+                    <td class="px-6 py-4 text-[11px]" data-sd-id="104">15 Oct, 2024</td>
+                    <td class="px-6 py-4 text-center" data-sd-id="105"><span class="tier-silver text-[9px] px-2 py-1 rounded-full font-bold uppercase" data-sd-id="106">Silver</span></td>
+                    <td class="px-6 py-4 text-center" data-sd-id="107"><span class="text-[9px] font-bold uppercase text-forest" data-sd-id="108">Active</span></td>
+                    <td class="px-8 py-4 text-right" data-sd-id="109">
+                      <button class="text-ink/30 hover:text-forest transition px-2" data-sd-id="110"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                    </td>
+                  </tr>
+                  <!-- Sample Row 3 -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition cursor-pointer" data-sd-id="111">
+                    <td class="px-8 py-4" data-sd-id="112">
+                      <div class="flex items-center gap-3" data-sd-id="113">
+                        <img src="https://i.pravatar.cc/80?img=44" class="w-9 h-9 rounded-full border border-ink/5 object-cover" data-sd-id="114">
+                        <div data-sd-id="115">
+                          <p class="font-bold text-ink" data-sd-id="116">Marcus Wright</p>
+                          <p class="text-[10px] text-ink/40" data-sd-id="117">m.wright@studio.net</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 font-bold text-forest" data-sd-id="118">$450.00</td>
+                    <td class="px-6 py-4" data-sd-id="119"><span class="px-2 py-1 rounded-md bg-sage text-[10px] font-bold" data-sd-id="120">Quarterly</span></td>
+                    <td class="px-6 py-4 text-[11px]" data-sd-id="121">02 Sep, 2024</td>
+                    <td class="px-6 py-4 text-center" data-sd-id="122"><span class="tier-bronze text-[9px] px-2 py-1 rounded-full font-bold uppercase" data-sd-id="123">Bronze</span></td>
+                    <td class="px-6 py-4 text-center" data-sd-id="124"><span class="text-[9px] font-bold uppercase text-ink/30" data-sd-id="125">Inactive</span></td>
+                    <td class="px-8 py-4 text-right" data-sd-id="126">
+                      <button class="text-ink/30 hover:text-forest transition px-2" data-sd-id="127"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                    </td>
+                  </tr>
+                  <!-- Row 4 -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition cursor-pointer" data-sd-id="128">
+                    <td class="px-8 py-4" data-sd-id="129">
+                      <div class="flex items-center gap-3" data-sd-id="130">
+                        <img src="https://i.pravatar.cc/80?img=32" class="w-9 h-9 rounded-full border border-ink/5 object-cover" data-sd-id="131">
+                        <div data-sd-id="132">
+                          <p class="font-bold text-ink" data-sd-id="133">Elena Rodriguez</p>
+                          <p class="text-[10px] text-ink/40" data-sd-id="134">elena.r@webmail.com</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 font-bold text-forest" data-sd-id="135">$85.00</td>
+                    <td class="px-6 py-4" data-sd-id="136"><span class="px-2 py-1 rounded-md bg-sage text-[10px] font-bold" data-sd-id="137">One-time</span></td>
+                    <td class="px-6 py-4 text-[11px]" data-sd-id="138">20 Oct, 2024</td>
+                    <td class="px-6 py-4 text-center" data-sd-id="139"><span class="tier-supporter text-[9px] px-2 py-1 rounded-full font-bold uppercase" data-sd-id="140">Supporter</span></td>
+                    <td class="px-6 py-4 text-center" data-sd-id="141"><span class="text-[9px] font-bold uppercase text-forest" data-sd-id="142">Active</span></td>
+                    <td class="px-8 py-4 text-right" data-sd-id="143">
+                      <button class="text-ink/30 hover:text-forest transition px-2" data-sd-id="144"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                    </td>
+                  </tr>
+                  <!-- Additional Rows -->
+                  <tr class="border-b border-ink/5 hover:bg-cream/20 transition cursor-pointer" data-sd-id="145">
+                    <td class="px-8 py-4" data-sd-id="146">
+                      <div class="flex items-center gap-3" data-sd-id="147">
+                        <img src="https://i.pravatar.cc/80?img=47" class="w-9 h-9 rounded-full border border-ink/5 object-cover" data-sd-id="148">
+                        <div data-sd-id="149">
+                          <p class="font-bold text-ink" data-sd-id="150">James Wilson</p>
+                          <p class="text-[10px] text-ink/40" data-sd-id="151">j.wilson@corp.com</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-6 py-4 font-bold text-forest" data-sd-id="152">$12,400.00</td>
+                    <td class="px-6 py-4" data-sd-id="153"><span class="px-2 py-1 rounded-md bg-sage text-[10px] font-bold" data-sd-id="154">Annual</span></td>
+                    <td class="px-6 py-4 text-[11px]" data-sd-id="155">12 Jan, 2024</td>
+                    <td class="px-6 py-4 text-center" data-sd-id="156"><span class="tier-gold text-[9px] px-2 py-1 rounded-full font-bold uppercase" data-sd-id="157">Gold</span></td>
+                    <td class="px-6 py-4 text-center" data-sd-id="158"><span class="text-[9px] font-bold uppercase text-red-500" data-sd-id="159">At-Risk</span></td>
+                    <td class="px-8 py-4 text-right" data-sd-id="160">
+                      <button class="text-ink/30 hover:text-forest transition px-2" data-sd-id="161"><iconify-icon icon="lucide:mail"></iconify-icon></button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="p-6 flex items-center justify-between border-t border-ink/5 bg-cream/10" data-sd-id="162">
+              <p class="text-xs text-ink/40" data-sd-id="163">Showing 10 of 847 donors</p>
+              <div class="flex items-center gap-2" data-sd-id="164">
+                <button class="px-3 py-1.5 border border-ink/10 rounded-lg text-xs hover:bg-cream transition disabled:opacity-30" data-sd-id="165">Previous</button>
+                <button class="px-3 py-1.5 border border-ink/10 rounded-lg text-xs bg-white text-forest font-bold" data-sd-id="166">1</button>
+                <button class="px-3 py-1.5 border border-ink/10 rounded-lg text-xs hover:bg-cream transition" data-sd-id="167">2</button>
+                <button class="px-3 py-1.5 border border-ink/10 rounded-lg text-xs hover:bg-cream transition" data-sd-id="168">3</button>
+                <button class="px-3 py-1.5 border border-ink/10 rounded-lg text-xs hover:bg-cream transition" data-sd-id="169">Next</button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Column: Detail Panel -->
+        <aside class="w-[400px] flex flex-col gap-6 overflow-y-auto custom-scrollbar" data-sd-id="170">
+          <!-- Donor Profile Card -->
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-ink/5" data-sd-id="171">
+            <div class="flex flex-col items-center text-center" data-sd-id="172">
+              <div class="relative" data-sd-id="173">
+                <img src="https://i.pravatar.cc/80?img=12" class="w-24 h-24 rounded-full border-4 border-sage object-cover mb-4" data-sd-id="174">
+                <span class="absolute bottom-4 right-0 w-6 h-6 rounded-full bg-forest border-2 border-white grid place-items-center text-white text-[10px]" data-sd-id="175"><iconify-icon icon="lucide:check"></iconify-icon></span>
+              </div>
+              <h2 class="serif text-2xl" data-sd-id="176">Maya Thompson</h2>
+              <p class="text-xs text-ink/40" data-sd-id="177">maya@example.com</p>
+              <div class="mt-4 flex gap-2" data-sd-id="178">
+                <span class="tier-gold text-[9px] px-3 py-1 rounded-full font-bold uppercase flex items-center gap-1" data-sd-id="179"><iconify-icon icon="lucide:star" class="fill-current"></iconify-icon> Gold Tier</span>
+                <span class="bg-forest/10 text-forest text-[9px] px-3 py-1 rounded-full font-bold uppercase" data-sd-id="180">Active</span>
+              </div>
+            </div>
+
+            <div class="mt-10 grid grid-cols-2 gap-6 pt-8 border-t border-ink/5" data-sd-id="181">
+              <div data-sd-id="182">
+                <p class="text-[10px] uppercase tracking-widest text-ink/30 mb-1" data-sd-id="183">Total Donated</p>
+                <p class="text-xl font-bold text-forest" data-sd-id="184">$8,450.00</p>
+              </div>
+              <div data-sd-id="185">
+                <p class="text-[10px] uppercase tracking-widest text-ink/30 mb-1" data-sd-id="186">Number of Gifts</p>
+                <p class="text-xl font-bold" data-sd-id="187">42</p>
+              </div>
+              <div data-sd-id="188">
+                <p class="text-[10px] uppercase tracking-widest text-ink/30 mb-1" data-sd-id="189">Average Gift</p>
+                <p class="text-lg font-bold" data-sd-id="190">$201.19</p>
+              </div>
+              <div data-sd-id="191">
+                <p class="text-[10px] uppercase tracking-widest text-ink/30 mb-1" data-sd-id="192">Last Gift</p>
+                <p class="text-sm font-bold" data-sd-id="193">Oct 24, 2024</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Donation History -->
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-ink/5" data-sd-id="194">
+            <div class="flex items-center justify-between mb-6" data-sd-id="195">
+              <h3 class="serif text-lg" data-sd-id="196">History</h3>
+              <a href="#" class="text-xs font-bold text-forest hover:text-ink transition" data-sd-id="197">View All</a>
+            </div>
+            <div class="space-y-6 relative before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-ink/5" data-sd-id="198">
+              <div class="relative pl-8" data-sd-id="199">
+                <span class="absolute left-0 top-1.5 w-6 h-6 rounded-full bg-forest/10 border border-forest grid place-items-center text-forest" data-sd-id="200"><iconify-icon icon="lucide:circle" class="text-[8px] fill-current"></iconify-icon></span>
+                <div class="flex justify-between items-start" data-sd-id="201">
+                  <div data-sd-id="202">
+                    <p class="text-sm font-bold" data-sd-id="203">$50.00 <span class="text-ink/40 font-normal" data-sd-id="204">to Classroom Project</span></p>
+                    <p class="text-[10px] text-ink/30 mt-0.5" data-sd-id="205">Today at 10:45 AM</p>
+                  </div>
+                  <span class="text-[9px] font-bold uppercase text-forest bg-sage px-2 py-0.5 rounded" data-sd-id="206">Success</span>
+                </div>
+              </div>
+              <div class="relative pl-8" data-sd-id="207">
+                <span class="absolute left-0 top-1.5 w-6 h-6 rounded-full bg-ink/5 border border-ink/10" data-sd-id="208"></span>
+                <div class="flex justify-between items-start" data-sd-id="209">
+                  <div data-sd-id="210">
+                    <p class="text-sm font-bold" data-sd-id="211">$100.00 <span class="text-ink/40 font-normal" data-sd-id="212">to Nourishment Fund</span></p>
+                    <p class="text-[10px] text-ink/30 mt-0.5" data-sd-id="213">Sep 24, 2024</p>
+                  </div>
+                  <span class="text-[9px] font-bold uppercase text-forest bg-sage px-2 py-0.5 rounded" data-sd-id="214">Success</span>
+                </div>
+              </div>
+              <div class="relative pl-8" data-sd-id="215">
+                <span class="absolute left-0 top-1.5 w-6 h-6 rounded-full bg-ink/5 border border-ink/10" data-sd-id="216"></span>
+                <div data-sd-id="217">
+                  <p class="text-sm font-bold" data-sd-id="218">$50.00 <span class="text-ink/40 font-normal" data-sd-id="219">to Classroom Project</span></p>
+                  <p class="text-[10px] text-ink/30 mt-0.5" data-sd-id="220">Aug 24, 2024</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Communications -->
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-ink/5" data-sd-id="221">
+            <div class="flex items-center justify-between mb-6" data-sd-id="222">
+              <h3 class="serif text-lg" data-sd-id="223">Interactions</h3>
+              <a href="#" class="text-xs font-bold text-forest hover:text-ink transition" data-sd-id="224">All Logs</a>
+            </div>
+            <div class="space-y-4" data-sd-id="225">
+              <div class="p-3 rounded-2xl bg-cream/50 border border-ink/5" data-sd-id="226">
+                <div class="flex items-center gap-2 mb-1" data-sd-id="227">
+                  <iconify-icon icon="lucide:mail" class="text-forest"></iconify-icon>
+                  <p class="text-[10px] font-bold uppercase" data-sd-id="228">Email Sent</p>
+                  <span class="text-[9px] text-ink/30 ml-auto" data-sd-id="229">2 days ago</span>
+                </div>
+                <p class="text-xs text-ink/70" data-sd-id="230">Thank you note for Q3 contribution...</p>
+              </div>
+              <div class="p-3 rounded-2xl bg-cream/50 border border-ink/5" data-sd-id="231">
+                <div class="flex items-center gap-2 mb-1" data-sd-id="232">
+                  <iconify-icon icon="lucide:phone" class="text-earth"></iconify-icon>
+                  <p class="text-[10px] font-bold uppercase" data-sd-id="233">Phone Call</p>
+                  <span class="text-[9px] text-ink/30 ml-auto" data-sd-id="234">Oct 12</span>
+                </div>
+                <p class="text-xs text-ink/70" data-sd-id="235">Follow up on monthly subscription renewal...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Panel -->
+          <div class="space-y-3 pt-4" data-sd-id="236">
+            <button id="msg-btn" class="w-full py-4 rounded-2xl bg-forest text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-ink transition shadow-lg shadow-forest/10" data-sd-id="237">
+              <iconify-icon icon="lucide:send" class="text-lg"></iconify-icon> Send Direct Message
+            </button>
+            <div class="grid grid-cols-2 gap-3" data-sd-id="238">
+              <button class="py-3 rounded-2xl border border-ink/10 text-xs font-bold uppercase tracking-widest hover:bg-white transition flex items-center justify-center gap-2" data-sd-id="239">
+                <iconify-icon icon="lucide:mail"></iconify-icon> Email
+              </button>
+              <button class="py-3 rounded-2xl border border-ink/10 text-xs font-bold uppercase tracking-widest hover:bg-white transition flex items-center justify-center gap-2" data-sd-id="240">
+                <iconify-icon icon="lucide:receipt"></iconify-icon> Receipt
+              </button>
+            </div>
+            <button id="remove-btn" class="w-full py-3 rounded-2xl text-xs font-bold uppercase tracking-widest text-red-400 hover:bg-red-50 transition flex items-center justify-center gap-2" data-sd-id="241">
+              <iconify-icon icon="lucide:user-x"></iconify-icon> Remove Donor
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+</body></html>

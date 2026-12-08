@@ -1,0 +1,387 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #9F3C16;
+  --color-primary-container: #BF542C;
+  --color-primary-fixed: #FFDBCF;
+  --color-primary-fixed-dim: #FFB59C;
+  --color-on-primary: #FFFFFF;
+  --color-on-primary-fixed: #390C00;
+  --color-on-primary-fixed-variant: #822801;
+
+  --color-secondary: #3A674F;
+  --color-secondary-container: #BCEECF;
+  --color-secondary-fixed: #BCEECF;
+  --color-secondary-fixed-dim: #A1D1B4;
+  --color-on-secondary: #FFFFFF;
+  --color-on-secondary-fixed: #002112;
+  --color-on-secondary-fixed-variant: #224F39;
+
+  --color-tertiary: #7F5300;
+  --color-tertiary-container: #9F6900;
+  --color-tertiary-fixed: #FFDDB3;
+  --color-tertiary-fixed-dim: #FEBA54;
+  --color-on-tertiary: #FFFFFF;
+  --color-on-tertiary-fixed: #291800;
+
+  --color-background: #F5FBF3;
+  --color-surface: #F5FBF3;
+  --color-surface-dim: #D6DCD4;
+  --color-surface-variant: #DEE4DC;
+  --color-surface-container-low: #EFF5ED;
+  --color-surface-container: #EAF0E7;
+  --color-surface-container-high: #E4EAE2;
+  --color-surface-container-highest: #DEE4DC;
+  --color-surface-container-lowest: #FFFFFF;
+
+  --color-on-background: #171D18;
+  --color-on-surface: #171D18;
+  --color-on-surface-variant: #57423B;
+  --color-outline: #8A726A;
+  --color-outline-variant: #DEC0B7;
+
+  --color-inverse-surface: #2C322D;
+  --color-inverse-on-surface: #ECF2EA;
+  --color-inverse-primary: #FFB59C;
+
+  /* Rooted Together Design System Colors */
+  --color-forest: #2D7B56;
+  --color-leaf: #4A9B6F;
+  --color-cream: #F5F3F0;
+  --color-earth: #D4A574;
+  --color-ink: #18352A;
+  --color-sage: #E3EEE7;
+
+  /* Font Families: Playfair Display for Serifs & DM Sans for Clean Modern Body */
+  --font-serif: "Playfair Display", "Merriweather", Georgia, Cambria, serif;
+  --font-sans: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  --font-merriweather: "Playfair Display", "Merriweather", Georgia, serif;
+  --font-plus-jakarta: "DM Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-poppins: "Playfair Display", Georgia, serif;
+  --font-inter: "DM Sans", system-ui, sans-serif;
+  --font-cinzel: "Playfair Display", Georgia, serif;
+  --font-headline: "Playfair Display", Georgia, serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+}
+
+:root {
+  --background: #F5FBF3;
+  --foreground: #171D18;
+  --muted: #EFF5ED;
+  --muted-foreground: #57423B;
+  --border: #DEC0B7;
+  --card: #FFFFFF;
+  --card-foreground: #171D18;
+  --radius: 0.5rem;
+
+  /* HarvestHope Editorial Palette (Terracotta, Forest Green & Honey Gold) */
+  --harvest-terracotta: #9F3C16;
+  --harvest-terracotta-dark: #822801;
+  --harvest-forest: #3A674F;
+  --harvest-forest-dark: #224F39;
+  --harvest-gold: #7F5300;
+  --harvest-sage: #BCEECF;
+  --harvest-linen: #EFF5ED;
+  --harvest-ink: #171D18;
+
+  /* Backward compatibility for previous neoclassical tokens */
+  --classical-gold: #9F3C16;
+  --classical-gold-dark: #822801;
+  --classical-green: #3A674F;
+  --classical-green-dark: #224F39;
+  --classical-parchment: #EFF5ED;
+  --classical-ink: #171D18;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111612;
+    --foreground: #ECF2EA;
+    --muted: #1B221C;
+    --muted-foreground: #A1B0A4;
+    --border: #3A453C;
+    --card: #171D18;
+    --card-foreground: #ECF2EA;
+
+    --harvest-terracotta: #FFB59C;
+    --harvest-terracotta-dark: #BF542C;
+    --harvest-forest: #A1D1B4;
+    --harvest-forest-dark: #3A674F;
+    --harvest-gold: #FEBA54;
+    --harvest-sage: #224F39;
+    --harvest-linen: #1B221C;
+    --harvest-ink: #ECF2EA;
+
+    --classical-gold: #FFB59C;
+    --classical-gold-dark: #BF542C;
+    --classical-green: #A1D1B4;
+    --classical-green-dark: #3A674F;
+    --classical-parchment: #1B221C;
+    --classical-ink: #ECF2EA;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Merriweather', Georgia, Cambria, serif;
+}
+
+/* Typography Utilities */
+.font-poppins,
+.font-cinzel,
+.font-serif,
+.font-merriweather,
+.font-headline {
+  font-family: 'Merriweather', Georgia, Cambria, serif;
+}
+
+.font-inter,
+.font-sans,
+.font-classical,
+.font-plus-jakarta,
+.font-body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Framing & Borders */
+.classical-border-double {
+  border: 3px double rgba(159, 60, 22, 0.45);
+}
+
+.classical-border-gold {
+  border: 1px solid rgba(159, 60, 22, 0.35);
+}
+
+.classical-glow {
+  box-shadow: 0 0 25px -5px rgba(159, 60, 22, 0.15);
+}
+
+.classical-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px -2px rgba(23, 29, 24, 0.05);
+}
+
+/* Custom scrollbar in Terracotta & Forest tones */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3A674F;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #224F39;
+}
+
+/* ===== QoL Enhancements (keyboard, motion, selection) ===== */
+button:not(:disabled),
+[role="button"]:not(:disabled),
+summary:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"]:disabled {
+  cursor: not-allowed;
+}
+
+/* Vòng focus rõ ràng theo màu Terracotta cho điều hướng bằng bàn phím */
+:focus-visible {
+  outline: 2px solid var(--harvest-terracotta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button:not(:disabled):active,
+[role="button"]:not(:disabled):active {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Bôi đen văn bản theo màu phong cách Rooted Together (Sage & Forest) */
+::selection {
+  background-color: #E3EEE7;
+  color: #18352A;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.serif {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.rise {
+  animation: rise 0.8s ease both;
+}
+
+.delay-1 {
+  animation-delay: 0.15s;
+}
+
+.delay-2 {
+  animation-delay: 0.3s;
+}
+
+.delay-3 {
+  animation-delay: 0.45s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hero Background Photo: Preserves exact original 3:2 aspect ratio with dreamy soft mist aesthetic */
+.hero-bg-photo {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: right center;
+  opacity: 0.86;
+  filter: brightness(1.02) contrast(0.92) saturate(0.94);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.3) 10%, black 24%, black 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.3) 10%, black 24%, black 100%);
+}
+
+@media (max-width: 767px) {
+  .hero-bg-photo {
+    height: auto;
+    width: 100%;
+    object-position: center bottom;
+    opacity: 0.80;
+    filter: brightness(1.02) contrast(0.92) saturate(0.94);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 15%, black 30%, black 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 15%, black 30%, black 100%);
+  }
+}
+
+/* Celebration Confetti Animation for Step 4 Donation Success */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #D4A574;
+  border-radius: 10px;
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #D4A574;
+  border-radius: 50%;
+  opacity: 0;
+  animation: confetti 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes confetti {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(650px) rotate(720deg); opacity: 0; }
+}
+
+/* Donor Management Tiers */
+.tier-gold { color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba; }
+.tier-silver { color: #383d41; background-color: #e2e3e5; border: 1px solid #d6d8db; }
+.tier-bronze { color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; }
+.tier-supporter { color: #18352A; background-color: #E3EEE7; border: 1px solid #d1e2d8; }
+
+/* Campaign Editor Styles */
+.form-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(24, 53, 42, 0.15);
+  padding: 10px 12px;
+  background: #FFFFFF;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+.dark .form-input {
+  background: #1A231E;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #F5F3F0;
+}
+.form-input:focus {
+  border-color: #2D7B56;
+  box-shadow: 0 0 0 4px rgba(45, 123, 86, 0.1);
+}
+.rich-editor-toolbar button {
+  padding: 6px;
+  border-radius: 6px;
+  color: rgba(24, 53, 42, 0.6);
+  transition: all 0.2s;
+}
+.dark .rich-editor-toolbar button {
+  color: rgba(245, 243, 240, 0.6);
+}
+.rich-editor-toolbar button:hover {
+  background: #E3EEE7;
+  color: #2D7B56;
+}
+.dark .rich-editor-toolbar button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #4A9B6F;
+}
+
+/* Volunteer Management Styles */
+.volunteer-card:hover { transform: translateY(-2px); transition: all 0.3s ease; }
+.tab-active { border-bottom: 2px solid #2D7B56; color: #2D7B56; }
+.dark .tab-active { border-bottom-color: #4A9B6F; color: #4A9B6F; }
+
+
+
+

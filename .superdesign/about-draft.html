@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rooted Together — Về Chúng Tôi (About Us)</title>
+  
+  <!-- Google Fonts: Playfair Display & DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  
+  <!-- Iconify Icon Web Component -->
+  <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#2D7B56',
+              light: '#3D8E67',
+              dark: '#1E533A',
+            },
+            leaf: '#4A9B6F',
+            earth: {
+              DEFAULT: '#D4A574',
+              light: '#E2BD96',
+              dark: '#B88655',
+            },
+            cream: {
+              DEFAULT: '#F5F3F0',
+              soft: '#FAF8F5',
+              muted: '#ECEAE6',
+            },
+            ink: {
+              DEFAULT: '#18352A',
+              soft: '#254A3C',
+              muted: '#3D6253',
+            },
+            sage: {
+              DEFAULT: '#E3EEE7',
+              light: '#F0F6F2',
+              dark: '#CAD8D0',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'warm': '0 20px 40px -15px rgba(24, 53, 42, 0.08), 0 0 1px 1px rgba(24, 53, 42, 0.04)',
+            'card': '0 10px 30px -5px rgba(24, 53, 42, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .bg-pattern-dots {
+      background-image: radial-gradient(rgba(212, 165, 116, 0.2) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen flex flex-col bg-cream font-sans text-ink selection:bg-forest selection:text-white antialiased">
+    
+    <!-- Top Site Navigation Header -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-sage/70 sticky top-0 z-40 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        
+        <!-- Logo -->
+        <a id="nav-brand-logo" href="#home" class="flex items-center gap-3 group">
+          <span class="w-10 h-10 rounded-2xl bg-earth text-white grid place-items-center shadow-xs group-hover:scale-105 transition-transform duration-200">
+            <iconify-icon icon="lucide:leaf" class="text-xl"></iconify-icon>
+          </span>
+          <span class="font-serif text-2xl font-bold tracking-tight text-ink">
+            Rooted<span class="text-forest">Together</span>
+          </span>
+        </a>
+
+        <!-- Main Nav Links -->
+        <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-ink/75">
+          <a id="nav-link-home" href="#home" class="hover:text-forest transition-colors">Trang chủ</a>
+          <a id="nav-link-campaigns" href="#campaigns" class="hover:text-forest transition-colors">Chiến dịch</a>
+          <a id="nav-link-about" href="#about" class="text-forest border-b-2 border-forest pb-0.5">Về chúng tôi</a>
+          <a id="nav-link-transparency" href="#transparency" class="hover:text-forest transition-colors">Minh bạch 100%</a>
+          <a id="nav-link-programmes" href="#programmes" class="hover:text-forest transition-colors">Chương trình</a>
+          <a id="nav-link-contact" href="#contact" class="hover:text-forest transition-colors">Liên hệ</a>
+        </nav>
+
+        <!-- Right Action Button -->
+        <div class="flex items-center gap-3">
+          <a id="nav-donate-cta" href="#donate" class="rounded-full bg-forest text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-ink transition shadow-sm flex items-center gap-1.5">
+            <span>Ủng hộ ngay</span>
+            <iconify-icon icon="lucide:arrow-up-right"></iconify-icon>
+          </a>
+        </div>
+
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20">
+      
+      <!-- ======================================================== -->
+      <!-- 1. MANIFESTO HERO BANNER: INK-FOREST IMPACT HEADER       -->
+      <!-- ======================================================== -->
+      <section class="relative rounded-3xl bg-gradient-to-br from-ink via-[#254A3C] to-forest text-white p-8 sm:p-12 lg:p-16 mb-12 overflow-hidden shadow-warm">
+        <!-- Ambient Botanical Glows & Radial Dots -->
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-forest/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-earth/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute inset-0 bg-pattern-dots opacity-25 pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl">
+          <!-- Badge -->
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-earth-light text-xs font-semibold uppercase tracking-wider mb-5">
+            <iconify-icon icon="lucide:sparkles" class="text-earth text-sm"></iconify-icon>
+            <span>Tuyên Ngôn Sứ Mệnh &amp; Tầm Nhìn</span>
+          </div>
+
+          <!-- Main Heading in Playfair Display serif -->
+          <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
+            Hành Trình Gieo Mầm Hy Vọng Bền Vững
+          </h1>
+
+          <p class="mt-5 text-sm sm:text-base lg:text-lg text-sage-light/85 font-normal leading-relaxed max-w-2xl">
+            Rooted Together kết nối các sáng kiến cộng đồng với cơ chế quản trị chuẩn mực. Chúng tôi đưa nguồn lực thiết yếu trực tiếp đến các vùng sâu vùng xa, bảo vệ nhân phẩm và mở lối tương lai cho những mảnh đời khó khăn.
+          </p>
+
+          <!-- 3 Fiduciary Trust Metrics -->
+          <div class="grid grid-cols-3 gap-3 sm:gap-6 mt-8 pt-8 border-t border-white/15 max-w-xl">
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-earth-light block">100%</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Công khai giải ngân</span>
+            </div>
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-leaf block">88.4%</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Ngân sách tới thực địa</span>
+            </div>
+            <div>
+              <span class="font-serif text-2xl sm:text-4xl font-bold text-white block">50+</span>
+              <span class="text-xs text-sage/75 mt-1 block font-medium">Đối tác NGO uy tín</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 2. FOUNDING STORY & ETHOS: FROM HEART TO DUTY            -->
+      <!-- ======================================================== -->
+      <section class="mb-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          
+          <!-- Left: Philosophy Card -->
+          <div class="lg:col-span-5">
+            <div class="rounded-3xl border border-forest/30 bg-gradient-to-br from-forest-dark to-forest p-8 sm:p-10 text-white space-y-6 shadow-warm relative overflow-hidden">
+              <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-earth-light shadow-sm">
+                <iconify-icon icon="lucide:heart" class="text-2xl text-earth-light"></iconify-icon>
+              </div>
+
+              <blockquote class="font-serif text-2xl sm:text-3xl font-bold leading-snug tracking-tight text-white">
+                “Từ bi không chỉ là cảm xúc, mà là trách nhiệm phụng sự bền bỉ.”
+              </blockquote>
+
+              <div class="h-0.5 w-16 bg-earth"></div>
+
+              <p class="text-sm text-sage-light/85 leading-relaxed font-medium">
+                — Hội Đồng Quản Trị &amp; Ban Điều Hành Rooted Together
+              </p>
+
+              <div class="pt-6 border-t border-white/15 grid grid-cols-2 gap-4 text-center">
+                <div class="bg-black/15 p-4 rounded-2xl border border-white/10">
+                  <div class="font-serif text-3xl font-bold text-earth-light">2026</div>
+                  <div class="text-[11px] uppercase tracking-wider text-sage-light/80 font-semibold mt-1">
+                    Niên giám hoạt động
+                  </div>
+                </div>
+                <div class="bg-black/15 p-4 rounded-2xl border border-white/10">
+                  <div class="font-serif text-3xl font-bold text-white">24/7</div>
+                  <div class="text-[11px] uppercase tracking-wider text-sage-light/80 font-semibold mt-1">
+                    Kiểm định số hóa
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Three Governance Pillars -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage text-forest text-xs font-bold tracking-wide">
+              <iconify-icon icon="lucide:shield-check" class="text-base"></iconify-icon>
+              <span>3 Trụ Cột Vững Chắc</span>
+            </div>
+
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight">
+              Nguyên Tắc Điều Hành Không Thỏa Hiệp
+            </h2>
+
+            <p class="text-sm sm:text-base text-ink/70 leading-relaxed font-normal">
+              Cách thức chúng tôi bảo chứng mọi đồng đóng góp của nhà hảo tâm đều tạo ra giá trị thiết thực, được nghiệm thu qua từng hóa đơn và giải ngân đúng giai đoạn.
+            </p>
+
+            <div class="space-y-4 pt-2">
+              <div class="p-5 rounded-2xl border border-sage/80 bg-white shadow-xs flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-forest/10 text-forest flex items-center justify-center shrink-0">
+                  <iconify-icon icon="lucide:scale" class="text-2xl"></iconify-icon>
+                </div>
+                <div>
+                  <h3 class="font-serif font-bold text-base text-ink">
+                    Trách Nhiệm Giải Trình Độc Lập
+                  </h3>
+                  <p class="text-xs sm:text-sm text-ink/65 mt-1 leading-relaxed">
+                    Mọi khoản giải ngân đều trải qua thẩm định độc lập từ các đơn vị kiểm toán chuyên nghiệp, công khai sao kê trên hệ thống điện tử.
+                  </p>
+                </div>
+              </div>
+
+              <div class="p-5 rounded-2xl border border-sage/80 bg-white shadow-xs flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-forest/10 text-forest flex items-center justify-center shrink-0">
+                  <iconify-icon icon="lucide:shield-check" class="text-2xl"></iconify-icon>
+                </div>
+                <div>
+                  <h3 class="font-serif font-bold text-base text-ink">
+                    Thẩm Định Thực Địa 3 Vòng
+                  </h3>
+                  <p class="text-xs sm:text-sm text-ink/65 mt-1 leading-relaxed">
+                    Các dự án cơ sở được chuyên viên xác minh trực tiếp tại địa phương trước khi một đồng ngân sách nào được cấp phát.
+                  </p>
+                </div>
+              </div>
+
+              <div class="p-5 rounded-2xl border border-sage/80 bg-white shadow-xs flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-forest/10 text-forest flex items-center justify-center shrink-0">
+                  <iconify-icon icon="lucide:target" class="text-2xl"></iconify-icon>
+                </div>
+                <div>
+                  <h3 class="font-serif font-bold text-base text-ink">
+                    Tác Động Tự Chủ Dài Lâu
+                  </h3>
+                  <p class="text-xs sm:text-sm text-ink/65 mt-1 leading-relaxed">
+                    Chúng tôi đầu tư vào các giải pháp mà cộng đồng sở tại có thể tự vận hành và duy trì sau khi công trình được bàn giao.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 3. GOVERNANCE & ADVISORY BOARD SECTION                  -->
+      <!-- ======================================================== -->
+      <section class="py-16 border-t border-sage/80 mb-16">
+        <div class="text-center max-w-2xl mx-auto space-y-3 mb-12">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage text-forest text-xs font-bold tracking-wide">
+            <iconify-icon icon="lucide:sparkles" class="text-sm"></iconify-icon>
+            <span>Hội Đồng Quản Trị &amp; Cố Vấn</span>
+          </div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-ink">
+            Những Người Bảo Chứng Cho Sự Chuẩn Mực
+          </h2>
+          <p class="text-xs sm:text-sm text-ink/70 leading-relaxed">
+            Các chuyên gia đầu ngành trong y tế cộng đồng, kiểm toán quốc tế, giáo dục và phát triển xã hội.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          
+          <!-- Leader 1 -->
+          <div class="group rounded-3xl border border-sage/80 bg-white overflow-hidden shadow-xs hover:shadow-card hover:border-forest/50 transition-all flex flex-col h-full">
+            <div class="h-64 overflow-hidden relative">
+              <img
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80"
+                alt="TS. Nguyễn Hoài Nam"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent"></div>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <span class="text-[11px] font-bold text-forest uppercase tracking-wider block mb-1">
+                  Chủ Tịch Hội Đồng Quản Trị
+                </span>
+                <h4 class="font-serif text-lg font-bold text-ink group-hover:text-forest transition-colors">
+                  TS. Nguyễn Hoài Nam
+                </h4>
+                <p class="text-xs text-ink/65 leading-relaxed mt-2">
+                  25 năm kinh nghiệm điều hành các chương trình phát triển cộng đồng và y tế cơ sở tại Đông Nam Á.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leader 2 -->
+          <div class="group rounded-3xl border border-sage/80 bg-white overflow-hidden shadow-xs hover:shadow-card hover:border-forest/50 transition-all flex flex-col h-full">
+            <div class="h-64 overflow-hidden relative">
+              <img
+                src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=600&q=80"
+                alt="Bà Elena Rostova"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent"></div>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <span class="text-[11px] font-bold text-earth-dark uppercase tracking-wider block mb-1">
+                  Giám Đốc Kiểm Toán &amp; Giám Sát Tài Chính
+                </span>
+                <h4 class="font-serif text-lg font-bold text-ink group-hover:text-forest transition-colors">
+                  Bà Elena Rostova, CPA
+                </h4>
+                <p class="text-xs text-ink/65 leading-relaxed mt-2">
+                  Cựu kiểm toán viên cao cấp tại Deloitte, chuyên gia minh bạch tài chính các tổ chức phi lợi nhuận quốc tế.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leader 3 -->
+          <div class="group rounded-3xl border border-sage/80 bg-white overflow-hidden shadow-xs hover:shadow-card hover:border-forest/50 transition-all flex flex-col h-full">
+            <div class="h-64 overflow-hidden relative">
+              <img
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80"
+                alt="Bác Sĩ Lê Hoàng Phúc"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent"></div>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <span class="text-[11px] font-bold text-forest uppercase tracking-wider block mb-1">
+                  Trưởng Ban Điều Phối Cứu Trợ Y Tế
+                </span>
+                <h4 class="font-serif text-lg font-bold text-ink group-hover:text-forest transition-colors">
+                  Bác Sĩ Lê Hoàng Phúc, MD
+                </h4>
+                <p class="text-xs text-ink/65 leading-relaxed mt-2">
+                  Chuyên gia y tế công cộng, từng chỉ đạo nhiều đợt hỗ trợ y tế khẩn cấp trong các đợt thiên tai lớn.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leader 4 -->
+          <div class="group rounded-3xl border border-sage/80 bg-white overflow-hidden shadow-xs hover:shadow-card hover:border-forest/50 transition-all flex flex-col h-full">
+            <div class="h-64 overflow-hidden relative">
+              <img
+                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80"
+                alt="Bà Mai Phương Thảo"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent"></div>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <span class="text-[11px] font-bold text-earth-dark uppercase tracking-wider block mb-1">
+                  Giám Đốc Hợp Tác Đối Tác &amp; Pháp Lý
+                </span>
+                <h4 class="font-serif text-lg font-bold text-ink group-hover:text-forest transition-colors">
+                  Bà Mai Phương Thảo
+                </h4>
+                <p class="text-xs text-ink/65 leading-relaxed mt-2">
+                  Luật sư chuyên về luật tổ chức phi chính phủ và xây dựng liên minh tài trợ xã hội bền vững.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- 4. CALL TO ACTION: EXPEDITE COMMUNITY IMPACT             -->
+      <!-- ======================================================== -->
+      <section class="max-w-4xl mx-auto text-center">
+        <div class="p-8 sm:p-12 lg:p-16 border border-forest/20 bg-gradient-to-br from-[#dfeae1] to-[#e8f1ea] rounded-3xl space-y-5 shadow-warm relative overflow-hidden">
+          <div class="w-14 h-14 rounded-full bg-forest text-white flex items-center justify-center mx-auto shadow-md">
+            <iconify-icon icon="lucide:heart-handshake" class="text-2xl"></iconify-icon>
+          </div>
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-ink">
+            Đồng Hành Cùng Sứ Mệnh Nhân Ái
+          </h2>
+          <p class="text-sm sm:text-base text-ink/75 max-w-xl mx-auto leading-relaxed">
+            Chung tay cùng Rooted Together xây dựng những điểm trường kiên cố, giếng nước sạch và trao quyền tự chủ cho những mảnh đời khó khăn.
+          </p>
+          <div class="pt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-bold uppercase tracking-wider">
+            <a id="cta-donate-btn" href="#donate" class="px-8 py-4 bg-forest hover:bg-ink text-white rounded-full shadow-md transition-all flex items-center gap-2 cursor-pointer">
+              <iconify-icon icon="lucide:heart" class="text-base"></iconify-icon>
+              <span>Quyên góp ngay bây giờ</span>
+            </a>
+            <a id="cta-causes-link" href="#campaigns" class="px-8 py-4 bg-white hover:bg-cream-soft text-ink border border-sage rounded-full transition-all flex items-center gap-2 cursor-pointer shadow-xs">
+              <span>Xem các mục tiêu thiện nguyện</span>
+              <iconify-icon icon="lucide:arrow-right" class="text-sm"></iconify-icon>
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-ink text-white">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10 py-16 grid md:grid-cols-4 gap-12">
+        <div class="md:col-span-1">
+          <div class="flex items-center gap-3 font-bold text-lg">
+            <span class="w-9 h-9 rounded-full bg-earth grid place-items-center text-white">
+              <iconify-icon icon="lucide:leaf"></iconify-icon>
+            </span>
+            RootedTogether
+          </div>
+          <p class="text-white/60 text-sm leading-6 mt-5">
+            Nuôi dưỡng mầm xanh hy vọng — Vững gốc rễ, bền tương lai.
+          </p>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Khám phá</h3>
+          <div class="mt-4 space-y-2.5 text-sm text-white/65">
+            <a id="footer-about-link" href="#about" class="block hover:text-white transition-colors">Về chúng tôi</a>
+            <a id="footer-campaigns-link" href="#campaigns" class="block hover:text-white transition-colors">Chiến dịch thực địa</a>
+            <a id="footer-transparency-link" href="#transparency" class="block hover:text-white transition-colors">Báo cáo minh bạch</a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Đồng hành</h3>
+          <div class="mt-4 space-y-2.5 text-sm text-white/65">
+            <a id="footer-volunteer-link" href="#programmes" class="block hover:text-white transition-colors">Tình nguyện viên</a>
+            <a id="footer-partners-link" href="#partners" class="block hover:text-white transition-colors">Đối tác NGO liên kết</a>
+            <a id="footer-donate-link" href="#donate" class="block hover:text-white transition-colors">Quyên góp trực tuyến</a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm uppercase tracking-wider text-earth">Bảo chứng</h3>
+          <p class="text-xs text-white/60 leading-relaxed mt-4">
+            Được kiểm toán độc lập thường niên. 100% ngân quỹ hảo tâm được phân bổ trực tiếp cho các mục tiêu nhân đạo.
+          </p>
+        </div>
+      </div>
+      <div class="border-t border-white/10 py-6 text-center text-xs text-white/40">
+        &copy; 2026 Rooted Together NGO. All rights reserved.
+      </div>
+    </footer>
+
+  </div>
+</body>
+</html>
