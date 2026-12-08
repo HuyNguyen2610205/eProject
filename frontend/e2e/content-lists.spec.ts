@@ -20,10 +20,15 @@ test('admin content lists match the Gateway after create, delete and reload; gue
       expect(response.ok()).toBeTruthy()
       return (await response.json()).data as { id: number, title?: string, name?: string }[]
     }
-    const original = await list()
+    const publicBefore = await list()
+    const adminList = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return response.ok() && url.pathname === endpoint && (gallery || url.searchParams.get('includeInactive') === 'true')
+    })
     await page.goto(gallery ? '/admin/gallery' : '/admin/partners')
+    const adminCount = (await (await adminList).json()).data.length
     const deleteButtons = gallery ? page.getByTitle('Xóa ảnh') : page.getByRole('button', { name: /^(Delete|Xóa) /i })
-    await expect(deleteButtons).toHaveCount(original.length)
+    await expect(deleteButtons).toHaveCount(adminCount)
     await page.getByRole('button', { name: gallery ? /Thêm ảnh mới|Upload Photo/i : /Thêm đối tác|Add Partner/i }).click()
     await page.locator(gallery ? '#gallery-title' : '#partner-name').fill(title)
     await page.locator(gallery ? '#gallery-image' : '#partner-logo').fill(new URL('/classroom-library.jpg', page.url()).href)
@@ -42,9 +47,9 @@ test('admin content lists match the Gateway after create, delete and reload; gue
     await expect(page.getByText(title, { exact: true })).toHaveCount(0)
     await page.reload()
     await expect(page.getByRole('button', { name: gallery ? /Thêm ảnh mới|Upload Photo/i : /Thêm đối tác|Add Partner/i })).toBeVisible()
-    expect((await list()).map(row => row.id)).toEqual(original.map(row => row.id))
-    await expect(deleteButtons).toHaveCount(original.length)
-    if (original.length === 0) {
+    expect((await list()).map(row => row.id)).toEqual(publicBefore.map(row => row.id))
+    await expect(deleteButtons).toHaveCount(adminCount)
+    if (adminCount === 0) {
       await expect(page.getByText(gallery ? /Chưa có ảnh|No photos yet/ : /Hãy thêm đối tác tài trợ đầu tiên|Add your first sponsoring partner/)).toBeVisible()
     }
   }

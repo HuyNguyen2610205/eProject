@@ -73,8 +73,15 @@ public class PartnersController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<List<PartnerResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAllPartners([FromQuery] bool includeInactive = false)
     {
+        if (includeInactive && !User.IsInRole("Admin"))
+        {
+            return User.Identity?.IsAuthenticated == true ? Forbid() : Challenge();
+        }
+
         var result = await _cmsService.GetAllPartnersAsync(includeInactive);
         return Ok(result);
     }

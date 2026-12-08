@@ -7,6 +7,10 @@ import { AdminPartnersPage } from '@/pages/admin/AdminPartnersPage'
 import { PartnersPage } from '@/pages/PartnersPage'
 import { apiClient } from '@/services/apiClient'
 
+function includesInactive(params: unknown) {
+  return typeof params === 'object' && params !== null && 'includeInactive' in params && params.includeInactive === true
+}
+
 const ok = (data: unknown[]) => ({ data: { success: true, data } })
 const sponsor = { id: 7, name: 'Oak Sponsor', logoUrl: '/oak.png', displayOrder: 1, isActive: true }
 const hidden = { ...sponsor, id: 8, name: 'Private Sponsor', isActive: false }
@@ -26,7 +30,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 it('keeps Admin and public sponsor caches separate and places NGOs in their own directory', async () => {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
     if (url === '/content/ngos') return ok([ngo])
-    return ok(config?.params?.includeInactive ? [sponsor, hidden] : [sponsor])
+    return ok(includesInactive(config?.params) ? [sponsor, hidden] : [sponsor])
   })
   mount(true)
   expect(await screen.findByRole('cell', { name: hidden.name })).toBeTruthy()
@@ -52,4 +56,27 @@ it('keeps NGOs visible during a sponsor outage and lets visitors retry the spons
   fireEvent.click(within(await within(sponsors).findByRole('alert')).getByRole('button'))
   expect(await within(sponsors).findByText('No sponsoring partners yet.')).toBeTruthy()
   expect(screen.getByText(ngo.name)).toBeTruthy()
+})
+
+it('refreshes both mounted directories after an Admin hides a sponsor', async () => {
+  let visible = true
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+    if (url === '/content/ngos') return ok([ngo])
+    return ok(includesInactive(config?.params) || visible ? [{ ...sponsor, isActive: visible }] : [])
+  })
+  const update = vi.spyOn(apiClient, 'put').mockImplementation(async (_url, data) => {
+    visible = (data as { isActive: boolean }).isActive
+    return { data: { success: true } }
+  })
+  mount(true)
+  const sponsors = screen.getByRole('region', { name: 'Sponsoring partners' })
+  expect(await within(sponsors).findByText(sponsor.name)).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit ' + sponsor.name }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('checkbox'))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }))
+  expect(await within(sponsors).findByText('No sponsoring partners yet.')).toBeTruthy()
+  expect(update).toHaveBeenCalledWith('/content/partners/7', expect.objectContaining({ isActive: false }))
+  const row = screen.getByRole('row', { name: /Oak Sponsor/ })
+  expect(within(row).getByText(/Hidden/)).toBeTruthy()
 })

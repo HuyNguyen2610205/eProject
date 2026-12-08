@@ -1,9 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ROUTES } from '@/routes/route-paths'
-import { useNgosQuery } from '@/hooks/queries'
-import { Ngo } from '@/types/content'
+import { useNgosQuery, usePartnersQuery } from '@/hooks/queries'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Building2,
   CheckCircle2,
@@ -15,78 +15,18 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-const FALLBACK_NGOS: Ngo[] = [
-  {
-    id: 1,
-    name: 'Quỹ Trò Nghèo Vùng Cao',
-    description: 'Tổ chức thiện nguyện hơn 10 năm kinh nghiệm xây dựng trường học kiên cố, trao học bổng và tiếp sức học sinh nghèo vùng cao biên giới phía Bắc.',
-    logoUrl: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=300&q=80',
-    website: 'https://trongheovungcao.vn',
-    contactEmail: 'contact@trongheovungcao.vn',
-    phone: '0243.999.888',
-    address: 'Số 12 phố Liễu Giai, Quận Ba Đình, Hà Nội',
-    isActive: true,
-    displayOrder: 1,
-    totalProgrammesCount: 2,
-  },
-  {
-    id: 2,
-    name: 'Tổ chức Trái Tim Cho Em',
-    description: 'Chương trình bảo trợ và hỗ trợ 100% chi phí phẫu thuật can thiệp tim bẩm sinh chuyên sâu cho các bệnh nhi nghèo có hoàn cảnh đặc biệt khó khăn trên toàn quốc.',
-    logoUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=300&q=80',
-    website: 'https://traitimchoem.vn',
-    contactEmail: 'info@traitimchoem.vn',
-    phone: '0243.777.666',
-    address: 'Tầng 5, Tòa nhà Y Tế Cộng Đồng, Quận Đống Đa, Hà Nội',
-    isActive: true,
-    displayOrder: 2,
-    totalProgrammesCount: 1,
-  },
-  {
-    id: 3,
-    name: 'Mái Ấm Hy Vọng',
-    description: 'Trung tâm bảo trợ, nuôi dưỡng trẻ em mồ côi, khuyết tật và đào tạo nghề thủ công truyền thống giúp thanh thiếu niên có hoàn cảnh khó khăn tự lập kinh tế.',
-    logoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-    website: 'https://maiamhyvong.vn',
-    contactEmail: 'info@maiamhyvong.vn',
-    phone: '0283.888.999',
-    address: '215 đường Nguyễn Trãi, Phường Nguyễn Cư Trinh, Quận 1, TP. Hồ Chí Minh',
-    isActive: true,
-    displayOrder: 3,
-    totalProgrammesCount: 1,
-  },
-  {
-    id: 4,
-    name: 'Quỹ Xanh Việt Nam (Green Earth Guardians)',
-    description: 'Liên minh bảo tồn rừng phòng hộ đầu nguồn, lắp đặt hệ thống giếng nước sạch năng lượng mặt trời và hỗ trợ đồng bào thiểu số canh tác sinh thái bền vững.',
-    logoUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=300&q=80',
-    website: 'https://greenearthguardians.org',
-    contactEmail: 'contact@greenearth.org',
-    phone: '0263.388.999',
-    address: 'Số 88 đường Hùng Vương, Phường 9, Thành phố Đà Lạt, Tỉnh Lâm Đồng',
-    isActive: true,
-    displayOrder: 4,
-    totalProgrammesCount: 1,
-  },
-]
-
 export function PartnersPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language?.startsWith('vi')
 
-  const { data: ngosData } = useNgosQuery()
-  const ngos = useMemo(() => {
-    return ngosData && ngosData.length > 0 ? ngosData : FALLBACK_NGOS
-  }, [ngosData])
-
+  const ngoQuery = useNgosQuery()
+  const sponsorQuery = usePartnersQuery()
   const [searchTerm, setSearchTerm] = useState('')
-
-  const filteredNgos = useMemo(() => {
-    return ngos.filter((n) =>
-      n.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (n.description && n.description.toLowerCase().includes(searchTerm.toLowerCase()))
-    )
-  }, [ngos, searchTerm])
+  const keyword = searchTerm.trim().toLowerCase()
+  const matchesSearch = (entry: { name: string; description?: string | null }) =>
+    entry.name.toLowerCase().includes(keyword) || entry.description?.toLowerCase().includes(keyword)
+  const filteredNgos = (ngoQuery.data ?? []).filter(matchesSearch)
+  const sponsors = (sponsorQuery.data ?? []).filter(matchesSearch)
 
   return (
     <div className="min-h-screen bg-[#F5FBF3] dark:bg-[#111612] text-[#171D18] dark:text-[#ECF2EA] transition-colors duration-500 font-inter pb-20">
@@ -95,26 +35,27 @@ export function PartnersPage() {
         <div className="max-w-4xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#BCEECF] text-[#224F39] text-xs font-bold tracking-wide">
             <Sparkles className="w-3.5 h-3.5 text-[#224F39]" />
-            <span>{isVi ? 'Liên Minh & Mạng Lưới Đối Tác NGO' : 'Verified Non-Profit Partners'}</span>
+            <span>{isVi ? 'Mạng lưới đối tác' : 'Partner network'}</span>
           </div>
 
           <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-[#171D18] dark:text-[#ECF2EA]">
-            {isVi ? 'Các Tổ Chức Phi Chính Phủ Bảo Trợ' : 'Accredited Implementing Partners'}
+            {isVi ? 'Đối tác tài trợ và tổ chức NGO' : 'Sponsors and NGO partners'}
           </h1>
 
           <div className="w-16 h-0.5 bg-[#DEC0B7] dark:bg-[#3A453C] mx-auto my-3" />
 
           <p className="text-base sm:text-lg text-[#57423B] dark:text-[#A1B0A4] max-w-2xl mx-auto leading-relaxed">
             {isVi
-              ? 'Tất cả các tổ chức đối tác liên kết đều phải vượt qua bộ tiêu chuẩn thẩm định pháp lý và năng lực triển khai thực địa nghiêm ngặt.'
-              : 'Every partner organization undergoes extensive fiduciary compliance, legal registration checks, and field capacity auditing.'}
+              ? 'Tìm đối tác tài trợ và các tổ chức phi chính phủ triển khai chương trình.'
+              : 'Find sponsoring partners and the NGOs that deliver programmes.'}
           </p>
 
           <div className="pt-4 max-w-md mx-auto">
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#57423B] dark:text-[#A1B0A4]" />
               <input
-                type="text"
+                type="search"
+                aria-label={isVi ? 'Tìm đối tác tài trợ và NGO' : 'Search sponsors and NGOs'}
                 placeholder={isVi ? 'Tìm kiếm theo tên tổ chức đối tác...' : 'Search partners by name...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -123,6 +64,38 @@ export function PartnersPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="sponsors-heading" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <h2 id="sponsors-heading" className="mb-6 font-serif text-2xl font-bold">
+          {isVi ? 'Đối tác tài trợ' : 'Sponsoring partners'}
+        </h2>
+        {sponsorQuery.isLoading ? (
+          <p role="status">{isVi ? 'Đang tải đối tác tài trợ…' : 'Loading sponsoring partners…'}</p>
+        ) : sponsorQuery.isError ? (
+          <ErrorState message={isVi ? 'Không thể tải danh sách đối tác tài trợ.' : 'Unable to load sponsoring partners.'} onRetry={() => void sponsorQuery.refetch()} />
+        ) : sponsors.length === 0 ? (
+          <p>{sponsorQuery.data?.length
+            ? (isVi ? 'Không tìm thấy đối tác tài trợ phù hợp.' : 'No matching sponsoring partners.')
+            : (isVi ? 'Chưa có đối tác tài trợ.' : 'No sponsoring partners yet.')}</p>
+        ) : (
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {sponsors.map(partner => (
+              <li key={partner.id} className="flex items-start gap-4 rounded-2xl border border-[#DEC0B7] bg-white p-6 dark:border-[#2C362F] dark:bg-[#1A221C]">
+                <img src={partner.logoUrl} alt={partner.name} loading="lazy" width={64} height={64} className="h-16 w-16 shrink-0 object-contain" />
+                <div className="min-w-0 space-y-2 break-words">
+                  <h3 className="font-serif text-lg font-bold">{partner.name}</h3>
+                  {partner.description && <p className="text-sm">{partner.description}</p>}
+                  {partner.website && /^https?:\/\//i.test(partner.website) && (
+                    <a href={partner.website} target="_blank" rel="noreferrer" className="text-sm underline">
+                      {isVi ? 'Website của ' : 'Website of '}{partner.name}
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* 2. Tiêu chuẩn Thẩm định 3 Bước */}
@@ -183,17 +156,26 @@ export function PartnersPage() {
       </section>
 
       {/* 3. Danh sách Tổ Chức Đối Tác */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+      <section aria-labelledby="ngos-heading" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-2xl font-bold text-[#171D18] dark:text-[#ECF2EA]">
-              {isVi ? 'Danh Sách Tổ Chức Đồng Hành' : 'Accredited Implementing Organizations'}
+            <h2 id="ngos-heading" className="font-serif text-2xl font-bold text-[#171D18] dark:text-[#ECF2EA]">
+              {isVi ? 'Tổ chức phi chính phủ (NGO)' : 'NGO partners'}
             </h2>
             <div className="text-xs font-semibold text-[#3A674F] dark:text-[#BCEECF]">
               {filteredNgos.length} {isVi ? 'đối tác xác thực' : 'verified partners'}
             </div>
           </div>
 
+          {ngoQuery.isLoading ? (
+            <p role="status">{isVi ? 'Đang tải danh sách NGO…' : 'Loading NGOs…'}</p>
+          ) : ngoQuery.isError ? (
+            <ErrorState message={isVi ? 'Không thể tải danh sách NGO.' : 'Unable to load NGO partners.'} onRetry={() => void ngoQuery.refetch()} />
+          ) : filteredNgos.length === 0 ? (
+            <p>{ngoQuery.data?.length
+              ? (isVi ? 'Không tìm thấy NGO phù hợp.' : 'No matching NGO partners.')
+              : (isVi ? 'Chưa có tổ chức NGO.' : 'No NGO partners yet.')}</p>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {filteredNgos.map((ngo) => (
               <div
@@ -261,6 +243,7 @@ export function PartnersPage() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 

@@ -147,8 +147,11 @@ export const contentService = {
   /**
    * Danh sách đối tác tài trợ (công khai)
    */
-  async getPartners(): Promise<ApiResponse<Partner[]>> {
-    const response = await apiClient.get<ApiResponse<Partner[]>>('/content/partners')
+  async getPartners(includeInactive = false): Promise<ApiResponse<Partner[]>> {
+    const response = await apiClient.get<ApiResponse<Partner[]>>(
+      '/content/partners',
+      includeInactive ? { params: { includeInactive: true } } : undefined
+    )
     return response.data
   },
 

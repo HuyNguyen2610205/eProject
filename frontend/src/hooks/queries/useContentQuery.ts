@@ -10,11 +10,11 @@ import {
 } from '@/types/content'
 
 // ========== PARTNERS ==========
-export function usePartnersQuery() {
+export function usePartnersQuery(includeInactive = false) {
   return useQuery({
-    queryKey: queryKeys.content.partners,
+    queryKey: [...queryKeys.content.partners, { includeInactive }],
     queryFn: async () => {
-      const res = await contentService.getPartners()
+      const res = await contentService.getPartners(includeInactive)
       if (!res.success || !res.data) {
         throw new Error(res.message || 'Không thể tải danh sách đối tác')
       }

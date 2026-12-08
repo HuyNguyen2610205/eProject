@@ -57,7 +57,7 @@ const EMPTY_FORM: PartnerFormState = {
 export function AdminPartnersPage() {
   const { t } = useTranslation(['admin', 'common'])
   const { data: partners = [], isLoading, error: partnerErr, refetch: fetchPartners } =
-    usePartnersQuery()
+    usePartnersQuery(true)
 
   const createMutation = useCreatePartnerMutation()
   const updateMutation = useUpdatePartnerMutation()

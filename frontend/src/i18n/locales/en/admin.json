@@ -585,9 +585,9 @@
     "addPartner": "Add Partner",
     "kpi": {
       "total": "Total Partners",
-      "totalDesc": "Partner corporations & NGOs",
+      "totalDesc": "Sponsoring partners",
       "active": "Publicly Visible",
-      "activeDesc": "Displayed in home partner showcase",
+      "activeDesc": "Listed under Sponsoring partners at /partners",
       "withWebsite": "Linked Website",
       "withWebsiteDesc": "Allows visitors to click through"
     },
@@ -611,7 +611,7 @@
     "modals": {
       "createTitle": "Add Sponsoring Partner",
       "editTitle": "Update Sponsoring Partner",
-      "subtitle": "Logo and details will appear in the honored partner section.",
+      "subtitle": "When visible, the logo and details appear under Sponsoring partners at /partners.",
       "deleteTitle": "Delete Partner?",
       "deleteDesc": "Are you sure you want to remove partner {{name}} from the system? This action cannot be undone.",
       "previewLogo": "Logo preview",
