@@ -552,6 +552,8 @@
     }
   },
   "gallery": {
+    "empty": "No photos yet",
+    "noMatch": "No matching photos",
     "badge": "Field Evidence",
     "title": "Media Gallery Management",
     "subtitle": "Manage authentic on-the-ground proof of campaigns and community outreach.",
@@ -567,6 +569,8 @@
       "displayOrder": "Display Priority"
     },
     "messages": {
+      "loadError": "Unable to load photos.",
+      "programmesError": "Unable to load linked programmes.",
       "uploadSuccess": "Photo added to gallery.",
       "uploadError": "Failed to add photo.",
       "deleteSuccess": "Photo deleted successfully.",
@@ -581,9 +585,9 @@
     "addPartner": "Add Partner",
     "kpi": {
       "total": "Total Partners",
-      "totalDesc": "Partner corporations & NGOs",
+      "totalDesc": "Sponsoring partners",
       "active": "Publicly Visible",
-      "activeDesc": "Displayed in home partner showcase",
+      "activeDesc": "Listed under Sponsoring partners at /partners",
       "withWebsite": "Linked Website",
       "withWebsiteDesc": "Allows visitors to click through"
     },
@@ -607,7 +611,7 @@
     "modals": {
       "createTitle": "Add Sponsoring Partner",
       "editTitle": "Update Sponsoring Partner",
-      "subtitle": "Logo and details will appear in the honored partner section.",
+      "subtitle": "When visible, the logo and details appear under Sponsoring partners at /partners.",
       "deleteTitle": "Delete Partner?",
       "deleteDesc": "Are you sure you want to remove partner {{name}} from the system? This action cannot be undone.",
       "previewLogo": "Logo preview",
@@ -642,6 +646,7 @@
     },
     "empty": {
       "title": "No partners found",
+      "filterDesc": "No results match the current filters.",
       "searchDesc": "No results matching \"{{query}}\".",
       "emptyDesc": "Add your first sponsoring partner."
     },

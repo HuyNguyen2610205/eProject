@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useModalDismiss } from '@/hooks/useModalDismiss'
 import { useProgrammesQuery, useRegisterProgrammeMutation } from '@/hooks/queries'
 import { Programme } from '@/types/content'
+import { ErrorState } from '@/components/common/ErrorState'
 import axios from 'axios'
 import {
   Calendar,
@@ -20,98 +21,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
-const FALLBACK_PROGRAMMES: Programme[] = [
-  {
-    id: 1,
-    ngoId: 1,
-    ngoName: 'UNICEF Vietnam / Clean Water Taskforce',
-    title: 'Hành Trình Giếng Nước Sinh Tồn Vùng Khô Hạn',
-    description: 'Khoan và lắp đặt 20 giếng ngầm năng lượng mặt trời tại các buôn làng thiếu nước sạch nghiêm trọng trong mùa khô hạn kéo dài.',
-    category: 'Clean Water',
-    location: 'Ninh Thuận & Bình Thuận',
-    startDate: '2026-11-15T00:00:00Z',
-    endDate: '2027-02-28T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1541976590-713941681591?auto=format&fit=crop&w=800&q=80',
-    status: 'Upcoming',
-    isFeatured: true,
-    registrationsCount: 42,
-  },
-  {
-    id: 2,
-    ngoId: 2,
-    ngoName: 'Quỹ Phẫu Thuật Nụ Cười (Operation Smile)',
-    title: 'Chiến Dịch Khám & Phẫu Thuật Hở Môi Hàm Ếch 2026',
-    description: 'Mang lại nụ cười rạng rỡ và khả năng giao tiếp tự tin cho hơn 150 em nhỏ có hoàn cảnh khó khăn tại khu vực Tây Bắc.',
-    category: 'Healthcare',
-    location: 'Bệnh viện Đa Khoa Tỉnh Sơn La',
-    startDate: '2026-12-01T00:00:00Z',
-    endDate: '2026-12-10T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=800&q=80',
-    status: 'Active',
-    isFeatured: true,
-    registrationsCount: 88,
-  },
-  {
-    id: 3,
-    ngoId: 3,
-    ngoName: 'Dự Án Áo Ấm Vùng Cao & Cơm Có Thịt',
-    title: 'Đông Ấm Cho Em — 10.000 Bộ Chăn Áo & Dinh Dưỡng',
-    description: 'Cung cấp chăn bông, áo khoác ấm mùa đông và nâng cao khẩu phần ăn học đường cho học sinh mầm non & tiểu học vùng cao biên giới.',
-    category: 'Child Nutrition',
-    location: 'Hà Giang & Điện Biên',
-    startDate: '2026-10-20T00:00:00Z',
-    endDate: '2027-01-15T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80',
-    status: 'Active',
-    isFeatured: true,
-    registrationsCount: 135,
-  },
-  {
-    id: 4,
-    ngoId: 4,
-    ngoName: 'Liên Minh Giáo Dục STEM Vùng Sâu',
-    title: 'Thư Viện Số Năng Lượng Mặt Trời Cho Điểm Trường Khó Khăn',
-    description: 'Lắp đặt 15 phòng máy tính trang bị Internet vệ tinh và hệ thống năng lượng mặt trời tại các điểm trường bán trú.',
-    category: 'Education',
-    location: 'Kon Tum & Gia Lai',
-    startDate: '2026-11-20T00:00:00Z',
-    endDate: '2027-03-30T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80',
-    status: 'Upcoming',
-    isFeatured: true,
-    registrationsCount: 29,
-  },
-  {
-    id: 5,
-    ngoId: 1,
-    ngoName: 'Trung Tâm Khắc Phục Hậu Quả Thiên Tai',
-    title: 'Xây Dựng 50 Căn Nhà Phao Chống Lũ Miền Trung',
-    description: 'Ứng dụng thiết kế nhà phao an toàn chống lũ tự nâng theo mực nước, bảo vệ tính mạng và tài sản cho bà con vùng rốn lũ.',
-    category: 'Emergency Relief',
-    location: 'Quảng Bình & Quảng Trị',
-    startDate: '2026-08-10T00:00:00Z',
-    endDate: '2026-10-30T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1544027993-37dbfe43562a?auto=format&fit=crop&w=800&q=80',
-    status: 'Completed',
-    isFeatured: false,
-    registrationsCount: 210,
-  },
-  {
-    id: 6,
-    ngoId: 2,
-    ngoName: 'Quỹ Mắt Sáng Tương Lai',
-    title: 'Mổ Đục Thủy Tinh Thể Miễn Phí Cho Người Cao Tuổi',
-    description: 'Khám mắt và phẫu thuật Phaco thay thủy tinh thể nhân tạo miễn phí cho 300 cụ già có hoàn cảnh neo đơn.',
-    category: 'Healthcare',
-    location: 'Đồng Tháp & An Giang',
-    startDate: '2026-11-05T00:00:00Z',
-    endDate: '2026-12-20T00:00:00Z',
-    imageUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-    status: 'Active',
-    isFeatured: false,
-    registrationsCount: 64,
-  },
-]
+const EMPTY_PROGRAMMES: Programme[] = []
 
 export function ProgrammesPage() {
   const { i18n } = useTranslation()
@@ -119,13 +29,8 @@ export function ProgrammesPage() {
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
 
-  const { data: programmesData, isLoading: isLoadingProgrammes } = useProgrammesQuery()
+  const { data: programmes = EMPTY_PROGRAMMES, isLoading: isLoadingProgrammes, isError, refetch } = useProgrammesQuery()
   const registerMutation = useRegisterProgrammeMutation()
-
-  const programmes = useMemo(() => {
-    if (isLoadingProgrammes) return []
-    return programmesData && programmesData.length > 0 ? programmesData : FALLBACK_PROGRAMMES
-  }, [programmesData, isLoadingProgrammes])
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
@@ -294,26 +199,20 @@ export function ProgrammesPage() {
                 : 'Structured field programmes with milestone disbursement, transparent reporting, and direct volunteer engagement.'}
             </p>
 
-            {/* 3 Impact Metric Badges */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-8 pt-8 border-t border-white/15 max-w-xl">
+            {/* Programme metrics */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 mt-8 pt-8 border-t border-white/15 max-w-xl">
               <div>
                 <span className="font-serif text-2xl sm:text-4xl font-bold text-earth-light block">
-                  {programmes.length > 0 ? `${programmes.length}+` : '12+'}
+                  {isLoadingProgrammes || isError ? '—' : programmes.length}
                 </span>
                 <span className="text-xs text-sage/80 mt-1 block font-medium">
-                  {isVi ? 'Chương trình thực địa' : 'Active Programmes'}
-                </span>
-              </div>
-              <div>
-                <span className="font-serif text-2xl sm:text-4xl font-bold text-leaf block">580+</span>
-                <span className="text-xs text-sage/80 mt-1 block font-medium">
-                  {isVi ? 'Tình nguyện viên đã đến' : 'Field Volunteers'}
+                  {isVi ? 'Chương trình thực địa' : 'Field Programmes'}
                 </span>
               </div>
               <div>
-                <span className="font-serif text-2xl sm:text-4xl font-bold text-white block">100%</span>
+                <span className="font-serif text-2xl sm:text-4xl font-bold text-leaf block">{isLoadingProgrammes || isError ? '—' : programmes.reduce((sum, p) => sum + p.registrationsCount, 0)}</span>
                 <span className="text-xs text-sage/80 mt-1 block font-medium">
-                  {isVi ? 'Nghiệm thu công khai' : 'Transparent Audits'}
+                  {isVi ? 'Lượt đăng ký' : 'Volunteer registrations'}
                 </span>
               </div>
             </div>
@@ -406,6 +305,10 @@ export function ProgrammesPage() {
             <div className="py-16 text-center text-sm text-ink/65 dark:text-cream/70">
               {isVi ? 'Đang tải danh sách chương trình...' : 'Loading programmes...'}
             </div>
+          ) : isError ? (
+            <ErrorState message={isVi ? 'Không thể tải danh sách chương trình.' : 'Unable to load programmes.'} onRetry={() => void refetch()} />
+          ) : programmes.length === 0 ? (
+            <p className="py-16 text-center">{isVi ? 'Chưa có chương trình' : 'No programmes yet'}</p>
           ) : filteredProgrammes.length === 0 ? (
             <div className="border border-dashed border-sage dark:border-white/10 bg-white/50 dark:bg-[#1A231E]/50 py-16 px-8 rounded-3xl flex flex-col items-center text-center space-y-3">
               <div className="w-12 h-12 flex items-center justify-center rounded-2xl bg-forest/10 text-forest mx-auto">

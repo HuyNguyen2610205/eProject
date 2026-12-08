@@ -54,6 +54,21 @@ public class ProgrammeAndNgoPhase3IntegrationTests(GiveAidPlatformFixture fixtur
     }
 
     [Fact]
+    public async Task SponsorDirectory_FullListRequiresAdmin()
+    {
+        const string url = "/api/content/partners?includeInactive=true";
+        using var guest = fixture.CreateGatewayClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync(url)).StatusCode);
+        foreach (var (role, status) in new[] { ("User", HttpStatusCode.Forbidden), ("Admin", HttpStatusCode.OK) })
+        {
+            using var client = fixture.CreateGatewayClient();
+            var (token, _, _) = await CreateUserAndLoginAsync(client, role);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Assert.Equal(status, (await client.GetAsync(url)).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task NgoVisibility_IncludeInactiveAndDetailAndCauseValidation_EnforcedEndToEnd()
     {
         var client = fixture.CreateGatewayClient();

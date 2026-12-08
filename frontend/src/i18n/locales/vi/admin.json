@@ -550,6 +550,8 @@
     }
   },
   "gallery": {
+    "empty": "Chưa có ảnh",
+    "noMatch": "Không có ảnh phù hợp với bộ lọc",
     "badge": "Kho tư liệu thực địa",
     "title": "Thư viện ảnh hoạt động",
     "subtitle": "Quản lý hình ảnh thực địa, minh chứng giải ngân và khoảnh khắc cộng đồng.",
@@ -565,6 +567,8 @@
       "displayOrder": "Thứ tự hiển thị"
     },
     "messages": {
+      "loadError": "Không thể tải thư viện ảnh.",
+      "programmesError": "Không thể tải danh sách chương trình liên kết.",
       "uploadSuccess": "Đã thêm ảnh vào thư viện thành công.",
       "uploadError": "Thêm ảnh thất bại.",
       "deleteSuccess": "Đã xóa ảnh thành công.",
@@ -581,7 +585,7 @@
       "total": "Tổng đối tác",
       "totalDesc": "Tổ chức, tập đoàn đồng hành",
       "active": "Đang hiển thị công khai",
-      "activeDesc": "Xuất hiện trên thanh đối tác trang chủ",
+      "activeDesc": "Xuất hiện trong mục Đối tác tài trợ tại /partners",
       "withWebsite": "Có liên kết website",
       "withWebsiteDesc": "Cho phép người xem bấm truy cập"
     },
@@ -605,7 +609,7 @@
     "modals": {
       "createTitle": "Thêm đối tác tài trợ mới",
       "editTitle": "Cập nhật đối tác tài trợ",
-      "subtitle": "Logo và thông tin sẽ xuất hiện tại khu vực đối tác danh dự.",
+      "subtitle": "Khi bật hiển thị, logo và thông tin sẽ xuất hiện trong mục Đối tác tài trợ tại /partners.",
       "deleteTitle": "Xóa đối tác này?",
       "deleteDesc": "Bạn có chắc chắn muốn xóa đối tác {{name}} khỏi hệ thống? Hành động này không thể hoàn tác.",
       "previewLogo": "Xem trước logo",
@@ -640,6 +644,7 @@
     },
     "empty": {
       "title": "Không tìm thấy đối tác nào",
+      "filterDesc": "Không có kết quả phù hợp với bộ lọc.",
       "searchDesc": "Không có kết quả khớp với \"{{query}}\".",
       "emptyDesc": "Hãy thêm đối tác tài trợ đầu tiên."
     },
