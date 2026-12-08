@@ -54,65 +54,10 @@ const EMPTY_FORM: PartnerFormState = {
   isActive: true,
 }
 
-const DEFAULT_PARTNERS: Partner[] = [
-  {
-    id: 1,
-    name: 'Tập đoàn Viễn thông VNPT',
-    logoUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=250&q=80',
-    website: 'https://vnpt.com.vn',
-    description: 'Bảo trợ hạ tầng mạng và đường truyền số cho các phòng học thông minh vùng sâu.',
-    displayOrder: 1,
-    isActive: true,
-    createdAt: '2026-11-01T08:00:00Z',
-  },
-  {
-    id: 2,
-    name: 'Ngân hàng Vietcombank',
-    logoUrl: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=250&q=80',
-    website: 'https://vietcombank.com.vn',
-    description: 'Đồng hành cùng quỹ an sinh xã hội và miễn 100% phí chuyển khoản đóng góp từ thiện.',
-    displayOrder: 2,
-    isActive: true,
-    createdAt: '2026-11-01T08:00:00Z',
-  },
-  {
-    id: 3,
-    name: 'UNICEF Partner Alliance',
-    logoUrl: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=250&q=80',
-    website: 'https://unicef.org',
-    description: 'Đối tác chiến lược bảo vệ quyền trẻ em và dinh dưỡng học đường.',
-    displayOrder: 3,
-    isActive: true,
-    createdAt: '2026-11-02T09:00:00Z',
-  },
-  {
-    id: 4,
-    name: 'Global Giving Alliance',
-    logoUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=250&q=80',
-    website: 'https://globalgiving.org',
-    description: 'Mạng lưới kiểm toán độc lập và kết nối nguồn tài trợ từ các quỹ quốc tế.',
-    displayOrder: 4,
-    isActive: true,
-    createdAt: '2026-11-03T10:00:00Z',
-  },
-  {
-    id: 5,
-    name: 'Green Future Innovation Fund',
-    logoUrl: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=250&q=80',
-    website: 'https://greenfuture.org',
-    description: 'Tài trợ thiết bị năng lượng mặt trời và hệ thống lọc nước tuần hoàn.',
-    displayOrder: 5,
-    isActive: true,
-    createdAt: '2026-11-04T11:00:00Z',
-  },
-]
-
 export function AdminPartnersPage() {
   const { t } = useTranslation(['admin', 'common'])
   const { data: partners = [], isLoading, error: partnerErr, refetch: fetchPartners } =
     usePartnersQuery()
-
-  const displayPartners = partners.length > 0 ? partners : DEFAULT_PARTNERS
 
   const createMutation = useCreatePartnerMutation()
   const updateMutation = useUpdatePartnerMutation()
@@ -207,7 +152,7 @@ export function AdminPartnersPage() {
   }
 
   // Filtered dataset
-  const filtered = displayPartners
+  const filtered = partners
     .filter((p) => {
       const matchSearch =
         !search ||
@@ -223,9 +168,9 @@ export function AdminPartnersPage() {
     .sort((a, b) => a.displayOrder - b.displayOrder)
 
   // Metrics
-  const totalPartners = displayPartners.length
-  const activePartners = displayPartners.filter((p) => p.isActive).length
-  const withWebsiteCount = displayPartners.filter((p) => p.website).length
+  const totalPartners = partners.length
+  const activePartners = partners.filter((p) => p.isActive).length
+  const withWebsiteCount = partners.filter((p) => p.website).length
 
   return (
     <div className="mx-auto max-w-7xl font-sans text-stone-800 dark:text-stone-100 p-4 sm:p-6 lg:p-8">
@@ -328,7 +273,7 @@ export function AdminPartnersPage() {
             <EmptyState
               icon={Handshake}
               title={t('partners.empty.title')}
-              description={search ? t('partners.empty.searchDesc', { query: search }) : t('partners.empty.emptyDesc')}
+              description={partners.length ? t('partners.empty.filterDesc') : t('partners.empty.emptyDesc')}
             />
           </div>
         ) : (

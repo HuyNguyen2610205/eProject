@@ -104,3 +104,38 @@ it('keeps gallery photos visible when the programme selector fails and can retry
   fireEvent.click(within(alert).getByRole('button'))
   expect(await screen.findByRole('option', { name: 'Linked programme' })).toBeTruthy()
 })
+
+for (const { path, Page, empty, add } of pages) {
+  it(path + ' keeps the loading state until the list resolves', async () => {
+    let finish!: (result: ReturnType<typeof ok>) => void
+    const pending = new Promise<ReturnType<typeof ok>>(resolve => { finish = resolve })
+    vi.spyOn(apiClient, 'get').mockImplementation(url => url === path ? pending : Promise.resolve(ok([])))
+    mount(Page)
+    expect(await screen.findByText(/loading/i)).toBeTruthy()
+    expect(screen.queryByText(empty)).toBeNull()
+    expect(screen.queryByRole('button', { name: /edit |delete |xóa ảnh|join in/i })).toBeNull()
+    finish(ok([]))
+    expect(await screen.findByText(empty)).toBeTruthy()
+  })
+
+  if (!add) continue
+  it(path + ' retries the list without repeating a successful deletion when its refetch fails', async () => {
+    let reads = 0
+    vi.spyOn(apiClient, 'get').mockImplementation(async url => {
+      if (url !== path) return ok([])
+      reads++
+      if (reads === 2) throw unavailable
+      return ok(reads === 1 ? [realRow] : [])
+    })
+    const remove = vi.spyOn(apiClient, 'delete').mockResolvedValue(ok(null))
+    mount(Page)
+    await screen.findByText('API record')
+    fireEvent.click(screen.getByRole('button', { name: /Delete API record|Xóa ảnh/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Delete/i }))
+    const alert = await screen.findByRole('alert')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(within(alert).getByRole('button'))
+    expect(await screen.findByText(empty)).toBeTruthy()
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+}

@@ -48,7 +48,8 @@ export function useDeletePartnerMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => contentService.deletePartner(id),
-    onSuccess: () => {
+    onSuccess: (response) => {
+      if (!response.success) return
       void queryClient.invalidateQueries({ queryKey: queryKeys.content.partners })
     },
   })
@@ -127,7 +128,8 @@ export function useDeleteGalleryMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => contentService.deleteGallery(id),
-    onSuccess: () => {
+    onSuccess: (response) => {
+      if (!response.success) return
       void queryClient.invalidateQueries({ queryKey: queryKeys.content.galleries })
     },
   })
