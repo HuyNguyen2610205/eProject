@@ -151,6 +151,8 @@
   "aboutCms": {
     "loading": "Đang tải thông tin chuyên mục...",
     "notFoundTitle": "Không tìm thấy trang",
+    "unavailableTitle": "Tạm thời không tải được nội dung",
+    "unavailableDesc": "Vui lòng thử tải lại bài viết.",
     "notFoundDesc": "Chuyên mục giới thiệu bạn đang tìm kiếm không tồn tại hoặc tạm thời chưa được công bố.",
     "backToAbout": "Quay lại trang Giới thiệu",
     "breadcrumbAbout": "Giới thiệu · Rooted Together",

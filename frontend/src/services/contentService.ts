@@ -92,7 +92,7 @@ export const contentService = {
    * Lấy nội dung một trang con About Us theo slug (công khai)
    */
   async getAboutPage(slug: string): Promise<ApiResponse<AboutPageContent>> {
-    const response = await apiClient.get<ApiResponse<AboutPageContent>>(`/content/about/${slug}`)
+    const response = await apiClient.get<ApiResponse<AboutPageContent>>(`/content/about/${encodeURIComponent(slug)}`, { timeout: 15_000 })
     return response.data
   },
 

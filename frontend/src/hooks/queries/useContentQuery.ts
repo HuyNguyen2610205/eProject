@@ -159,6 +159,10 @@ export function useAboutPageQuery(slug: string | undefined) {
       return res.data
     },
     enabled: Boolean(slug),
+    retry: false,
+    refetchOnReconnect: false,
+    // Let an offline request fail visibly so the visitor can retry it.
+    networkMode: 'always',
   })
 }
 
