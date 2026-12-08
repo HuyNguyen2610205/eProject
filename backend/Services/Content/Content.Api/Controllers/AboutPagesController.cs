@@ -25,6 +25,13 @@ public class AboutPagesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllPagesForAdmin()
+    {
+        return Ok(await _cmsService.GetAllAboutPagesAsync(includeUnpublished: true));
+    }
+
     [HttpGet("{slug}")]
     [ProducesResponseType(typeof(ApiResponse<AboutPageResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<AboutPageResponse>), StatusCodes.Status404NotFound)]

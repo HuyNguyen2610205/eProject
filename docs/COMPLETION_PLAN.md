@@ -4,7 +4,7 @@
 
 ## Trạng thái bàn giao
 
-**Đã chốt commit bản web và hoàn tất CI.** Đã lưu bằng chứng demo và đo AC-20 cho chín luồng ưu tiên. Hồ sơ QA đã đồng bộ. Các quyết định về rủi ro phụ thuộc vẫn còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
+**Bản web đã qua CI và có hồ sơ demo, AC-20.** Rà soát commit f5f4b5f ghi nhận hai lỗi nghiệp vụ Admin. AC-03 đã đạt trên DB thử nghiệm. Admin Dashboard còn mở. Các quyết định về rủi ro phụ thuộc vẫn còn mở. [Checklist chất lượng và hồ sơ](#p1--hoàn-tất-hồ-sơ-và-tiêu-chí-chất-lượng)
 
 Phạm vi kế hoạch là **bản web để demo và bàn giao đồ án**, đối chiếu theo FR/AC trong repo. **Invite Friend (FR-18, AC-16) nằm ngoài phạm vi và không tính vào nghiệm thu.** Quyên góp dùng thanh toán giả lập, Monthly Pledge là cam kết. Newsletter và PDF Statement giữ trạng thái *Coming Soon* theo BIZ-19/20. Staging/Production và Android có checklist riêng nếu được đưa vào bản giao. Hai tệp đề gốc `NGO-website.doc` và `Project Specification - NGO.DOC` chưa có trong workspace để đối chiếu độc lập. [Báo cáo dự án và ma trận nghiệm thu](PROJECT_REPORT.md)
 
@@ -82,6 +82,29 @@ Bằng chứng local nằm tại `%USERPROFILE%/GiveAid-test-results/ram-2026120
 
 ## Việc cần làm theo thứ tự
 
+### P0 · Admin About CMS · AC-03 đạt trên DB thử nghiệm
+
+- [x] Admin cập nhật được bảy trang trên DB mới và quản lý được bài đã ẩn. Playwright qua Gateway dùng phiên Admin và Khách riêng để kiểm tra sửa, xuất bản, ẩn và xuất bản lại. API quản trị trả 401 cho Khách và 403 cho User thường. Integration đạt 28/28, Playwright 10/10 và Vitest 51/51. [Ca kiểm thử Playwright](../frontend/e2e/about-cms-admin.spec.ts)
+
+- [x] Kiểm tra migration trên bản khôi phục ContentDb từ backup ngày 08/12/2026. Trên bản sao, sửa một bài thành bản nháp để kiểm tra dữ liệu đã biên tập. Đối chiếu SHA-256 từng hàng trước và sau hai lần chạy cho thấy cả tám bản ghi giữ nguyên toàn bộ trường. Đủ bảy slug chuẩn, mỗi slug xuất hiện một lần. Nhật ký và hash nằm tại `%USERPROFILE%/GiveAid-test-results/giveaid-about-upgrade-257db3be/`. [Migration](../database/migrations/20261208_Seed_AboutPages.sql)
+
+**Tiêu chí nghiệm thu**
+
+- Trên DB cài mới bằng quy trình chuẩn của dự án, cả bảy trang About Us có bản ghi thật và Admin lưu được thay đổi cho từng trang. Trên DB nâng cấp, nội dung, slug và trạng thái công bố hiện có được giữ.
+- Dùng hai phiên riêng qua Gateway. Admin sửa và xuất bản bài, Khách thấy nội dung đã lưu. Sau khi Admin ẩn bài, Khách không thấy trong danh sách và URL trực tiếp trả 404. Tải lại Admin vẫn thấy và sửa được bài ẩn. Khi xuất bản lại, Khách thấy nội dung mới.
+- Khách và User thường bị từ chối khi gọi API đọc danh sách quản trị hoặc ghi nội dung. Danh sách và URL công khai chỉ trả bài đã xuất bản.
+- Khi API quản trị trả danh sách rỗng hoặc lỗi, giao diện thể hiện đúng trạng thái. Kiểm tra thử tải lại sau lỗi và xác nhận không có bản ghi mẫu hoặc nút lưu cho slug không tồn tại.
+
+### P1 · Admin Dashboard · Số liệu và danh sách phải khớp API
+
+- [ ] Thay dữ liệu dự phòng bằng trạng thái tải, rỗng hoặc lỗi. Biểu đồ vòng đời hiện có thể hiện cố định 12 chiến dịch với tỷ lệ 68% / 25% / 7% khi DB rỗng hoặc tất cả chiến dịch đang hoạt động. Danh sách tình nguyện viên có thể dùng bản ghi mẫu. Danh sách quyên góp có mảng dự phòng rỗng, nhưng một số trường thiếu trên giao dịch thật vẫn được điền giá trị giả định. [Admin Dashboard](../frontend/src/pages/admin/AdminDashboardPage.tsx)
+
+**Tiêu chí nghiệm thu**
+
+- Trên DB rỗng, tổng chiến dịch bằng 0. Biểu đồ, quyên góp gần đây và danh sách tình nguyện viên hiện trạng thái rỗng tương ứng. Khi API lỗi, phần bị ảnh hưởng hiện lỗi và cho thử lại.
+- Trên DB có ba chiến dịch cùng đang hoạt động, dashboard báo đúng ba chiến dịch và 100% đang hoạt động. Trên bộ dữ liệu có nhiều trạng thái, đối chiếu số đếm và tỷ lệ từng nhóm với API theo quy tắc phân loại đã thống nhất. Tải lại sau khi đổi trạng thái phải phản ánh dữ liệu mới.
+- Đối chiếu giao dịch và tình nguyện viên hiển thị với bản ghi thật trong API. Tên, số tiền, ngày và thông tin liên hệ phải khớp khi có dữ liệu. Trường thiếu dùng trạng thái phù hợp và các danh sách rỗng không hiện bản ghi mẫu.
+
 ### P0 · Sửa danh sách nhà hảo tâm
 
 - [x] API chỉ dành cho Admin tổng hợp các giao dịch thành công theo email đã chuẩn hóa. Danh sách và lịch sử có phân trang riêng. Tổng tiền tính từ giá trị quyên góp, tách phí xử lý. Mỗi khoản lịch sử hiển thị loại đóng góp của chính khoản đó. API sổ giao dịch giữ hợp đồng hiện có. [AdminDonationsPage](../frontend/src/pages/admin/AdminDonationsPage.tsx) · [DonationService](../backend/Services/Donation/Donation.Api/Services/Implementations/DonationService.cs)
@@ -135,4 +158,4 @@ $env:E2E_REQUIRE_ADMIN = 'true'
 npm --prefix frontend run e2e -- --grep-invert '[Ii]nvit(e|ation)'
 ```
 
-**Điều kiện nộp bản web:** chốt quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.
+**Điều kiện nộp bản web:** nghiệm thu số liệu Admin Dashboard theo các tiêu chí trên, rồi chốt quyết định về các rủi ro phụ thuộc còn mở. Chứng nhận Aptech bổ sung sau đánh giá.

@@ -43,7 +43,7 @@ const QUICK_BANNER_PRESETS: { label: string; url: string }[] = [
   { label: 'Báo chí & Truyền thông', url: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80' },
 ]
 
-export const DEFAULT_ABOUT_PAGES: AboutPageContent[] = [
+const ABOUT_PAGE_TEMPLATES: AboutPageContent[] = [
   {
     id: 1,
     slug: 'what-we-do',
@@ -197,12 +197,12 @@ Chúng tôi xin gửi lời cảm tạ chân thành nhất tới:
   },
 ]
 
+const EMPTY_ABOUT_PAGES: AboutPageContent[] = []
+
 export function AdminAboutCmsPage() {
   const { t } = useTranslation(['admin', 'common'])
-  const { data: pages = [], isLoading, error, refetch } = useAboutPagesQuery()
+  const { data: displayPages = EMPTY_ABOUT_PAGES, isLoading, error, refetch } = useAboutPagesQuery(true)
   const updateMutation = useUpdateAboutPageMutation()
-
-  const displayPages = pages.length > 0 ? pages : DEFAULT_ABOUT_PAGES
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const [title, setTitle] = useState('')
@@ -213,8 +213,8 @@ export function AdminAboutCmsPage() {
 
   // Tự động chọn slug đầu tiên khi load xong pages
   useEffect(() => {
-    if (!selectedSlug && displayPages.length > 0) {
-      setSelectedSlug(displayPages[0].slug)
+    if (!displayPages.some(page => page.slug === selectedSlug)) {
+      setSelectedSlug(displayPages[0]?.slug ?? null)
     }
   }, [displayPages, selectedSlug])
 
@@ -231,7 +231,7 @@ export function AdminAboutCmsPage() {
 
   const handleResetToPreset = () => {
     if (!selectedSlug) return
-    const preset = DEFAULT_ABOUT_PAGES.find((p) => p.slug === selectedSlug)
+    const preset = ABOUT_PAGE_TEMPLATES.find((p) => p.slug === selectedSlug)
     if (preset) {
       setTitle(preset.title)
       setContent(preset.content)
