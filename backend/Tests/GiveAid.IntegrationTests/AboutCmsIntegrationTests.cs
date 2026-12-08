@@ -12,6 +12,19 @@ namespace GiveAid.IntegrationTests;
 public class AboutCmsIntegrationTests(GiveAidPlatformFixture fixture)
 {
     [Fact]
+    public async Task FreshDatabase_ContainsAllSevenAboutPages()
+    {
+        using var guest = fixture.CreateGatewayClient();
+        var response = await guest.GetFromJsonAsync<JsonElement>("/api/content/about");
+        var slugs = response.GetProperty("data").EnumerateArray()
+            .Select(page => page.GetProperty("slug").GetString()).ToHashSet();
+        string[] expected = ["what-we-do", "our-mission", "our-team", "career-with-us",
+            "our-achievements", "our-supporters", "read-about-us"];
+        Assert.All(expected, slug => Assert.Contains(slug, slugs));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/content/about/admin")).StatusCode);
+    }
+
+    [Fact]
     public async Task PublicArticle_ReturnsPublishedContentAnd404ForUnpublishedOrMissingSlug()
     {
         var slug = "about-test-" + Guid.NewGuid().ToString("N");

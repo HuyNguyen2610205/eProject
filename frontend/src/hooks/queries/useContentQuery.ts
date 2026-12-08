@@ -136,11 +136,11 @@ export function useDeleteGalleryMutation() {
 }
 
 // ========== ABOUT CMS ==========
-export function useAboutPagesQuery() {
+export function useAboutPagesQuery(forAdmin = false) {
   return useQuery({
-    queryKey: queryKeys.content.aboutPages,
+    queryKey: [...queryKeys.content.aboutPages, { forAdmin }],
     queryFn: async () => {
-      const res = await contentService.getAllAboutPages()
+      const res = await contentService.getAllAboutPages(forAdmin)
       if (!res.success || !res.data) {
         throw new Error(res.message || 'Không thể tải danh sách trang About')
       }

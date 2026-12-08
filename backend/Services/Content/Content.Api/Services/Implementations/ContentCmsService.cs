@@ -20,11 +20,11 @@ public class ContentCmsService : IContentCmsService
     }
 
     #region About Pages
-    public async Task<ApiResponse<List<AboutPageResponse>>> GetAllAboutPagesAsync()
+    public async Task<ApiResponse<List<AboutPageResponse>>> GetAllAboutPagesAsync(bool includeUnpublished = false)
     {
         var pages = await _dbContext.AboutPages
             .AsNoTracking()
-            .Where(a => a.IsPublished)
+            .Where(a => includeUnpublished || a.IsPublished)
             .OrderBy(a => a.Id)
             .Select(a => new AboutPageResponse
             {

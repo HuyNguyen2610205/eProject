@@ -81,10 +81,10 @@ export const contentService = {
   // ==================== About CMS (FR-04) ====================
 
   /**
-   * Danh sách toàn bộ trang con About Us (bao gồm cả chưa công bố — dùng cho Admin)
+   * Danh sách trang About Us theo quyền hiển thị
    */
-  async getAllAboutPages(): Promise<ApiResponse<AboutPageContent[]>> {
-    const response = await apiClient.get<ApiResponse<AboutPageContent[]>>('/content/about')
+  async getAllAboutPages(forAdmin = false): Promise<ApiResponse<AboutPageContent[]>> {
+    const response = await apiClient.get<ApiResponse<AboutPageContent[]>>(forAdmin ? '/content/about/admin' : '/content/about')
     return response.data
   },
 

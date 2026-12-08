@@ -5,7 +5,7 @@ namespace Content.Api.Services.Interfaces;
 public interface IContentCmsService
 {
     // About Pages
-    Task<ApiResponse<List<AboutPageResponse>>> GetAllAboutPagesAsync();
+    Task<ApiResponse<List<AboutPageResponse>>> GetAllAboutPagesAsync(bool includeUnpublished = false);
     Task<ApiResponse<AboutPageResponse>> GetAboutPageBySlugAsync(string slug);
     Task<ApiResponse<AboutPageResponse>> UpdateAboutPageAsync(string slug, UpdateAboutPageRequest request, Guid? updatedBy = null);
 
