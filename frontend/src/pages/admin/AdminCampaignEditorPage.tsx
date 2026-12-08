@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -6,7 +6,6 @@ import {
   Calendar,
   Image as ImageIcon,
   FileText,
-  UploadCloud,
   Trash2,
   Bold,
   Italic,
@@ -18,11 +17,17 @@ import {
   Eye,
   Edit2,
   Lock,
+  Loader2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import axios from 'axios'
 import { ROUTES } from '@/routes/route-paths'
-import { INITIAL_CAMPAIGNS } from '@/data/initialCharityData'
-import { useCausesQuery, useCreateCauseMutation, useUpdateCauseMutation } from '@/hooks/queries'
+import {
+  useAdminCauseDetailQuery,
+  useArchiveCampaignMutation,
+  useCreateCauseMutation,
+  useUpdateCauseMutation,
+} from '@/hooks/queries'
 import { formatCurrency } from '@/utils/format'
 
 interface CampaignFormState {
@@ -92,82 +97,61 @@ export function AdminCampaignEditorPage() {
   const { id } = useParams<{ id?: string }>()
   const isNew = !id || id === 'new'
 
-  const [form, setForm] = useState<CampaignFormState>(() => {
-    if (isNew) {
-      return {
-        ...DEFAULT_FORM,
-        title: '',
-        slug: '',
-        isSlugLocked: false,
-        fundingGoal: 10000,
-        raisedAmount: 0,
-        startDate: new Date().toISOString().slice(0, 10),
-        endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-        coverImage: '/classroom-library.jpg',
-        imageFileName: 'classroom-library.jpg',
-        imageFileSize: '850 KB • 1920 x 1080 px',
-        shortDescription: '',
-        longDescription: '',
-        metaTitle: '',
-      }
-    }
+  const [form, setForm] = useState<CampaignFormState>(() => ({
+    ...DEFAULT_FORM,
+    title: '',
+    slug: '',
+    isSlugLocked: false,
+    fundingGoal: 10000,
+    raisedAmount: 0,
+    startDate: new Date().toISOString().slice(0, 10),
+    endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    coverImage: '',
+    imageFileName: 'classroom-library.jpg',
+    imageFileSize: '850 KB • 1920 x 1080 px',
+    shortDescription: '',
+    longDescription: '',
+    metaTitle: '',
+  }))
 
-    // Try finding in initial campaigns
-    const foundCamp = INITIAL_CAMPAIGNS.find((c) => c.id === id || c.slug === id)
-    if (foundCamp) {
-      return {
-        title: foundCamp.title,
-        slug: foundCamp.slug || slugify(foundCamp.title),
-        isSlugLocked: true,
-        category: foundCamp.category,
-        status: 'Active',
-        fundingGoal: foundCamp.goalAmount,
-        raisedAmount: foundCamp.raisedAmount,
-        startDate: '2024-10-01',
-        endDate: '2024-12-31',
-        coverImage: foundCamp.coverImage,
-        imageFileName: `${foundCamp.slug || 'campaign'}-cover.jpg`,
-        imageFileSize: '1.2 MB • 2400 x 1600 px',
-        shortDescription: foundCamp.subtitle || '',
-        longDescription: foundCamp.story || '',
-        publishImmediately: true,
-        notifyEmail: true,
-        notifyFacebook: false,
-        metaTitle: `${foundCamp.title} — Rooted Together`,
-      }
-    }
-
-    return DEFAULT_FORM
-  })
-
-  // Queries & Mutations
-  const { data: causes = [] } = useCausesQuery(true)
+  // BIZ-F04: Tải chi tiết chiến dịch từ Admin Detail API (/api/donations/campaigns/admin/{idOrSlug})
+  const {
+    data: adminCause,
+    isLoading: isLoadingCause,
+    isError: isCauseError,
+  } = useAdminCauseDetailQuery(!isNew ? id : undefined)
   const createMutation = useCreateCauseMutation()
   const updateMutation = useUpdateCauseMutation()
+  const archiveMutation = useArchiveCampaignMutation()
+  const hydratedIdRef = useRef<number | null>(null)
 
-  // Match cause if editing from backend ID
   useEffect(() => {
-    if (!isNew && id) {
-      const numId = Number(id)
-      if (!isNaN(numId)) {
-        const foundCause = causes.find((c) => c.id === numId)
-        if (foundCause) {
-          setForm((prev) => ({
-            ...prev,
-            title: foundCause.name,
-            slug: foundCause.slug,
-            shortDescription: foundCause.description ?? '',
-            longDescription: foundCause.description ?? '',
-            coverImage: foundCause.imageUrl || prev.coverImage,
-            status: foundCause.isActive ? 'Active' : 'Paused',
-            metaTitle: `${foundCause.name} — Rooted Together`,
-          }))
-        }
-      }
+    if (!isNew && adminCause && hydratedIdRef.current !== adminCause.id) {
+      hydratedIdRef.current = adminCause.id
+      const isDraft = adminCause.approvalStatus?.toLowerCase() === 'draft'
+      setForm((prev) => ({
+        ...prev,
+        title: adminCause.name,
+        slug: adminCause.slug,
+        isSlugLocked: true,
+        fundingGoal: Number(adminCause.fundingGoal) > 0 ? Number(adminCause.fundingGoal) : 50000,
+        raisedAmount: Number(adminCause.totalRaised) || 0,
+        startDate: adminCause.startDate
+          ? adminCause.startDate.slice(0, 10)
+          : prev.startDate,
+        endDate: adminCause.endDate
+          ? adminCause.endDate.slice(0, 10)
+          : prev.endDate,
+        shortDescription: adminCause.description ?? '',
+        longDescription: adminCause.description ?? '',
+        coverImage: adminCause.imageUrl ?? '',
+        status: isDraft ? 'Draft' : adminCause.isActive ? 'Active' : 'Paused',
+        metaTitle: `${adminCause.name} — Rooted Together`,
+      }))
     }
-  }, [id, isNew, causes])
+  }, [isNew, adminCause])
 
-  const [autoSaveTime, setAutoSaveTime] = useState('14:42')
+  const [autoSaveTime, setAutoSaveTime] = useState<string | null>(null)
   const [showPreviewModal, setShowPreviewModal] = useState(false)
 
   // Auto-calculate progress
@@ -220,27 +204,6 @@ export function AdminCampaignEditorPage() {
     }))
   }
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(t('editor.messages.imageTooLarge'))
-        return
-      }
-      const reader = new FileReader()
-      reader.onload = () => {
-        setForm((prev) => ({
-          ...prev,
-          coverImage: reader.result as string,
-          imageFileName: file.name,
-          imageFileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB • Image Uploaded`,
-        }))
-        toast.success(t('editor.messages.imageUploaded'))
-      }
-      reader.readAsDataURL(file)
-    }
-  }
-
   const handleInsertMarkdown = (prefix: string, suffix: string = '') => {
     setForm((prev) => ({
       ...prev,
@@ -248,12 +211,70 @@ export function AdminCampaignEditorPage() {
     }))
   }
 
-  const handleSaveDraft = () => {
-    const now = new Date()
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-    setAutoSaveTime(timeStr)
-    setForm((prev) => ({ ...prev, status: 'Draft' }))
-    toast.success(t('editor.messages.draftSaved'))
+  const buildPayload = (saveAsDraft: boolean) => {
+    const cleanImage = form.coverImage.trim()
+    if (cleanImage) {
+      if (cleanImage.length > 500) {
+        throw new Error('URL ảnh bìa không được vượt quá 500 ký tự.')
+      }
+      try {
+        const parsedUrl = new URL(cleanImage)
+        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+          throw new Error('invalid-protocol')
+        }
+      } catch {
+        throw new Error('URL ảnh bìa phải là đường dẫn tuyệt đối hợp lệ bắt đầu bằng http:// hoặc https://.')
+      }
+    }
+    if (form.fundingGoal <= 0) {
+      throw new Error('Mục tiêu gây quỹ phải lớn hơn 0.')
+    }
+    if (form.startDate && form.endDate && form.startDate > form.endDate) {
+      throw new Error('Ngày bắt đầu không được lớn hơn ngày kết thúc.')
+    }
+
+    return {
+      name: form.title.trim(),
+      slug: form.slug.trim() || slugify(form.title),
+      description: form.longDescription.trim() || form.shortDescription.trim(),
+      imageUrl: cleanImage || undefined,
+      isActive: saveAsDraft ? false : form.status !== 'Paused',
+      saveAsDraft,
+      displayOrder: 1,
+      fundingGoal: form.fundingGoal,
+      startDate: form.startDate ? `${form.startDate}T00:00:00Z` : null,
+      endDate: form.endDate ? `${form.endDate}T00:00:00Z` : null,
+    }
+  }
+
+  const handleSaveDraft = async () => {
+    if (!form.title.trim()) {
+      toast.error(t('editor.messages.titleRequired'))
+      return
+    }
+    try {
+      const payload = buildPayload(true)
+      const targetId = adminCause?.id ?? (!isNew && id && !isNaN(Number(id)) ? Number(id) : null)
+      if (targetId) {
+        await updateMutation.mutateAsync({ id: targetId, data: payload })
+      } else {
+        await createMutation.mutateAsync(payload)
+      }
+      const now = new Date()
+      setAutoSaveTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
+      setForm((prev) => ({ ...prev, status: 'Draft' }))
+      toast.success(t('editor.messages.draftSaved'))
+      navigate(ROUTES.ADMIN_CAMPAIGNS)
+    } catch (err) {
+      let msg = t('editor.messages.saveError', { defaultValue: 'Không thể lưu bản nháp.' })
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { message?: string } | undefined
+        msg = data?.message || err.message || msg
+      } else if (err instanceof Error) {
+        msg = err.message
+      }
+      toast.error(msg)
+    }
   }
 
   const handlePublish = async () => {
@@ -262,36 +283,76 @@ export function AdminCampaignEditorPage() {
       return
     }
 
-    const payload = {
-      name: form.title.trim(),
-      slug: form.slug.trim() || slugify(form.title),
-      description: form.shortDescription.trim() || form.longDescription.slice(0, 200),
-      imageUrl: form.coverImage,
-      isActive: form.status === 'Active',
-      displayOrder: 1,
-    }
-
     try {
-      if (!isNew && id && !isNaN(Number(id))) {
-        await updateMutation.mutateAsync({ id: Number(id), data: payload })
+      const payload = buildPayload(false)
+      const targetId = adminCause?.id ?? (!isNew && id && !isNaN(Number(id)) ? Number(id) : null)
+      if (targetId) {
+        await updateMutation.mutateAsync({ id: targetId, data: payload })
         toast.success(t('editor.messages.updateSuccess'))
       } else {
         await createMutation.mutateAsync(payload)
         toast.success(t('editor.messages.createSuccess'))
       }
       navigate(ROUTES.ADMIN_CAMPAIGNS)
-    } catch {
-      // Graceful fallback for mock mode
-      toast.success(t('editor.messages.saveSuccess'))
-      navigate(ROUTES.ADMIN_CAMPAIGNS)
+    } catch (err) {
+      let msg = t('editor.messages.saveSuccess')
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { message?: string } | undefined
+        msg = data?.message || err.message || msg
+      } else if (err instanceof Error) {
+        msg = err.message
+      }
+      toast.error(msg)
     }
   }
 
-  const handleDelete = () => {
-    if (window.confirm(t('editor.messages.confirmDelete'))) {
+  const handleDelete = async () => {
+    const targetId = adminCause?.id ?? (!isNew && id && !isNaN(Number(id)) ? Number(id) : null)
+    if (!targetId) {
+      navigate(ROUTES.ADMIN_CAMPAIGNS)
+      return
+    }
+    if (!window.confirm(t('editor.messages.confirmDelete'))) {
+      return
+    }
+    try {
+      await archiveMutation.mutateAsync(targetId)
       toast.success(t('editor.messages.deleteSuccess'))
       navigate(ROUTES.ADMIN_CAMPAIGNS)
+    } catch (err) {
+      let msg = 'Không thể lưu trữ chiến dịch.'
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as { message?: string } | undefined
+        msg = data?.message || err.message || msg
+      }
+      toast.error(msg)
     }
+  }
+
+  if (!isNew && isLoadingCause) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-ink/60 dark:text-cream/60">
+        <Loader2 className="w-8 h-8 animate-spin text-forest mb-3" />
+        <p className="text-sm">Đang tải thông tin chiến dịch từ máy chủ...</p>
+      </div>
+    )
+  }
+
+  if (!isNew && (isCauseError || !adminCause)) {
+    return (
+      <div className="max-w-lg mx-auto py-20 text-center space-y-4">
+        <h2 className="serif text-2xl font-bold text-ink dark:text-cream">Không tìm thấy chiến dịch</h2>
+        <p className="text-sm text-ink/60 dark:text-cream/60">
+          Chiến dịch không tồn tại hoặc không thể tải từ Backend API.
+        </p>
+        <Link
+          to={ROUTES.ADMIN_CAMPAIGNS}
+          className="inline-block rounded-full bg-forest px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-ink transition"
+        >
+          Quay lại danh sách
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -527,25 +588,30 @@ export function AdminCampaignEditorPage() {
               <span>{t('editor.tabs.media')}</span>
             </h2>
 
-            {/* Dropzone */}
-            <label className="border-2 border-dashed border-forest/30 bg-sage/10 dark:bg-white/5 rounded-3xl p-10 flex flex-col items-center justify-center cursor-pointer hover:bg-sage/20 dark:hover:bg-white/10 transition group text-center block">
+            {/* Image URL Input (BIZ-F06: valid URL <= 500 chars, no Data URL) */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-ink/50 dark:text-cream/50 mb-2">
+                Image URL (max 500 chars)
+              </label>
               <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
+                type="url"
+                maxLength={500}
+                value={form.coverImage}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    coverImage: e.target.value,
+                    imageFileName: e.target.value ? 'External Image URL' : '',
+                    imageFileSize: `${e.target.value.length} / 500 chars`,
+                  }))
+                }
+                placeholder="https://images.unsplash.com/..."
+                className="form-input text-xs font-mono"
               />
-              <div className="w-16 h-16 rounded-2xl bg-forest/10 dark:bg-forest/20 text-forest dark:text-leaf flex items-center justify-center mb-4 group-hover:scale-110 transition mx-auto">
-                <UploadCloud className="w-8 h-8" />
-              </div>
-              <p className="text-sm font-semibold text-ink dark:text-cream">
-                {t('editor.dropzoneText')}{' '}
-                <span className="text-forest dark:text-leaf underline">{t('editor.browse')}</span>
+              <p className="text-[11px] text-ink/50 dark:text-cream/50 mt-1.5">
+                Hỗ trợ URL ảnh công khai (http/https hoặc đường dẫn nội bộ `/...`). Tối đa 500 ký tự.
               </p>
-              <p className="text-[10px] text-ink/40 dark:text-cream/40 mt-2">
-                {t('editor.dropzoneHint')}
-              </p>
-            </label>
+            </div>
 
             {/* Current Image Details */}
             {form.coverImage && (
@@ -693,10 +759,12 @@ export function AdminCampaignEditorPage() {
             >
               {t('editor.deleteCampaign')}
             </button>
-            <div className="flex items-center gap-2 text-[11px] text-ink/30 dark:text-cream/40">
-              <CheckCircle2 className="w-4 h-4 text-forest dark:text-leaf" />
-              <span>{t('editor.autoSavedAt')} {autoSaveTime}</span>
-            </div>
+            {autoSaveTime && (
+              <div className="flex items-center gap-2 text-[11px] text-ink/50 dark:text-cream/60">
+                <CheckCircle2 className="w-4 h-4 text-forest dark:text-leaf" />
+                <span>Lần lưu thành công gần nhất: {autoSaveTime}</span>
+              </div>
+            )}
           </div>
         </div>
 

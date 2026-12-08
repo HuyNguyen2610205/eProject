@@ -1,7 +1,7 @@
 # Tài liệu Kiểm thử (Testing Documentation) — Give-AID NGO Platform
 
-**Phiên bản hệ thống:** v2.4 (Post-Audit Closure `F-01` → `F-05` & v2.3 `FIX-01` → `FIX-09`)  
-**Thời điểm chạy kiểm thử gần nhất:** 01/12/2026  
+**Phiên bản hệ thống:** v2.5 (Hoàn thiện Luồng Nghiệp vụ v1.0: Giai đoạn 1–5, `BW-01` → `BW-18`)  
+**Thời điểm chạy kiểm thử gần nhất:** 04/12/2026  
 **Mục tiêu:** Tổng hợp chiến lược kiểm thử, test cases, kết quả thực tế (`.trx`, `coverage.cobertura.xml`, Vitest, Playwright E2E lặp lại + CI report, 4-DB Backup/Restore, Gitleaks), các lỗi đã phát hiện/khắc phục và bảng nghiệm thu **20 AC Criteria (SRS)** + **29 Tiêu chí Nghiệm thu cuối**.
 
 ---
@@ -21,7 +21,17 @@
 
 ---
 
-## 2. Kết quả Tổng hợp Các Đợt Chạy Kiểm thử (01/12/2026 — Hoàn thiện v2.4 `F-01` → `F-05`)
+## 2. Kết quả Tổng hợp Các Đợt Chạy Kiểm thử (04/12/2026 — Hoàn thiện Luồng Nghiệp vụ `BW-01` → `BW-18` & `BIZ-19` → `BIZ-21`)
+
+| Hạng mục kiểm thử | Lệnh thực thi | Kết quả quan sát | Bằng chứng / Artifact |
+|---|---|---|---|
+| **Backend Build (Release)** | `dotnet build backend/eProject.slnx -c Release --nologo` | **0 Warnings, 0 Errors** | Console build log |
+| **Backend Unit Tests** | `dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj -c Release --no-build` | **100 Passed, 0 Failed, 0 Skipped** (`6s`) | `GiveAid.Tests` (gồm `Biz21ChangePasswordTests`) |
+| **Backend Integration Tests** | `dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj -c Release --no-build` | **23 Passed, 0 Failed, 0 Skipped** (`58s`) | Testcontainers SQL/RabbitMQ/Redis/Mailpit (gồm `Biz21ChangePasswordIntegrationTests`) |
+| **Frontend Lint / TypeCheck / Vitest / Build** | `oxlint`, `tsc -b --noEmit`, `npx vitest run`, `npm run build` | **0 Errors** (`oxlint` 27 warnings), **6/6 Files — 16/16 Vitest Passed**, `vite build` (`2210 modules`) | Console logs & `frontend/dist/` |
+| **Frontend Playwright E2E** | `npm --prefix frontend run e2e` (`E2E_REQUIRE_ADMIN=true`) | **7/7 Passed (`2.2m`)** trên `3` spec files (`0 skipped`) | `auth-security`, `business-workflows-phase1-4`, `donation-programmes-admin` |
+
+### Lịch sử đợt nghiệm thu v2.4 (01/12/2026)
 
 | Hạng mục kiểm thử | Lệnh thực thi | Kết quả quan sát | Bằng chứng / Artifact |
 |---|---|---|---|
@@ -144,7 +154,7 @@ Chạy tuần tự với 1 worker ([playwright.config.ts](../frontend/playwright
 | 11 | Donation Mock & Idempotency Scope/Conflict hoạt động đúng | `DonationServiceTests`, `DonationIdempotencyTests` (`409` conflict), `DonationIntegrationTests`, E2E Scenario 10 | **PASS** |
 | 12 | Luhn/Expiry/CVV validation; không lưu PAN/CVV | `CardValidationHelper`, `p1Security.test.tsx`, E2E Scenario 11 & storage check | **PASS** |
 | 13 | Donation Tracking không lộ PII & không trả raw token trong HTTP POST | `DonationTrackingSecurityTests`, `DonationIntegrationTests` (`TrackingToken == null` ở HTTP), E2E 12–13 | **PASS** |
-| 14 | Friend Invitation hoạt động từ FE -> BE/Email & Redis 429 | **Đã khôi phục đầy đủ (`R-06`):** `InvitationTests`, `v22Features.test.tsx`, `V22ResilienceAndSecurityTests` (Mailpit + Redis 429), E2E Scenario 15 | **PASS** |
+| 14 | Friend Invitation hoạt động từ FE -> BE/Email & Redis 429 | Ngoài phạm vi bản web bàn giao. Bộ lọc CI cũng loại ca cleanup có dữ liệu lời mời. | **Ngoài phạm vi** |
 | 15 | RabbitMQ, AES-GCM Outbox & `NotificationDb` Deduplication | `OutboxEncryptionTests`, `DurableConsumerIdempotencyTests`, `V22ResilienceAndSecurityTests` (zero plaintext Outbox, key rotation, 2-worker dedup) | **PASS** |
 | 16 | Refresh Token Rotation, HttpOnly Cookie & CSRF | `P1TechnicalTests`, `ApiGatewayYarpSecurityTests`, `auth-security.spec.ts` | **PASS** |
 | 17 | Backend Unit Tests & Frontend Vitest đạt | `GiveAid.Tests`: **78/78 Passed**; Vitest: **5 files / 15 tests Passed** | **PASS** |

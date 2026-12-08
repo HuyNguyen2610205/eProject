@@ -1,9 +1,13 @@
 import { apiClient } from './apiClient'
 import { ApiResponse } from '@/types/api'
+import { PagedResponse } from '@/types/admin'
 import {
   Cause,
   DonateRequest,
   DonationResponse,
+  DonorDirectoryParams,
+  DonorGift,
+  DonorSummary,
   PublicDonationTrackResponse,
   TrackingTokenRotateResponse,
 } from '@/types/donation'
@@ -54,10 +58,25 @@ export interface CauseRequest {
   iconUrl?: string | null
   imageUrl?: string | null
   isActive: boolean
+  saveAsDraft?: boolean
   displayOrder: number
+  fundingGoal?: number
+  startDate?: string | null
+  endDate?: string | null
 }
 
 export const donationService = {
+  async getDonors(params: DonorDirectoryParams, signal?: AbortSignal): Promise<PagedResponse<DonorSummary>> {
+    const { data } = await apiClient.get<ApiResponse<PagedResponse<DonorSummary>>>('/donations/admin/donors', { params, signal })
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
+
+  async getDonorGifts(id: string, page: number, signal?: AbortSignal): Promise<PagedResponse<DonorGift>> {
+    const { data } = await apiClient.get<ApiResponse<PagedResponse<DonorGift>>>(`/donations/admin/donors/${id}/gifts`, { params: { page }, signal })
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
   /**
    * Lấy danh sách tất cả các chiến dịch / danh mục quyên góp (Campaigns)
    */
@@ -69,10 +88,18 @@ export const donationService = {
   },
 
   /**
-   * Lấy chi tiết một chiến dịch theo Id hoặc Slug
+   * Lấy chi tiết một chiến dịch theo Id hoặc Slug (public)
    */
   async getCampaignByIdOrSlug(idOrSlug: string | number): Promise<ApiResponse<Cause>> {
     const response = await apiClient.get<ApiResponse<Cause>>(`/donations/campaigns/${idOrSlug}`)
+    return response.data
+  },
+
+  /**
+   * Lấy chi tiết chiến dịch cho Admin (bao gồm pending/inactive)
+   */
+  async getAdminCampaignByIdOrSlug(idOrSlug: string | number): Promise<ApiResponse<Cause>> {
+    const response = await apiClient.get<ApiResponse<Cause>>(`/donations/campaigns/admin/${idOrSlug}`)
     return response.data
   },
 
@@ -171,6 +198,46 @@ export const donationService = {
    */
   async toggleCampaignStatus(id: number): Promise<ApiResponse<Cause>> {
     const response = await apiClient.patch<ApiResponse<Cause>>(`/donations/campaigns/${id}/toggle-status`)
+    return response.data
+  },
+
+  /**
+   * Admin lưu trữ (soft-archive) chiến dịch mà không xóa lịch sử Donation
+   */
+  async archiveCampaign(id: number): Promise<ApiResponse<boolean>> {
+    const response = await apiClient.patch<ApiResponse<boolean>>(`/donations/campaigns/${id}/archive`)
+    return response.data
+  },
+
+  /**
+   * Philanthropist gửi duyệt chiến dịch đang ở trạng thái Draft
+   */
+  async submitCampaignForApproval(id: number): Promise<ApiResponse<boolean>> {
+    const response = await apiClient.patch<ApiResponse<boolean>>(`/donations/campaigns/${id}/submit`)
+    return response.data
+  },
+
+  /**
+   * Philanthropist: lấy danh sách chiến dịch do chính mình đề xuất/tạo
+   */
+  async getMyCampaigns(): Promise<ApiResponse<Cause[]>> {
+    const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/campaigns/my')
+    return response.data
+  },
+
+  /**
+   * Admin phê duyệt chiến dịch đang PendingApproval
+   */
+  async approveCampaign(id: number): Promise<ApiResponse<boolean>> {
+    const response = await apiClient.put<ApiResponse<boolean>>(`/donations/campaigns/${id}/approve`)
+    return response.data
+  },
+
+  /**
+   * Admin từ chối chiến dịch đang PendingApproval
+   */
+  async rejectCampaign(id: number): Promise<ApiResponse<boolean>> {
+    const response = await apiClient.put<ApiResponse<boolean>>(`/donations/campaigns/${id}/reject`)
     return response.data
   },
 

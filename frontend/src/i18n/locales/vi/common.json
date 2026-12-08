@@ -32,23 +32,9 @@
     "accountFallback": "Tài khoản",
     "adminConsole": "Khu Quản Trị",
     "mailpit": "Hộp thư Mailpit",
-    "inviteFriend": "Mời bạn bè"
-  },
-  "inviteFriend": {
-    "title": "Mời bạn bè đồng hành",
-    "subtitle": "Lan tỏa yêu thương và kết nối cộng đồng Rooted Together.",
-    "emailLabel": "Email bạn bè",
-    "emailPlaceholder": "friend@example.com",
-    "messageLabel": "Lời nhắn cá nhân (tùy chọn)",
-    "messagePlaceholder": "Hãy cùng mình tham gia ủng hộ các chiến dịch ý nghĩa trên Give-AID nhé!",
-    "submit": "Gửi lời mời",
-    "sending": "Đang gửi...",
-    "invalidEmail": "Vui lòng nhập địa chỉ email người nhận hợp lệ.",
-    "selfInviteError": "Bạn không thể tự gửi lời mời đến chính địa chỉ email của mình.",
-    "messageTooLong": "Lời nhắn không được vượt quá 500 ký tự.",
-    "rateLimited": "Bạn đã gửi quá nhiều lời mời liên tiếp. Vui lòng thử lại sau ít phút.",
-    "genericError": "Không thể gửi lời mời lúc này.",
-    "successToast": "Đã gửi lời mời kết nối tới bạn của bạn!"
+    "philanthropistBadge": "🌟 NHÀ TỪ THIỆN",
+    "philanthropistHub": "Không gian Nhà từ thiện",
+    "philanthropistRegister": "Đăng ký thành Nhà từ thiện"
   },
   "footer": {
     "quickLinks": "Liên kết nhanh",
@@ -57,6 +43,8 @@
     "newsletterDesc": "Nhận những câu chuyện ý nghĩa về tác động cộng đồng và cập nhật mới nhất từ các chiến dịch.",
     "newsletterPlaceholder": "Nhập địa chỉ email của bạn...",
     "newsletterButton": "Đăng ký",
+    "newsletterComingSoon": "Sắp ra mắt",
+    "newsletterComingSoonDesc": "Tính năng đăng ký bản tin đang được phát triển (Sắp ra mắt).",
     "newsletterSuccess": "Đăng ký nhận bản tin thành công! Cảm ơn bạn.",
     "newsletterError": "Vui lòng nhập địa chỉ email hợp lệ.",
     "privacyPolicy": "Chính sách bảo mật",
@@ -91,7 +79,15 @@
     "filter": "Bộ lọc",
     "reset": "Đặt lại",
     "export": "Xuất dữ liệu",
-    "print": "In ấn"
+    "print": "In ấn",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu"
+  },
+  "authMessages": {
+    "fetchProfileFailed": "Không thể lấy thông tin người dùng",
+    "loginFailed": "Đăng nhập không thành công",
+    "registerFailed": "Đăng ký không thành công",
+    "refreshTokenFailed": "Làm mới phiên đăng nhập thất bại"
   },
   "status": {
     "active": "Đang hoạt động",

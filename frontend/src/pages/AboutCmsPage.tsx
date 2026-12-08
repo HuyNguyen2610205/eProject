@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Clock, FileText, Globe, Heart, Loader2, Sparkles } from 'lucide-react'
 import { useAboutPageQuery } from '@/hooks/queries'
 import { ROUTES } from '@/routes/route-paths'
@@ -10,6 +11,7 @@ import { SimpleMarkdown } from '@/components/common/SimpleMarkdown'
  * Route: /about/:slug — nội dung do Admin biên tập qua AboutPagesController.
  */
 export function AboutCmsPage() {
+  const { t } = useTranslation('pages')
   const { slug } = useParams<{ slug: string }>()
   const { data: page, isLoading, isError } = useAboutPageQuery(slug)
   const notFound = isError || (!isLoading && !page)
@@ -18,7 +20,7 @@ export function AboutCmsPage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-[#57423B] dark:text-[#A1B0A4] bg-[#F5FBF3] dark:bg-[#111612]">
         <Loader2 className="h-6 w-6 animate-spin text-[#9F3C16]" aria-hidden="true" />
-        <p className="font-medium">Đang tải thông tin chuyên mục...</p>
+        <p className="font-medium">{t('aboutCms.loading')}</p>
       </div>
     )
   }
@@ -31,10 +33,10 @@ export function AboutCmsPage() {
             <FileText className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="font-serif text-2xl font-bold text-[#171D18] dark:text-[#ECF2EA]">
-            Không tìm thấy trang
+            {t('aboutCms.notFoundTitle')}
           </h1>
           <p className="mt-2 text-sm text-[#57423B] dark:text-[#A1B0A4] leading-relaxed">
-            Chuyên mục giới thiệu bạn đang tìm kiếm không tồn tại hoặc tạm thời chưa được công bố.
+            {t('aboutCms.notFoundDesc')}
           </p>
           <div className="mt-6">
             <Link
@@ -42,7 +44,7 @@ export function AboutCmsPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#224F39] hover:bg-[#1B402E] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Quay lại trang Giới thiệu</span>
+              <span>{t('aboutCms.backToAbout')}</span>
             </Link>
           </div>
         </div>
@@ -68,7 +70,7 @@ export function AboutCmsPage() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#BCEECF] hover:text-white transition-colors mb-3 w-fit"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Giới thiệu · Rooted Together</span>
+                <span>{t('aboutCms.breadcrumbAbout')}</span>
               </Link>
               <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
                 {page.title}
@@ -76,7 +78,7 @@ export function AboutCmsPage() {
               <div className="flex items-center gap-4 mt-3 text-xs text-[#EFF5ED]/80 font-mono">
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#BCEECF]" />
-                  Cập nhật: {formatDate(page.updatedAt)}
+                  {t('aboutCms.updatedAt')} {formatDate(page.updatedAt)}
                 </span>
                 <span>·</span>
                 <span className="flex items-center gap-1.5">
@@ -93,7 +95,7 @@ export function AboutCmsPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9F3C16] hover:underline dark:text-[#FFB59C] mb-4"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Giới thiệu · Rooted Together</span>
+              <span>{t('aboutCms.breadcrumbAbout')}</span>
             </Link>
             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#171D18] dark:text-[#ECF2EA]">
               {page.title}
@@ -101,7 +103,7 @@ export function AboutCmsPage() {
             <div className="flex items-center gap-4 mt-3 text-xs text-[#57423B] dark:text-[#A1B0A4] font-mono">
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-[#3A674F] dark:text-[#BCEECF]" />
-                Cập nhật: {formatDate(page.updatedAt)}
+                {t('aboutCms.updatedAt')} {formatDate(page.updatedAt)}
               </span>
               <span>·</span>
               <span>/{page.slug}</span>
@@ -122,7 +124,7 @@ export function AboutCmsPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-[#DEC0B7] bg-[#EFF5ED] px-4 py-2.5 text-xs font-semibold text-[#224F39] hover:bg-[#BCEECF]/30 dark:border-[#2C362F] dark:bg-[#151D16] dark:text-[#BCEECF] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Xem các chuyên mục khác</span>
+              <span>{t('aboutCms.exploreOthers')}</span>
             </Link>
 
             <div className="flex items-center gap-3">
@@ -131,7 +133,7 @@ export function AboutCmsPage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[#DEC0B7] bg-white px-4 py-2.5 text-xs font-semibold text-[#57423B] hover:text-[#171D18] hover:bg-[#F5FBF3] dark:border-[#2C362F] dark:bg-[#151D16] dark:text-[#A1B0A4] transition-colors"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#3A674F]" />
-                <span>Khám phá chiến dịch</span>
+                <span>{t('aboutCms.exploreCampaigns')}</span>
               </Link>
 
               <Link
@@ -139,7 +141,7 @@ export function AboutCmsPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[#9F3C16] hover:bg-[#822801] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
               >
                 <Heart className="h-3.5 w-3.5 fill-white" />
-                <span>Ủng hộ ngay</span>
+                <span>{t('aboutCms.donateNow')}</span>
               </Link>
             </div>
           </div>

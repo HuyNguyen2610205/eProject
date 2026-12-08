@@ -1,10 +1,12 @@
 {
   "sidebar": {
+    "members": "Thành viên",
     "managementGroup": "Quản Trị Hệ Thống",
     "supportGroup": "Hỗ Trợ & CMS",
     "dashboard": "Tổng Quan",
     "campaigns": "Chiến Dịch",
     "donations": "Quyên Góp & Tài Trợ",
+    "philanthropistRequests": "Duyệt Nhà Từ Thiện",
     "volunteers": "Tình Nguyện Viên",
     "programmes": "Chương Trình",
     "ngos": "Đối Tác NGO",
@@ -167,6 +169,54 @@
     }
   },
   "donations": {
+    "directory": {
+      "label": "Danh sách nhà hảo tâm",
+      "tableLabel": "Kết quả nhà hảo tâm",
+      "anonymous": "Nhà hảo tâm ẩn danh",
+      "search": "Tên hoặc email nhà hảo tâm",
+      "find": "Tìm kiếm",
+      "allTiers": "Tất cả hạng",
+      "allDates": "Mọi thời điểm",
+      "days_other": "{{count}} ngày gần đây",
+      "export": "Xuất CSV",
+      "exporting": "Đang xuất…",
+      "exportError": "Không thể xuất danh sách nhà hảo tâm. Vui lòng thử lại.",
+      "loadError": "Không tải được danh sách nhà hảo tâm.",
+      "historyError": "Không tải được lịch sử quyên góp của nhà hảo tâm này.",
+      "empty": "Không có nhà hảo tâm phù hợp với bộ lọc.",
+      "history": "Các khoản quyên góp thành công",
+      "columns": {
+        "name": "Nhà hảo tâm",
+        "email": "Email",
+        "total": "Tổng quyên góp",
+        "gifts": "Số lượt",
+        "average": "Bình quân mỗi lượt",
+        "frequency": "Tần suất",
+        "tier": "Hạng",
+        "lastGiftAt": "Lần quyên góp gần nhất",
+        "lastGiftAmount": "Số tiền lần gần nhất"
+      },
+      "tiers": {
+        "Gold": "Vàng",
+        "Silver": "Bạc",
+        "Bronze": "Đồng",
+        "Supporter": "Nhà hảo tâm"
+      },
+      "frequencies": {
+        "OneTime": "Một lần",
+        "MonthlyPledge": "Cam kết hằng tháng",
+        "Mixed": "Một lần và cam kết hằng tháng"
+      }
+    },
+    "ledger": {
+      "label": "Sổ giao dịch",
+      "loadError": "Không tải được sổ giao dịch quyên góp.",
+      "exportPage": "Xuất trang này",
+      "code": "Mã giao dịch",
+      "copy": "Sao chép mã giao dịch",
+      "copyError": "Không thể sao chép mã giao dịch.",
+      "receipt": "Xem biên lai quyên góp"
+    },
     "title": "Quản Lý Quyên Góp & Tài Trợ",
     "subtitle": "Kiểm toán đầy đủ các khoản đóng góp nhân đạo, phương thức thanh toán và phân hạng nhà tài trợ.",
     "exportCsv": "Xuất File CSV",
@@ -227,6 +277,56 @@
       "refund": "Xử Lý Hoàn Tiền"
     },
     "empty": "Không có khoản quyên góp nào phù hợp với bộ lọc."
+  },
+  "pagination": {
+    "label": "Phân trang kết quả",
+    "summary_other": "Trang {{page}}/{{pages}} · {{count}} kết quả",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "members": {
+    "tableLabel": "Kết quả thành viên",
+    "search": "Họ tên hoặc email",
+    "find": "Tìm kiếm",
+    "lockFilter": "Khóa tài khoản",
+    "all": "Tất cả tài khoản",
+    "unlocked": "Chưa khóa",
+    "requests": "Đơn đăng ký Nhà từ thiện",
+    "export": "Xuất CSV",
+    "exporting": "Đang xuất…",
+    "exportError": "Không thể xuất danh sách thành viên. Vui lòng thử lại.",
+    "loadError": "Không tải được danh sách thành viên.",
+    "empty": "Không có thành viên phù hợp với bộ lọc.",
+    "columns": {
+      "name": "Thành viên",
+      "email": "Email",
+      "roles": "Vai trò",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tham gia",
+      "actions": "Thao tác"
+    },
+    "roles": {
+      "User": "Thành viên",
+      "Philanthropist": "Nhà từ thiện",
+      "Admin": "Quản trị viên"
+    },
+    "status": {
+      "locked": "Đã khóa",
+      "inactive": "Ngừng hoạt động",
+      "active": "Đang hoạt động",
+      "unverified": "Chưa xác minh email"
+    },
+    "changeRole": "Đổi vai trò cho {{name}}",
+    "changeRoleLabel": "Đổi vai trò",
+    "lock": "Khóa",
+    "unlock": "Mở khóa",
+    "confirm": {
+      "role": "Thay thế các vai trò hiện tại của {{name}} bằng vai trò {{role}}?",
+      "lock": "Khóa tài khoản của {{name}}?",
+      "unlock": "Mở khóa tài khoản của {{name}}?"
+    },
+    "updated": "Đã cập nhật tài khoản của {{name}}.",
+    "updateError": "Không cập nhật được tài khoản của {{name}}. Vui lòng thử lại."
   },
   "volunteers": {
     "title": "Quản Lý Tình Nguyện Viên",
@@ -616,5 +716,63 @@
     "answered": "Đang Xử Lý",
     "resolved": "Đã Giải Quyết",
     "closed": "Đã Đóng"
+  },
+  "philanthropistRequests": {
+    "breadcrumbParent": "Quản lý người dùng",
+    "breadcrumbCurrent": "Thẩm định Nhà từ thiện",
+    "title": "Thẩm định & Cấp quyền Nhà từ thiện",
+    "subtitle": "Xem xét hồ sơ đề xuất, xác minh tổ chức / cá nhân hảo tâm trước khi cấp quyền đề xuất chiến dịch và chứng nhận vinh danh.",
+    "refresh": "Làm mới",
+    "kpi": {
+      "total": "Tổng hồ sơ",
+      "pending": "Chờ thẩm định",
+      "approved": "Đã phê chuẩn",
+      "rejected": "Đã từ chối"
+    },
+    "searchPlaceholder": "Tìm theo email, họ tên, tổ chức, nội dung giới thiệu...",
+    "filters": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối"
+    },
+    "loading": "Đang tải danh sách hồ sơ thẩm định...",
+    "emptyTitle": "Không có hồ sơ nào",
+    "emptyDesc": "Hiện tại không tìm thấy đơn đăng ký Nhà từ thiện nào theo điều kiện lọc.",
+    "individual": "Cá nhân hảo tâm",
+    "noName": "Chưa cập nhật họ tên",
+    "submittedAt": "Nộp ngày:",
+    "emailLabel": "Email tài khoản",
+    "taxIdLabel": "Mã số thuế / CCCD",
+    "notProvided": "Không cung cấp",
+    "websiteLabel": "Website / Cổng thông tin",
+    "externalLink": "Liên kết ngoài",
+    "bioLabel": "Giới thiệu quá trình hoạt động thiện nguyện",
+    "adminNotesLabel": "Ghi chú quản trị:",
+    "roleHint": "Hành động phê duyệt sẽ tự động cấp vai trò Philanthropist.",
+    "rejectBtn": "Từ chối",
+    "approveBtn": "Phê duyệt & Cấp quyền Nhà từ thiện",
+    "reapproveBtn": "Xem xét lại & Phê duyệt",
+    "approvedDone": "Đã hoàn tất cấp quyền vào hệ thống",
+    "status": {
+      "approved": "Đã phê chuẩn",
+      "approvedCompact": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "pending": "Chờ thẩm định",
+      "pendingCompact": "Chờ duyệt"
+    },
+    "prompts": {
+      "confirmApprove": "Xác nhận phê duyệt và chính thức cấp quyền \"Nhà từ thiện\" cho tài khoản {{email}}?",
+      "defaultApproveNote": "Hồ sơ đã được xác minh và phê chuẩn tư cách Nhà từ thiện đồng hành.",
+      "rejectReason": "Nhập lý do từ chối hồ sơ của {{email}}:",
+      "defaultRejectReason": "Thông tin chưa đầy đủ hoặc không đạt tiêu chuẩn xét duyệt."
+    },
+    "messages": {
+      "loadError": "Không thể tải danh sách hồ sơ Nhà từ thiện.",
+      "approveSuccess": "Đã phê duyệt và cấp quyền Nhà từ thiện cho {{email}}!",
+      "approveError": "Không thể phê duyệt hồ sơ.",
+      "rejectInfo": "Đã từ chối hồ sơ đăng ký của {{email}}.",
+      "rejectError": "Không thể từ chối hồ sơ."
+    }
   }
 }

@@ -1,8 +1,8 @@
 # BÁO CÁO ĐỒ ÁN TỐT NGHIỆP (PROJECT REPORT)
 ## Give-AID NGO Platform (*Rooted Together*) — Cổng Thông Tin & Quyên Góp Từ Thiện Trực Tuyến
 
-**Phiên bản hệ thống:** v2.2 (Hoàn thiện chức năng, bảo mật, mã hóa Outbox, NotificationDb, Redis Rate Limiting, Friend Invitation & kiểm thử v2.2)  
-**Ngày cập nhật báo cáo:** 01/12/2026  
+**Phiên bản hệ thống:** v2.5 (Hoàn thiện Luồng Nghiệp vụ v1.0: Campaign Visibility, Processing Fee 3% & Monthly Pledge, NGO/Programme & Volunteer Approval, Help Centre Query Lifecycle & Rate Limiting)  
+**Ngày cập nhật báo cáo:** 04/12/2026  
 **Kiến trúc công nghệ:** .NET 10 Microservices (`Identity.Api`, `Donation.Api`, `Content.Api`, `Notification.Api`, `ApiGateway` YARP) • Microsoft SQL Server 2022 (`Database-per-service` 4 DBs) • Redis 7 Distributed Rate Limiter • RabbitMQ + AES-256-GCM AAD Transactional Outbox • React 19 + TypeScript + Tailwind CSS v4 + TanStack Query v5 • Playwright E2E
 
 ---
@@ -44,7 +44,9 @@ Các tổ chức phi chính phủ (NGO) và hoạt động thiện nguyện cộ
 
 **Phạm vi & quyết định kiến trúc Baseline v2.2:**
 - Không tích hợp cổng thanh toán thật thu tiền thật (Mock Payment với Luhn checksum, không lưu full PAN/CVV).
-- **Friend Invitation (`R-06`):** Khôi phục đầy đủ theo yêu cầu ban đầu (`EmailInvitations`, `POST /api/content/invitations`, `InviteFriendModal`, Outbox email qua Mailpit, Redis distributed rate limiting).
+- **Processing Fee 3% & Monthly Pledge (`BW-11`, `BW-12`):** Frontend chỉ gửi `CoverProcessingFee` (boolean) và lựa chọn `Frequency` (`OneTime` / `MonthlyPledge`). Backend tự tính và lưu `ProcessingFee` (3% làm tròn 2 chữ số `decimal`), `TotalCharged = Amount + ProcessingFee` vào DB; `MonthlyPledge` chỉ là cam kết đóng góp hằng tháng, không tự động thu tiền ở các tháng tiếp theo.
+- **Programme Registration & Volunteer Approval (`BW-08`, `BW-17`):** Bắt buộc `[Authorize]` với tài khoản đã xác thực email, lấy `UserId`/`Email` từ JWT Claims, chống trùng lặp bằng Unique Index `(ProgrammeId, UserId)`, hỗ trợ Admin duyệt/từ chối (`Pending`/`Approved`/`Rejected`, lưu `ReviewedBy`/`ReviewedAt`/`RejectionReason`) kèm email thông báo qua Outbox.
+- **Phạm vi bổ sung `BIZ-19`, `BIZ-20`, `BIZ-21` (04/12/2026):** Newsletter Subscription (`BIZ-19`) và Download Donation Statement (`BIZ-20`) chốt theo **Hướng B** (*Coming Soon* / vô hiệu hóa nút bấm, không hiển thị thông báo thành công giả, không mở rộng Backend ngoài SRS); **Change Password (`BIZ-21`)** thu hồi toàn bộ Refresh Token qua `RevokeAllTokensAsync(user.Id)`, xóa `HttpOnly` Refresh Cookie, siết `AccessTokenExpirationMinutes = 15`, và Frontend tự động xóa Access Token trong memory + điều hướng về `/login`.
 - **SMTP Scope (`R-08`):** Toàn bộ luồng email được nghiệm thu cục bộ qua **Mailpit** (`localhost:1025` / `http://localhost:8025`); `MailKitEmailSender` giữ nguyên cơ chế bắt buộc TLS + certificate validation ngoài Development. **Kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này.**
 
 ---
@@ -84,8 +86,8 @@ Dự án hoàn thiện theo trình tự **P0 → P1 Chức năng/Kỹ thuật �
 
 Hệ thống áp dụng **Database-per-service** trên SQL Server 2022 (tách vật lý **4 database**, không tạo Foreign Key cross-database). Chi tiết xem tại [DATABASE_DOCUMENTATION.md](./DATABASE_DOCUMENTATION.md) và 4 file ERD nguồn:
 - [IdentityDb.mmd](./erd/IdentityDb.mmd) — 16 bảng (`AspNet*`, `Permissions`, `RolePermissions`, `UserPermissions`, `RefreshTokens`, `AuditLogs`, `PhilanthropistRequests`, Outbox 3 bảng).
-- [DonationDb.mmd](./erd/DonationDb.mmd) — 5 bảng (`Causes`, `Donations` với `IdempotencyScope`/`RequestFingerprint`/`FingerprintKeyId`, Outbox 3 bảng) + 1 View (`vw_DonationStatistics`).
-- [ContentDb.mmd](./erd/ContentDb.mmd) — 14 bảng (`Ngos`, `Causes`, `NgoCauses`, `Programmes`, `ProgrammeRegistrations`, `AboutPages`, `Partners`, `Galleries`, `Queries`, `QueryReplies`, `EmailInvitations`, Outbox 3 bảng).
+- [DonationDb.mmd](./erd/DonationDb.mmd) — 5 bảng (`Causes`, `Donations` với `CoverProcessingFee`/`ProcessingFee`/`TotalCharged`/`Frequency`/`IsAnonymous`/`IdempotencyScope`/`RequestFingerprint`/`FingerprintKeyId`, Outbox 3 bảng) + 1 View (`vw_DonationStatistics`).
+- [ContentDb.mmd](./erd/ContentDb.mmd) — 14 bảng (`Ngos`, `Causes`, `NgoCauses`, `Programmes`, `ProgrammeRegistrations` với `ReviewedBy`/`ReviewedAt`/`RejectionReason` & `ON DELETE NO ACTION`, `AboutPages`, `Partners`, `Galleries`, `Queries`, `QueryReplies`, `QueryStatusHistories`, Outbox 3 bảng).
 - [NotificationDb.mmd](./erd/NotificationDb.mmd) — 1 bảng nghiệp vụ (`ProcessedMessages` với `UQ_ProcessedMessages_MessageId_ConsumerName`, Lease & Retention) + `__EFMigrationsHistory`.
 
 ---
@@ -215,11 +217,11 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 | **AC-13** | Từ chối số tiền <= 0 / vượt giới hạn / thẻ sai Luhn / hết hạn / CVV sai | `P1TechnicalTests.CardValidationHelper`, `DonationServiceTests`, E2E | **PASS** |
 | **AC-14** | Giao dịch có mã `GD-...`, tra cứu bảo mật không PII | `DonationTrackingSecurityTests`, `DonationIntegrationTests`, E2E | **PASS** |
 | **AC-15** | Không thu tiền thật; không lưu PAN/CVV | `DonateRequest` validation + DB schema không có cột PAN/CVV + E2E storage check | **PASS** |
-| **AC-16** | Mời bạn bè gửi email (Friend Invitation) | `InvitationTests`, `v22Features.test.tsx`, `V22ResilienceAndSecurityTests` (Mailpit + Redis 429), Playwright Scenario 15 | **PASS** |
-| **AC-17** | User/Guest đăng ký tham gia Programme, chống đăng ký trùng lặp | `ContentDb` unique filtered index `(ProgrammeId, UserId)` + E2E Scenario 14 (bắt buộc chạy & verify duplicate block) | **PASS** |
+| **AC-16** | Mời bạn bè gửi email (Friend Invitation, FR-18) | Ngoài phạm vi bản web bàn giao. | **Ngoài phạm vi** |
+| **AC-17** | User đã đăng nhập đăng ký tham gia Programme và được chặn đăng ký trùng. Khách được chuyển đến trang đăng nhập. | `ContentDb` unique filtered index `(ProgrammeId, UserId)` và Playwright BW-08, Scenario 14. | **PASS local** |
 | **AC-18** | User thường bị chặn khi truy cập Admin bằng URL | `PermissionTests`, `ApiGatewayYarpSecurityTests`, E2E Scenario 15a | **PASS** |
 | **AC-19** | Lỗi trả `ApiResponse` rõ ràng, không lộ stack/token | Unit & Integration Tests across Identity/Donation/Content/Notification | **PASS** |
-| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | Playwright E2E `4/4` test cases trên `2` spec files hoàn thành trong `38.4s` trên CI (`0 skipped`) | **PASS** |
+| **AC-20** | Thời gian phản hồi hợp lý (≤ 3 giây) | Chờ số đo theo từng luồng trên dữ liệu demo. | **Chưa xác nhận** |
 
 ---
 
@@ -227,7 +229,7 @@ Trong quá trình kiểm thử tích hợp, E2E và nâng cấp bảo mật **v2
 
 Chi tiết bằng chứng đối chiếu từng tiêu chí được trình bày đầy đủ tại mục **Bảng Ma trận 29 Tiêu chí Nghiệm thu** trong [TESTING_DOCUMENTATION.md](./TESTING_DOCUMENTATION.md).
 
-- **Đã đạt 100% trên cả Local & GitHub Actions CI cho bản hoàn thiện v2.4 (`F-01` → `F-05`) trên toàn bộ 29 tiêu chí:** Tiêu chí #1–#29 (bao gồm Backend Release Build `0 Warnings/0 Errors`, Frontend lint/typecheck/build/Vitest `15/15`, Docker Compose Dev+Prod+Redis, **78** Backend Unit Tests + Coverage, **16** Integration Tests trên SQL/RabbitMQ/Mailpit/Redis thật, **4/4 Playwright E2E** chạy 2 lượt liên tiếp `0` rò rỉ dữ liệu & `37.5s` trên CI, **GitHub Actions CI Push Run [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988)** & **PR Run [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910)** với **5/5 jobs `success`**, Backup + SHA-256 + Trial Restore **4 DBs** `20261201_231236`, Gitleaks `23 commits / no leaks found`, GitHub **Secret Scanning & Push Protection** `enabled`, và bộ tài liệu đồng bộ không link tuyệt đối).
+- **Đã đạt 100% trên Local cho bản hoàn thiện Luồng Nghiệp vụ v1.0 & v1.1 (`BW-01` → `BW-18`, `BIZ-19` → `BIZ-21`) và 29 tiêu chí nghiệm thu:** Backend Release Build `0 Warnings/0 Errors`, **100** Backend Unit Tests (`GiveAid.Tests`), **23** Integration Tests (`GiveAid.IntegrationTests` trên SQL Server/RabbitMQ/Mailpit/Redis thật), Frontend `oxlint` 0 errors / `tsc -b --noEmit` 0 errors / Vitest **16/16** / `vite build`, và **7/7 Playwright E2E** (`2.2m`, `E2E_REQUIRE_ADMIN=true`). *(Lịch sử CI v2.4 trước đó: GitHub Actions Push Run [`46702463988`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702463988) & PR Run [`46702484910`](https://github.com/HuyNguyen2610205/eProject/actions/runs/46702484910) 5/5 jobs `success`, Gitleaks `23 commits / no leaks found`).*
 - **Lưu ý vận hành & chứng nhận ngoài mã nguồn (`R-08`, `R-09`):**
   - **Phạm vi SMTP Production/Staging (`R-08`):** Toàn bộ luồng email đã kiểm thử thực tế qua Mailpit Dev (`localhost:1025`/`8025`), giữ nguyên TLS + certificate validation trong `MailKitEmailSender`; **kết nối SMTP provider thật trên Staging/Production chưa được thử nghiệm trong đợt nghiệm thu này**.
   - **Chứng nhận hoàn thành (`R-09`):** Bản scan/PDF Certificate of Completion chính thức từ Hội đồng sẽ đính kèm vào `docs/certificates/` sau đánh giá cuối kỳ.

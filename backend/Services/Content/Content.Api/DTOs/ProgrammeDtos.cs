@@ -2,6 +2,25 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Content.Api.DTOs;
 
+public static class ProgrammeStatuses
+{
+    public static readonly string[] Allowed = ["Upcoming", "Ongoing", "Completed", "Cancelled", "Archived"];
+
+    public static bool TryNormalize(string? status, out string normalized)
+    {
+        var trimmed = status?.Trim() ?? string.Empty;
+        var match = Allowed.FirstOrDefault(s => string.Equals(s, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (match != null)
+        {
+            normalized = match;
+            return true;
+        }
+
+        normalized = string.Empty;
+        return false;
+    }
+}
+
 public class CreateProgrammeRequest : IValidatableObject
 {
     [Required(ErrorMessage = "Vui lòng chọn tổ chức NGO chủ trì")]
@@ -29,7 +48,7 @@ public class CreateProgrammeRequest : IValidatableObject
     public string? ImageUrl { get; set; }
 
     [MaxLength(50)]
-    public string Status { get; set; } = "Upcoming"; // Upcoming, Ongoing, Completed, Cancelled
+    public string Status { get; set; } = "Upcoming"; // Upcoming, Ongoing, Completed, Cancelled, Archived
 
     public bool IsFeatured { get; set; } = false;
 
@@ -38,6 +57,11 @@ public class CreateProgrammeRequest : IValidatableObject
         if (EndDate < StartDate)
         {
             yield return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", new[] { nameof(EndDate) });
+        }
+
+        if (!ProgrammeStatuses.TryNormalize(Status, out _))
+        {
+            yield return new ValidationResult("Trạng thái chương trình chỉ chấp nhận: Upcoming, Ongoing, Completed, Cancelled, Archived.", new[] { nameof(Status) });
         }
     }
 }
@@ -79,6 +103,11 @@ public class UpdateProgrammeRequest : IValidatableObject
         {
             yield return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", new[] { nameof(EndDate) });
         }
+
+        if (!ProgrammeStatuses.TryNormalize(Status, out _))
+        {
+            yield return new ValidationResult("Trạng thái chương trình chỉ chấp nhận: Upcoming, Ongoing, Completed, Cancelled, Archived.", new[] { nameof(Status) });
+        }
     }
 }
 
@@ -108,10 +137,9 @@ public class RegisterProgrammeRequest
     [MaxLength(150, ErrorMessage = "Họ và tên không vượt quá 150 ký tự")]
     public string FullName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Email không được để trống")]
     [EmailAddress(ErrorMessage = "Email không hợp lệ")]
     [MaxLength(256)]
-    public string Email { get; set; } = string.Empty;
+    public string? Email { get; set; }
 
     [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
     [MaxLength(50)]
@@ -119,6 +147,12 @@ public class RegisterProgrammeRequest
 
     [MaxLength(1000, ErrorMessage = "Lý do tham gia không vượt quá 1000 ký tự")]
     public string? Motivation { get; set; }
+}
+
+public class ReviewProgrammeRegistrationRequest
+{
+    [MaxLength(500, ErrorMessage = "Lý do từ chối không vượt quá 500 ký tự")]
+    public string? RejectionReason { get; set; }
 }
 
 public class ProgrammeRegistrationResponse
@@ -133,4 +167,7 @@ public class ProgrammeRegistrationResponse
     public string? Motivation { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime RegisteredAt { get; set; }
+    public Guid? ReviewedBy { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? RejectionReason { get; set; }
 }

@@ -34,6 +34,18 @@ public class Donation
     [Column(TypeName = "decimal(18,2)")]
     public decimal Amount { get; set; }
 
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal ProcessingFee { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal TotalCharged { get; set; }
+
+    public bool IsAnonymous { get; set; }
+
+    [Required]
+    [MaxLength(30)]
+    public string Frequency { get; set; } = "OneTime";
+
     [Required]
     [MaxLength(50)]
     public string PaymentMethod { get; set; } = "MockCard";
@@ -67,4 +79,6 @@ public class Donation
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? CompletedAt { get; set; }
+
+    public DateTime? FailedAt { get; set; }
 }

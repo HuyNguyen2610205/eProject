@@ -2,7 +2,6 @@ using Content.Api.DTOs;
 using Content.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace Content.Api.Controllers;
@@ -78,6 +77,10 @@ public class QueriesController : ControllerBase
         [FromQuery] int pageSize = 20)
     {
         var result = await _queryService.GetAllQueriesAsync(status, page, pageSize);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
         return Ok(result);
     }
 
@@ -117,46 +120,24 @@ public class QueriesController : ControllerBase
         }
         return Ok(result);
     }
-}
 
-[ApiController]
-[Route("api/content/[controller]")]
-[Authorize]
-public class InvitationsController(IContentCmsService contentCmsService) : ControllerBase
-{
-    [HttpPost]
-    [EnableRateLimiting("invitation-limit")]
-    [ProducesResponseType(typeof(ApiResponse<InvitationResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<InvitationResponse>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-    public async Task<IActionResult> SendInvitation(
-        [FromBody] SendInvitationRequest request,
-        CancellationToken cancellationToken)
+    [HttpPut("{id:int}/reopen")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<QueryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<QueryResponse>), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ReopenQuery(int id, [FromBody] ReopenQueryRequest? request = null)
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        if (!Guid.TryParse(userIdClaim, out var senderUserId) || senderUserId == Guid.Empty)
+        if (!Guid.TryParse(userIdClaim, out var adminUserId))
         {
-            return Unauthorized(ApiResponse<InvitationResponse>.Fail("Không thể xác thực thông tin người gửi."));
+            return Unauthorized(ApiResponse<QueryResponse>.Fail("Không thể xác thực thông tin quản trị viên."));
         }
 
-        var senderEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
-        var senderName = User.FindFirstValue("name")
-            ?? User.FindFirstValue("fullName")
-            ?? User.FindFirstValue(ClaimTypes.Name);
-
-        var result = await contentCmsService.SendFriendInvitationAsync(
-            senderUserId,
-            senderEmail,
-            senderName,
-            request,
-            cancellationToken);
-
+        var result = await _queryService.ReopenQueryAsync(id, adminUserId, request?.Reason);
         if (!result.Success)
         {
             return BadRequest(result);
         }
-
         return Ok(result);
     }
 }

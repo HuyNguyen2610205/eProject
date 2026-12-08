@@ -6,6 +6,7 @@ import { ROUTES } from '@/routes/route-paths'
 import {
   Apple,
   BookOpen,
+  Check,
   Droplets,
   Eye,
   HeartHandshake,
@@ -18,6 +19,7 @@ import {
   Search,
   Stethoscope,
   Trees,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import axios from 'axios'
@@ -26,6 +28,8 @@ import {
   useCreateCauseMutation,
   useUpdateCauseMutation,
   useToggleCauseStatusMutation,
+  useApproveCampaignMutation,
+  useRejectCampaignMutation,
 } from '@/hooks/queries'
 import { CauseRequest } from '@/services/donationService'
 import { Cause } from '@/types/donation'
@@ -90,6 +94,8 @@ export function AdminCausesPage() {
   const createMutation = useCreateCauseMutation()
   const updateMutation = useUpdateCauseMutation()
   const toggleMutation = useToggleCauseStatusMutation()
+  const approveMutation = useApproveCampaignMutation()
+  const rejectMutation = useRejectCampaignMutation()
 
   const loadError = loadErrorQuery ? 'Không tải được danh sách danh mục.' : null
   const [search, setSearch] = useState('')
@@ -177,6 +183,26 @@ export function AdminCausesPage() {
       onError: (err) => {
         toast.error(getErrorMessage(err, 'Thao tác thất bại.'))
       },
+    })
+  }
+
+  const handleApprove = (cause: Cause) => {
+    approveMutation.mutate(cause.id, {
+      onSuccess: (res) => {
+        if (res.success) toast.success(res.message || 'Đã phê duyệt chiến dịch.')
+        else toast.error(res.message || 'Phê duyệt thất bại.')
+      },
+      onError: (err) => toast.error(getErrorMessage(err, 'Phê duyệt thất bại.')),
+    })
+  }
+
+  const handleReject = (cause: Cause) => {
+    rejectMutation.mutate(cause.id, {
+      onSuccess: (res) => {
+        if (res.success) toast.success(res.message || 'Đã từ chối chiến dịch.')
+        else toast.error(res.message || 'Từ chối thất bại.')
+      },
+      onError: (err) => toast.error(getErrorMessage(err, 'Từ chối thất bại.')),
     })
   }
 
@@ -401,18 +427,56 @@ export function AdminCausesPage() {
                         {cause.totalDonationsCount} lượt
                       </td>
                       <td className="px-5 py-4">
-                        {cause.isActive ? (
-                          <Badge className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                            ● Công bố
-                          </Badge>
-                        ) : (
-                          <Badge className="rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-400">
-                            ○ Đã ẩn
-                          </Badge>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {cause.isActive ? (
+                            <Badge className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              ● Công bố
+                            </Badge>
+                          ) : (
+                            <Badge className="rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-400">
+                              ○ Đã ẩn
+                            </Badge>
+                          )}
+                          {cause.approvalStatus === 'PendingApproval' && (
+                            <Badge className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                              Chờ duyệt
+                            </Badge>
+                          )}
+                          {cause.approvalStatus === 'Rejected' && (
+                            <Badge className="rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                              Từ chối
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {cause.approvalStatus === 'PendingApproval' && (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={approveMutation.isPending || rejectMutation.isPending}
+                                onClick={() => handleApprove(cause)}
+                                className="h-8 rounded-lg border-emerald-300 px-2.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 cursor-pointer"
+                              >
+                                <Check className="mr-1 h-3.5 w-3.5" />
+                                Duyệt
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={approveMutation.isPending || rejectMutation.isPending}
+                                onClick={() => handleReject(cause)}
+                                className="h-8 rounded-lg border-red-300 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 cursor-pointer"
+                              >
+                                <X className="mr-1 h-3.5 w-3.5" />
+                                Từ chối
+                              </Button>
+                            </>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
@@ -428,8 +492,9 @@ export function AdminCausesPage() {
                             type="button"
                             variant="outline"
                             size="sm"
+                            disabled={!cause.isActive && Boolean(cause.approvalStatus) && cause.approvalStatus !== 'Approved'}
                             onClick={() => setConfirmToggleCause(cause)}
-                            className={`h-8 rounded-lg px-2.5 text-xs font-medium transition cursor-pointer ${
+                            className={`h-8 rounded-lg px-2.5 text-xs font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                               cause.isActive
                                 ? 'border-amber-200 text-amber-700 hover:border-amber-300 hover:bg-amber-50 dark:border-amber-900/50 dark:text-amber-400'
                                 : 'border-emerald-200 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/50 dark:text-emerald-300'
@@ -531,8 +596,9 @@ export function AdminCausesPage() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={!cause.isActive && Boolean(cause.approvalStatus) && cause.approvalStatus !== 'Approved'}
                     onClick={() => setConfirmToggleCause(cause)}
-                    className={`h-8 text-xs font-medium cursor-pointer ${
+                    className={`h-8 text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       cause.isActive ? 'text-amber-600 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-700'
                     }`}
                   >

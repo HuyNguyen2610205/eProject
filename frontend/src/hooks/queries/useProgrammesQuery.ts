@@ -6,6 +6,7 @@ import { ProgrammeRequest, RegisterProgrammeRequest } from '@/types/content'
 export function useProgrammesQuery(params?: {
   featuredOnly?: boolean
   status?: string
+  includeInactive?: boolean
   page?: number
   pageSize?: number
 }) {
@@ -91,6 +92,46 @@ export function useRegisterProgrammeMutation() {
       programmeId: number
       data: RegisterProgrammeRequest
     }) => contentService.registerProgramme(programmeId, data),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ['programmes'] })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.programmes.registrations(variables.programmeId),
+      })
+    },
+  })
+}
+
+export function useApproveRegistrationMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      registrationId,
+      programmeId: _programmeId,
+    }: {
+      registrationId: number
+      programmeId: number
+    }) => contentService.approveProgrammeRegistration(registrationId),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ['programmes'] })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.programmes.registrations(variables.programmeId),
+      })
+    },
+  })
+}
+
+export function useRejectRegistrationMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      registrationId,
+      programmeId: _programmeId,
+      rejectionReason,
+    }: {
+      registrationId: number
+      programmeId: number
+      rejectionReason?: string
+    }) => contentService.rejectProgrammeRegistration(registrationId, rejectionReason),
     onSuccess: (_, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['programmes'] })
       void queryClient.invalidateQueries({

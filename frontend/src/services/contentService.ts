@@ -16,16 +16,17 @@ import {
   GalleryRequest,
   AboutPageContent,
   AboutPageUpdateRequest,
-  SendInvitationRequest,
-  InvitationResponse,
 } from '@/types/content'
 
 export const contentService = {
   /**
    * Lấy danh sách các tổ chức NGO đối tác
    */
-  async getNgos(): Promise<ApiResponse<Ngo[]>> {
-    const response = await apiClient.get<ApiResponse<Ngo[]>>('/content/ngos')
+  async getNgos(includeInactive = false): Promise<ApiResponse<Ngo[]>> {
+    const response = await apiClient.get<ApiResponse<Ngo[]>>(
+      '/content/ngos',
+      includeInactive ? { params: { includeInactive: true } } : undefined
+    )
     return response.data
   },
 
@@ -37,6 +38,7 @@ export const contentService = {
     status?: string
     page?: number
     pageSize?: number
+    includeInactive?: boolean
   }): Promise<ApiResponse<Programme[]>> {
     const response = await apiClient.get<ApiResponse<Programme[]>>('/content/programmes', {
       params,
@@ -125,6 +127,17 @@ export const contentService = {
     const response = await apiClient.post<ApiResponse<QueryResponse>>(
       `/content/queries/${id}/reply`,
       data
+    )
+    return response.data
+  },
+
+  /**
+   * Admin: mở lại câu hỏi đã giải quyết (Resolved -> InProgress, xóa ResolvedAt)
+   */
+  async reopenQuery(id: number, reason?: string): Promise<ApiResponse<QueryResponse>> {
+    const response = await apiClient.put<ApiResponse<QueryResponse>>(
+      `/content/queries/${id}/reopen`,
+      reason ? { reason } : {}
     )
     return response.data
   },
@@ -224,15 +237,26 @@ export const contentService = {
     return response.data
   },
 
-  // ==================== Friend Invitations (R-06 / FR-07) ====================
+  /**
+   * Admin: phê duyệt đơn đăng ký tình nguyện viên
+   */
+  async approveProgrammeRegistration(registrationId: number): Promise<ApiResponse<ProgrammeRegistration>> {
+    const response = await apiClient.put<ApiResponse<ProgrammeRegistration>>(
+      `/content/programmes/registrations/${registrationId}/approve`
+    )
+    return response.data
+  },
 
   /**
-   * Gửi lời mời bạn bè tham gia nền tảng Give-AID qua Outbox email
+   * Admin: từ chối đơn đăng ký tình nguyện viên (kèm lý do tùy chọn)
    */
-  async sendFriendInvitation(data: SendInvitationRequest): Promise<ApiResponse<InvitationResponse>> {
-    const response = await apiClient.post<ApiResponse<InvitationResponse>>(
-      '/content/invitations',
-      data
+  async rejectProgrammeRegistration(
+    registrationId: number,
+    rejectionReason?: string
+  ): Promise<ApiResponse<ProgrammeRegistration>> {
+    const response = await apiClient.put<ApiResponse<ProgrammeRegistration>>(
+      `/content/programmes/registrations/${registrationId}/reject`,
+      rejectionReason ? { rejectionReason } : {}
     )
     return response.data
   },

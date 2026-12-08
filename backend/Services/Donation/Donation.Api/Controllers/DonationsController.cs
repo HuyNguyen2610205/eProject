@@ -48,6 +48,11 @@ public class DonationsController : ControllerBase
                 return Conflict(result);
             }
 
+            if (result.Errors?.Contains("PAYMENT_SIMULATION_FAILED") == true)
+            {
+                return StatusCode(StatusCodes.Status402PaymentRequired, result);
+            }
+
             return BadRequest(result);
         }
 
@@ -158,5 +163,24 @@ public class DonationsController : ControllerBase
     {
         var result = await _donationService.GetAllDonationsAsync(status, causeId, page, pageSize);
         return Ok(result);
+    }
+
+    [HttpGet("admin/donors")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetDonors([FromQuery] DonorDirectoryQuery request, CancellationToken cancellationToken)
+    {
+        var result = await _donationService.GetDonorsAsync(request, cancellationToken);
+        return Ok(ApiResponse<PagedResult<DonorSummaryResponse>>.Ok(result));
+    }
+
+    [HttpGet("admin/donors/{id:guid}/gifts")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetDonorGifts(Guid id, CancellationToken cancellationToken,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 15)
+    {
+        var result = await _donationService.GetDonorGiftsAsync(id, page, pageSize, cancellationToken);
+        return result == null
+            ? NotFound(ApiResponse<PagedResult<DonorGiftResponse>>.Fail("Không tìm thấy nhà hảo tâm."))
+            : Ok(ApiResponse<PagedResult<DonorGiftResponse>>.Ok(result));
     }
 }

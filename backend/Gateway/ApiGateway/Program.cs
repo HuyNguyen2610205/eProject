@@ -181,23 +181,6 @@ builder.Services.AddRateLimiter(options =>
             TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:TrackingWindowMinutes") ?? 1));
     });
 
-    options.AddPolicy("invitation-limit", httpContext =>
-    {
-        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
-        var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                  ?? httpContext.User.FindFirst("sub")?.Value;
-        var partitionKey = !string.IsNullOrWhiteSpace(userId)
-            ? $"user:{userId.Trim().ToLowerInvariant()}"
-            : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
-
-        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
-            "gateway-invitation",
-            partitionKey,
-            store,
-            builder.Configuration.GetValue<int?>("RateLimiting:InvitationPermitLimit") ?? 10,
-            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:InvitationWindowMinutes") ?? 15));
-    });
-
     options.AddPolicy("general-limit", httpContext =>
     {
         var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
@@ -208,6 +191,18 @@ builder.Services.AddRateLimiter(options =>
             store,
             120,
             TimeSpan.FromMinutes(1));
+    });
+
+    options.AddPolicy("query-submit-limit", httpContext =>
+    {
+        var store = httpContext.RequestServices.GetRequiredService<IDistributedFixedWindowStore>();
+        var partitionKey = $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+        return DistributedRateLimitingServiceCollectionExtensions.CreateDistributedFixedWindowPartition(
+            "gateway-query-submit",
+            partitionKey,
+            store,
+            builder.Configuration.GetValue<int?>("RateLimiting:QuerySubmitPermitLimit") ?? 5,
+            TimeSpan.FromMinutes(builder.Configuration.GetValue<int?>("RateLimiting:QuerySubmitWindowMinutes") ?? 1));
     });
 });
 

@@ -19,18 +19,21 @@ public class DonationService : IDonationService
     private readonly ILogger<DonationService> _logger;
     private readonly ITransactionCodeGenerator _codeGenerator;
     private readonly IDonationFingerprintHelper _fingerprintHelper;
+    private readonly TimeProvider _clock;
 
     public DonationService(
         DonationDbContext dbContext,
         INotificationClient notificationClient,
         ILogger<DonationService> logger,
         ITransactionCodeGenerator? codeGenerator = null,
-        IDonationFingerprintHelper? fingerprintHelper = null)
+        IDonationFingerprintHelper? fingerprintHelper = null,
+        TimeProvider? clock = null)
     {
         _dbContext = dbContext;
         _notificationClient = notificationClient;
         _logger = logger;
         _codeGenerator = codeGenerator ?? new RandomTransactionCodeGenerator();
+        _clock = clock ?? TimeProvider.System;
         _fingerprintHelper = fingerprintHelper ?? HmacDonationFingerprintHelper.CreateForTests(
             "unit-test-default-donation-fingerprint-key-32b", "fp-test");
     }
@@ -40,11 +43,24 @@ public class DonationService : IDonationService
         Guid? userId = null,
         string? idempotencyScope = null)
     {
-        // 1. Kiểm tra danh mục quyên góp tồn tại và đang hoạt động
-        var cause = await _dbContext.Causes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CauseId && c.IsActive);
+        // 1. Kiểm tra danh mục quyên góp tồn tại, đã được phê duyệt, đang hoạt động và chưa lưu trữ
+        var cause = await _dbContext.Causes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == request.CauseId && c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved");
         if (cause == null)
         {
             return ApiResponse<DonationReceiptResponse>.Fail("Danh mục quyên góp không tồn tại hoặc đã tạm dừng nhận đóng góp.");
+        }
+
+        var todayUtc = DateTime.UtcNow.Date;
+        if (cause.StartDate.HasValue && todayUtc < cause.StartDate.Value.Date)
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch chưa đến ngày bắt đầu nhận quyên góp.");
+        }
+
+        if (cause.EndDate.HasValue && todayUtc > cause.EndDate.Value.Date)
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch đã hết hạn tiếp nhận quyên góp.");
         }
 
         // 2. Kiểm tra số tiền hợp lệ theo quy tắc USD ($1 -> $100,000 USD)
@@ -52,6 +68,32 @@ public class DonationService : IDonationService
         {
             return ApiResponse<DonationReceiptResponse>.Fail("Số tiền quyên góp phải nằm trong khoảng từ $1 đến $100.000 USD.");
         }
+
+        if (!string.IsNullOrWhiteSpace(request.PaymentMethod) &&
+            !string.Equals(request.PaymentMethod.Trim(), "MockCard", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Hiện tại hệ thống chỉ hỗ trợ phương thức thanh toán giả lập MockCard.");
+        }
+
+        var rawFrequency = (request.Frequency ?? "OneTime").Trim();
+        string normalizedFrequency;
+        if (string.Equals(rawFrequency, "OneTime", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedFrequency = "OneTime";
+        }
+        else if (string.Equals(rawFrequency, "MonthlyPledge", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedFrequency = "MonthlyPledge";
+        }
+        else
+        {
+            return ApiResponse<DonationReceiptResponse>.Fail("Tần suất đóng góp chỉ chấp nhận OneTime hoặc MonthlyPledge.");
+        }
+
+        var processingFee = request.CoverProcessingFee
+            ? Math.Round(request.Amount * 0.03m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+        var totalCharged = request.Amount + processingFee;
 
         // 3. Kiểm tra thẻ giả lập: 16 chữ số + thuật toán Luhn + ngày hết hạn + CVV
         var cleanCardNumber = CardValidationHelper.NormalizeCardDigits(request.CardNumber);
@@ -113,6 +155,7 @@ public class DonationService : IDonationService
             var transactionCode = _codeGenerator.Generate();
             var (rawTrackingToken, trackingTokenHash) = GenerateTrackingTokenAndHash();
 
+            var now = DateTime.UtcNow;
             var donation = new Data.Entities.Donation
             {
                 Id = Guid.NewGuid(),
@@ -123,6 +166,10 @@ public class DonationService : IDonationService
                 DonorEmail = request.DonorEmail.Trim().ToLowerInvariant(),
                 DonorPhone = string.IsNullOrWhiteSpace(request.DonorPhone) ? null : request.DonorPhone.Trim(),
                 Amount = request.Amount,
+                ProcessingFee = processingFee,
+                TotalCharged = totalCharged,
+                IsAnonymous = request.IsAnonymous,
+                Frequency = normalizedFrequency,
                 PaymentMethod = paymentMethod,
                 CardLastFour = cardLastFour,
                 Status = transactionStatus,
@@ -132,8 +179,9 @@ public class DonationService : IDonationService
                 IdempotencyScope = effectiveScope,
                 RequestFingerprint = requestFingerprint,
                 FingerprintKeyId = fingerprintKeyId,
-                CreatedAt = DateTime.UtcNow,
-                CompletedAt = DateTime.UtcNow
+                CreatedAt = now,
+                CompletedAt = isPaymentSuccess ? now : null,
+                FailedAt = isPaymentSuccess ? null : now
             };
 
             await using var transaction = _dbContext.Database.IsRelational()
@@ -242,7 +290,8 @@ public class DonationService : IDonationService
             return ApiResponse<PublicDonationTrackResponse>.Fail("Không tìm thấy thông tin giao dịch hoặc liên kết tra cứu không hợp lệ.");
         }
 
-        return ApiResponse<PublicDonationTrackResponse>.Ok(MapToPublicTrackResponse(donation, donation.Cause));
+        return ApiResponse<PublicDonationTrackResponse>.Ok(
+            MapToPublicTrackResponse(donation, donation.Cause, isAdmin || isOwner));
     }
 
     public async Task<ApiResponse<TrackingTokenRotateResponse>> RotateTrackingTokenAsync(
@@ -404,6 +453,122 @@ public class DonationService : IDonationService
         return ApiResponse<List<DonationResponse>>.Ok(donations);
     }
 
+    public async Task<PagedResult<DonorSummaryResponse>> GetDonorsAsync(
+        DonorDirectoryQuery request, CancellationToken cancellationToken)
+    {
+        var gifts = SuccessfulGifts();
+        var summaries = gifts.GroupBy(gift => gift.DonorKey).Select(group => new
+        {
+            DonorKey = group.Key,
+            Total = group.Sum(gift => gift.Donation.Amount),
+            Count = group.Count(),
+            LastGiftAt = group.Max(gift => gift.Donation.CreatedAt),
+            MonthlyCount = group.Count(gift => gift.Donation.Frequency == "MonthlyPledge")
+        });
+
+        if (request.Days is int days)
+        {
+            var cutoff = _clock.GetUtcNow().UtcDateTime.AddDays(-days);
+            summaries = summaries.Where(donor => donor.LastGiftAt >= cutoff);
+        }
+
+        summaries = request.Tier switch
+        {
+            "Gold" => summaries.Where(donor => donor.Total >= 5_000m),
+            "Silver" => summaries.Where(donor => donor.Total >= 1_000m && donor.Total < 5_000m),
+            "Bronze" => summaries.Where(donor => donor.Total >= 250m && donor.Total < 1_000m),
+            "Supporter" => summaries.Where(donor => donor.Total < 250m),
+            _ => summaries
+        };
+
+        // Pick one gift deterministically, including when a donor has equal timestamps.
+        var directory = from donor in summaries
+                        from latest in gifts
+                            .Where(gift => gift.DonorKey == donor.DonorKey && gift.Donation.CreatedAt == donor.LastGiftAt)
+                            .OrderByDescending(gift => gift.Donation.Id)
+                            .Take(1)
+                        select new { donor, Donation = latest.Donation };
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var keyword = request.Search.Trim().ToLowerInvariant();
+            directory = directory.Where(row => row.Donation.DonorEmail.ToLower().Contains(keyword)
+                || (!row.Donation.IsAnonymous && row.Donation.DonorName.ToLower().Contains(keyword)));
+        }
+
+        var totalCount = await directory.CountAsync(cancellationToken);
+        var rows = await directory.OrderByDescending(row => row.donor.Total)
+            .ThenBy(row => row.donor.DonorKey)
+            .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)
+            .Select(row => new
+            {
+                row.donor.Total, row.donor.Count, row.donor.LastGiftAt, row.donor.MonthlyCount,
+                row.Donation.Id, row.Donation.DonorName, row.Donation.DonorEmail,
+                row.Donation.IsAnonymous, row.Donation.Amount
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<DonorSummaryResponse>
+        {
+            Page = request.Page,
+            PageSize = request.PageSize,
+            TotalCount = totalCount,
+            Items = rows.Select(row => new DonorSummaryResponse(
+                row.Id, row.IsAnonymous ? string.Empty : row.DonorName, row.DonorEmail.Trim(),
+                row.IsAnonymous, row.Total, row.Count,
+                Math.Round(row.Total / row.Count, 2, MidpointRounding.AwayFromZero),
+                row.Amount, DateTime.SpecifyKind(row.LastGiftAt, DateTimeKind.Utc),
+                row.MonthlyCount == 0 ? "OneTime" : row.MonthlyCount == row.Count ? "MonthlyPledge" : "Mixed",
+                row.Total >= 5_000m ? "Gold" : row.Total >= 1_000m ? "Silver" : row.Total >= 250m ? "Bronze" : "Supporter"))
+                .ToList()
+        };
+    }
+
+    public async Task<PagedResult<DonorGiftResponse>?> GetDonorGiftsAsync(
+        Guid id, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        (page, pageSize) = NormalizePaging(page, pageSize);
+        var gifts = SuccessfulGifts();
+        var donorKey = await gifts.Where(gift => gift.Donation.Id == id)
+            .Select(gift => gift.DonorKey).SingleOrDefaultAsync(cancellationToken);
+        if (donorKey == null)
+        {
+            return null;
+        }
+
+        var history = gifts.Where(gift => gift.DonorKey == donorKey);
+        var totalCount = await history.CountAsync(cancellationToken);
+        var items = await history.OrderByDescending(gift => gift.Donation.CreatedAt)
+            .ThenByDescending(gift => gift.Donation.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(gift => new DonorGiftResponse(gift.Donation.Id, gift.Donation.TransactionCode,
+                gift.Donation.Cause == null ? string.Empty : gift.Donation.Cause.Name, gift.Donation.Amount,
+                gift.Donation.CreatedAt, gift.Donation.Frequency))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<DonorGiftResponse>
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            Items = items.Select(gift => gift with { CreatedAt = DateTime.SpecifyKind(gift.CreatedAt, DateTimeKind.Utc) }).ToList()
+        };
+    }
+
+    private IQueryable<SuccessfulGift> SuccessfulGifts() => _dbContext.Donations.AsNoTracking()
+        .Where(donation => donation.Status == "Successful")
+        .Select(donation => new SuccessfulGift
+        {
+            Donation = donation,
+            DonorKey = donation.DonorEmail.Trim() == "" ? donation.Id.ToString() : donation.DonorEmail.Trim().ToLower()
+        });
+
+    private sealed class SuccessfulGift
+    {
+        public required string DonorKey { get; init; }
+        public required Data.Entities.Donation Donation { get; init; }
+    }
+
     private static string? ResolveEffectiveScope(Guid? userId, string? explicitScope, string? normalizedIdempotencyKey)
     {
         if (!string.IsNullOrWhiteSpace(explicitScope))
@@ -455,14 +620,22 @@ public class DonationService : IDonationService
         Data.Entities.Donation donation,
         Cause cause)
     {
+        var response = MapToReceiptResponse(donation, cause);
         if (!string.Equals(donation.Status, "Successful", StringComparison.OrdinalIgnoreCase))
         {
-            return ApiResponse<DonationReceiptResponse>.Fail(
-                "Thanh toán giả lập không thành công. Vui lòng kiểm tra lại thông tin thẻ kiểm thử hoặc thử lại sau.",
-                new List<string> { "Giao dịch mô phỏng bị từ chối bởi kịch bản kiểm thử thanh toán." });
+            return new ApiResponse<DonationReceiptResponse>
+            {
+                Success = false,
+                Message = "Thanh toán giả lập không thành công. Vui lòng kiểm tra lại thông tin thẻ kiểm thử hoặc thử lại sau.",
+                Data = response,
+                Errors = new List<string>
+                {
+                    "PAYMENT_SIMULATION_FAILED",
+                    "Giao dịch mô phỏng bị từ chối bởi kịch bản kiểm thử thanh toán."
+                }
+            };
         }
 
-        var response = MapToReceiptResponse(donation, cause);
         return ApiResponse<DonationReceiptResponse>.Ok(response, "Quyên góp thành công! Cảm ơn tấm lòng hảo tâm của bạn.");
     }
 
@@ -521,17 +694,28 @@ public class DonationService : IDonationService
         return (page, pageSize);
     }
 
-    private static PublicDonationTrackResponse MapToPublicTrackResponse(Data.Entities.Donation d, Cause? cause)
+    private static PublicDonationTrackResponse MapToPublicTrackResponse(
+        Data.Entities.Donation d,
+        Cause? cause,
+        bool canViewIdentity = false)
     {
         return new PublicDonationTrackResponse
         {
             TransactionCode = d.TransactionCode,
             CauseName = cause?.Name ?? string.Empty,
             CauseSlug = cause?.Slug ?? string.Empty,
+            DonorDisplayName = d.IsAnonymous
+                ? (canViewIdentity ? d.DonorName : "Anonymous Supporter")
+                : (canViewIdentity ? d.DonorName : null),
             Amount = d.Amount,
+            ProcessingFee = d.ProcessingFee,
+            TotalCharged = d.TotalCharged > 0 ? d.TotalCharged : d.Amount + d.ProcessingFee,
+            IsAnonymous = d.IsAnonymous,
+            Frequency = string.IsNullOrWhiteSpace(d.Frequency) ? "OneTime" : d.Frequency,
             Status = d.Status,
             CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
-            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null,
+            FailedAt = d.FailedAt.HasValue ? DateTime.SpecifyKind(d.FailedAt.Value, DateTimeKind.Utc) : null
         };
     }
 
@@ -549,12 +733,17 @@ public class DonationService : IDonationService
             DonorEmail = d.DonorEmail,
             DonorPhone = d.DonorPhone,
             Amount = d.Amount,
+            ProcessingFee = d.ProcessingFee,
+            TotalCharged = d.TotalCharged > 0 ? d.TotalCharged : d.Amount + d.ProcessingFee,
+            IsAnonymous = d.IsAnonymous,
+            Frequency = string.IsNullOrWhiteSpace(d.Frequency) ? "OneTime" : d.Frequency,
             PaymentMethod = d.PaymentMethod,
             CardLastFour = d.CardLastFour,
             Status = d.Status,
             Notes = d.Notes,
             CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
-            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null,
+            FailedAt = d.FailedAt.HasValue ? DateTime.SpecifyKind(d.FailedAt.Value, DateTimeKind.Utc) : null
         };
     }
 
@@ -572,12 +761,17 @@ public class DonationService : IDonationService
             DonorEmail = d.DonorEmail,
             DonorPhone = d.DonorPhone,
             Amount = d.Amount,
+            ProcessingFee = d.ProcessingFee,
+            TotalCharged = d.TotalCharged > 0 ? d.TotalCharged : d.Amount + d.ProcessingFee,
+            IsAnonymous = d.IsAnonymous,
+            Frequency = string.IsNullOrWhiteSpace(d.Frequency) ? "OneTime" : d.Frequency,
             PaymentMethod = d.PaymentMethod,
             CardLastFour = d.CardLastFour,
             Status = d.Status,
             Notes = d.Notes,
             CreatedAt = DateTime.SpecifyKind(d.CreatedAt, DateTimeKind.Utc),
-            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null
+            CompletedAt = d.CompletedAt.HasValue ? DateTime.SpecifyKind(d.CompletedAt.Value, DateTimeKind.Utc) : null,
+            FailedAt = d.FailedAt.HasValue ? DateTime.SpecifyKind(d.FailedAt.Value, DateTimeKind.Utc) : null
         };
     }
 }

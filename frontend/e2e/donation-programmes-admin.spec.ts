@@ -8,18 +8,16 @@ import {
   waitForMailpitEmail,
 } from './helpers'
 
-test.describe('Donation, Tracking, Programmes, Invite Friend, Profile & Admin Access E2E', () => {
-  test('Scenarios 10-15: Card Validation & Donation -> Mailpit Tracking Privacy -> Mandatory Programmes & Duplicate Block -> Friend Invitation -> Profile -> User Admin Block', async ({
+test.describe('Donation, Tracking, Programmes, Profile & Admin Access E2E', () => {
+  test('Scenarios 10-15: Card Validation & Donation -> Mailpit Tracking Privacy -> Mandatory Programmes & Duplicate Block -> Profile -> User Admin Block', async ({
     page,
     browser,
     request,
   }) => {
     const donorEmail = scopedEmail('e2e.donor')
-    const inviteeEmail = scopedEmail('e2e.friend')
     const donorPassword = 'StrongPass#2026'
     const donorPhone = '0909888777'
     const privateNote = `E2EPrivateNote-${E2E_TEST_RUN_ID}`
-    const inviteMessage = `InviteMsg-${E2E_TEST_RUN_ID}`
 
     await registerAndVerifyUserViaMailpit(page, request, 'E2E Donor User', donorEmail, donorPassword)
     await loginViaUi(page, donorEmail, donorPassword)
@@ -115,7 +113,9 @@ test.describe('Donation, Tracking, Programmes, Invite Friend, Profile & Admin Ac
     const telInput = modalForm.locator('input[type="tel"]')
     await expect(telInput).toHaveAttribute('required', '')
     await modalForm.locator('input[type="text"]').fill('E2E Volunteer User')
-    await modalForm.locator('input[type="email"]').fill(donorEmail)
+    const regEmailInput = modalForm.locator('input[type="email"]')
+    await expect(regEmailInput).toHaveAttribute('readonly', '')
+    await expect(regEmailInput).toHaveValue(donorEmail)
     await telInput.fill(donorPhone)
     await modalForm.locator('textarea').fill(`VolunteerNote-${E2E_TEST_RUN_ID}`)
     await modalForm.locator('button[type="submit"]').click()
@@ -126,7 +126,7 @@ test.describe('Donation, Tracking, Programmes, Invite Friend, Profile & Admin Ac
     await sameCard.locator('button', { hasText: /Tham gia ngay|Join In/i }).click()
     const dupForm = page.locator('form').last()
     await dupForm.locator('input[type="text"]').fill('E2E Volunteer User')
-    await dupForm.locator('input[type="email"]').fill(donorEmail)
+    await expect(dupForm.locator('input[type="email"]')).toHaveValue(donorEmail)
     await dupForm.locator('input[type="tel"]').fill(donorPhone)
     await dupForm.locator('button[type="submit"]').click()
     await expect(page.locator('text=/đã đăng ký|already registered/i').first()).toBeVisible({ timeout: 10_000 })
@@ -139,23 +139,6 @@ test.describe('Donation, Tracking, Programmes, Invite Friend, Profile & Admin Ac
 
     await page.locator('button', { hasText: /Sự kiện tham gia|Registered Events|Events/i }).first().click()
     await expect(page.locator(`text=${donorEmail}`).first()).toBeVisible()
-
-    // 15. Friend Invitation UI -> self-invite blocked -> valid invite delivered to Mailpit
-    await page.locator('[data-testid="open-invite-modal-profile"]').click()
-    await expect(page.locator('#invite-recipient-email')).toBeVisible()
-
-    await page.locator('#invite-recipient-email').fill(donorEmail)
-    await page.locator('#invite-submit-btn').click()
-    await expect(page.locator('[role="dialog"] [role="alert"]')).toBeVisible()
-
-    await page.locator('#invite-recipient-email').fill(inviteeEmail)
-    await page.locator('#invite-personal-message').fill(inviteMessage)
-    await page.locator('#invite-submit-btn').click()
-    await expect(page.locator('#invite-recipient-email')).toBeHidden({ timeout: 10_000 })
-
-    const inviteMail = await waitForMailpitEmail(request, inviteeEmail)
-    expect(inviteMail.HTML).toContain(inviteMessage)
-    expect(inviteMail.HTML).toContain('/register')
 
     // 15a. Regular user cannot access /admin routes (redirected away)
     await page.goto('/admin')
@@ -191,5 +174,17 @@ test.describe('Donation, Tracking, Programmes, Invite Friend, Profile & Admin Ac
 
     await expect(page).toHaveURL(/\/admin\/campaigns$/)
     await expect(page.locator(`text=${campaignName}`).first()).toBeVisible()
+
+    await page.goto('/admin/users')
+    await page.getByRole('textbox', { name: /Họ tên hoặc email|Name or email/i }).fill(adminEmail!)
+    await page.getByRole('button', { name: /^(Tìm kiếm|Search)$/i }).click()
+    await expect(page.getByRole('cell', { name: adminEmail!, exact: true })).toBeVisible()
+
+    await page.goto('/admin/donations')
+    const directory = page.getByRole('region', { name: /Danh sách nhà hảo tâm|Donor directory/i })
+    await expect(directory.getByRole('combobox', { name: /Lần quyên góp gần nhất|Latest contribution/i })).toBeVisible()
+    await expect(directory.getByRole('navigation')).toBeVisible()
+    await page.getByRole('button', { name: /Sổ giao dịch|Transaction ledger/i }).click()
+    await expect(page.getByRole('combobox', { name: /Trạng thái|Status/i })).toBeVisible()
   })
 })

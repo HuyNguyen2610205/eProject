@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ROUTES } from './route-paths'
 import { PublicLayout, AuthLayout, AppLayout, AdminLayout } from '@/layouts'
 import { ProtectedRoute, GuestRoute, AdminRoute, LoadingState, ScrollToTop } from '@/components/common'
@@ -43,14 +44,16 @@ const AdminQueriesPage = lazy(() => import('@/pages/admin/AdminQueriesPage').the
 
 const BASE_TITLE = 'Rooted Together'
 
-/** Cập nhật document.title theo tuyến đường (hiển thị trên tab & lịch sử trình duyệt) */
-function Titled({ title, children }: { title: string; children: ReactNode }) {
+/** Cập nhật document.title theo tuyến đường và ngôn ngữ hiện tại */
+function Titled({ titleKey, children }: { titleKey: string; children: ReactNode }) {
+  const { t, i18n } = useTranslation('pages')
+  const resolvedTitle = t(`routeTitles.${titleKey}`)
   useEffect(() => {
-    document.title = `${title} • ${BASE_TITLE}`
+    document.title = `${resolvedTitle} • ${BASE_TITLE}`
     return () => {
       document.title = BASE_TITLE
     }
-  }, [title])
+  }, [resolvedTitle, i18n.language])
   return <>{children}</>
 }
 
@@ -62,29 +65,29 @@ export function AppRoutes() {
         {/* 1. Tuyến đường công khai (PublicLayout) */}
         <Route element={<PublicLayout />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
-          <Route path={ROUTES.CAMPAIGNS} element={<Titled title="Chiến Dịch • Campaigns"><CampaignsPage /></Titled>} />
-          <Route path={ROUTES.CAMPAIGN_DETAILS} element={<Titled title="Chi Tiết Chiến Dịch • Campaign Details"><CampaignDetailsPage /></Titled>} />
-          <Route path="/causes/:idOrSlug" element={<Titled title="Chi Tiết Chiến Dịch • Campaign Details"><CampaignDetailsPage /></Titled>} />
+          <Route path={ROUTES.CAMPAIGNS} element={<Titled titleKey="campaigns"><CampaignsPage /></Titled>} />
+          <Route path={ROUTES.CAMPAIGN_DETAILS} element={<Titled titleKey="campaignDetails"><CampaignDetailsPage /></Titled>} />
+          <Route path="/causes/:idOrSlug" element={<Titled titleKey="campaignDetails"><CampaignDetailsPage /></Titled>} />
           <Route path="/causes" element={<Navigate to={ROUTES.CAMPAIGNS} replace />} />
           <Route
             path={ROUTES.DONATE}
             element={
               <ProtectedRoute>
-                <Titled title="Ủng Hộ">
+                <Titled titleKey="donate">
                   <DonatePage />
                 </Titled>
               </ProtectedRoute>
             }
           />
-          <Route path={ROUTES.ABOUT} element={<Titled title="Về Chúng Tôi"><AboutPage /></Titled>} />
-          <Route path={`${ROUTES.ABOUT}/:slug`} element={<Titled title="Nội Dung"><AboutCmsPage /></Titled>} />
-          <Route path={ROUTES.TRANSPARENCY} element={<Titled title="Minh Bạch"><TransparencyPage /></Titled>} />
-          <Route path={ROUTES.DONATION_TRACK} element={<Titled title="Tra Cứu Quyên Góp"><DonationTrackPage /></Titled>} />
-          <Route path={ROUTES.PROGRAMMES} element={<Titled title="Chương Trình"><ProgrammesPage /></Titled>} />
-          <Route path={ROUTES.PARTNERS} element={<Titled title="Đối Tác"><PartnersPage /></Titled>} />
-          <Route path={ROUTES.CONTACT} element={<Titled title="Liên Hệ"><ContactPage /></Titled>} />
-          <Route path={ROUTES.ERROR} element={<Titled title="Lỗi"><ErrorPage /></Titled>} />
-          <Route path={ROUTES.NOT_FOUND} element={<Titled title="Không Tìm Thấy Trang"><NotFoundPage /></Titled>} />
+          <Route path={ROUTES.ABOUT} element={<Titled titleKey="about"><AboutPage /></Titled>} />
+          <Route path={`${ROUTES.ABOUT}/:slug`} element={<Titled titleKey="aboutCms"><AboutCmsPage /></Titled>} />
+          <Route path={ROUTES.TRANSPARENCY} element={<Titled titleKey="transparency"><TransparencyPage /></Titled>} />
+          <Route path={ROUTES.DONATION_TRACK} element={<Titled titleKey="donationTrack"><DonationTrackPage /></Titled>} />
+          <Route path={ROUTES.PROGRAMMES} element={<Titled titleKey="programmes"><ProgrammesPage /></Titled>} />
+          <Route path={ROUTES.PARTNERS} element={<Titled titleKey="partners"><PartnersPage /></Titled>} />
+          <Route path={ROUTES.CONTACT} element={<Titled titleKey="contact"><ContactPage /></Titled>} />
+          <Route path={ROUTES.ERROR} element={<Titled titleKey="error"><ErrorPage /></Titled>} />
+          <Route path={ROUTES.NOT_FOUND} element={<Titled titleKey="notFound"><NotFoundPage /></Titled>} />
         </Route>
 
         {/* 2. Tuyến đường xác thực (AuthLayout) */}
@@ -93,7 +96,7 @@ export function AppRoutes() {
             path={ROUTES.LOGIN}
             element={
               <GuestRoute>
-                <Titled title="Đăng Nhập"><LoginPage /></Titled>
+                <Titled titleKey="login"><LoginPage /></Titled>
               </GuestRoute>
             }
           />
@@ -101,13 +104,13 @@ export function AppRoutes() {
             path={ROUTES.REGISTER}
             element={
               <GuestRoute>
-                <Titled title="Đăng Ký"><RegisterPage /></Titled>
+                <Titled titleKey="register"><RegisterPage /></Titled>
               </GuestRoute>
             }
           />
-          <Route path={ROUTES.FORGOT_PASSWORD} element={<Titled title="Quên Mật Khẩu"><ForgotPasswordPage /></Titled>} />
-          <Route path={ROUTES.RESET_PASSWORD} element={<Titled title="Đặt Lại Mật Khẩu"><ResetPasswordPage /></Titled>} />
-          <Route path={ROUTES.VERIFY_EMAIL} element={<Titled title="Xác Thực Email"><VerifyEmailPage /></Titled>} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<Titled titleKey="forgotPassword"><ForgotPasswordPage /></Titled>} />
+          <Route path={ROUTES.RESET_PASSWORD} element={<Titled titleKey="resetPassword"><ResetPasswordPage /></Titled>} />
+          <Route path={ROUTES.VERIFY_EMAIL} element={<Titled titleKey="verifyEmail"><VerifyEmailPage /></Titled>} />
         </Route>
 
         {/* 3. Tuyến đường sau xác thực (AppLayout) */}
@@ -116,7 +119,7 @@ export function AppRoutes() {
             path={ROUTES.PROFILE}
             element={
               <ProtectedRoute>
-                <Titled title="Hồ Sơ Cá Nhân"><ProfilePage /></Titled>
+                <Titled titleKey="profile"><ProfilePage /></Titled>
               </ProtectedRoute>
             }
           />
@@ -124,7 +127,7 @@ export function AppRoutes() {
             path={ROUTES.PHILANTHROPIST_HUB}
             element={
               <ProtectedRoute>
-                <Titled title="Không Gian Nhà Từ Thiện"><PhilanthropistHubPage /></Titled>
+                <Titled titleKey="philanthropistHub"><PhilanthropistHubPage /></Titled>
               </ProtectedRoute>
             }
           />
@@ -132,7 +135,7 @@ export function AppRoutes() {
             path={ROUTES.PHILANTHROPIST_REGISTER}
             element={
               <ProtectedRoute>
-                <Titled title="Đăng Ký Nhà Từ Thiện"><PhilanthropistRegisterPage /></Titled>
+                <Titled titleKey="philanthropistRegister"><PhilanthropistRegisterPage /></Titled>
               </ProtectedRoute>
             }
           />
@@ -146,21 +149,21 @@ export function AppRoutes() {
             </AdminRoute>
           }
         >
-          <Route path={ROUTES.ADMIN_DASHBOARD} element={<Titled title="Quản trị • Tổng quan"><AdminDashboardPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_PHILANTHROPIST_REQUESTS} element={<Titled title="Quản trị • Thẩm định Nhà từ thiện"><AdminPhilanthropistRequestsPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_USERS} element={<Titled title="Quản trị • Tình nguyện viên"><AdminUsersPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_DASHBOARD} element={<Titled titleKey="adminDashboard"><AdminDashboardPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_PHILANTHROPIST_REQUESTS} element={<Titled titleKey="adminPhilanthropistRequests"><AdminPhilanthropistRequestsPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_USERS} element={<Titled titleKey="adminUsers"><AdminUsersPage /></Titled>} />
           <Route path="/admin/volunteers" element={<Navigate to={ROUTES.ADMIN_USERS} replace />} />
-          <Route path={ROUTES.ADMIN_DONATIONS} element={<Titled title="Quản trị • Quyên góp"><AdminDonationsPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_CAMPAIGNS} element={<Titled title="Quản trị • Chiến dịch"><AdminCausesPage /></Titled>} />
-          <Route path="/admin/campaigns/new" element={<Titled title="Quản trị • Tạo chiến dịch mới"><AdminCampaignEditorPage /></Titled>} />
-          <Route path="/admin/campaigns/:id" element={<Titled title="Quản trị • Chỉnh sửa chiến dịch"><AdminCampaignEditorPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_DONATIONS} element={<Titled titleKey="adminDonations"><AdminDonationsPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_CAMPAIGNS} element={<Titled titleKey="adminCampaigns"><AdminCausesPage /></Titled>} />
+          <Route path="/admin/campaigns/new" element={<Titled titleKey="adminCampaignNew"><AdminCampaignEditorPage /></Titled>} />
+          <Route path="/admin/campaigns/:id" element={<Titled titleKey="adminCampaignEdit"><AdminCampaignEditorPage /></Titled>} />
           <Route path="/admin/causes" element={<Navigate to={ROUTES.ADMIN_CAMPAIGNS} replace />} />
-          <Route path={ROUTES.ADMIN_PROGRAMMES} element={<Titled title="Quản trị • Chương trình"><AdminProgrammesPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_NGOS} element={<Titled title="Quản trị • Tổ chức NGO"><AdminNgosPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_ABOUT} element={<Titled title="Quản trị • Nội dung About"><AdminAboutCmsPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_GALLERY} element={<Titled title="Quản trị • Thư viện"><AdminGalleryPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_PARTNERS} element={<Titled title="Quản trị • Đối tác"><AdminPartnersPage /></Titled>} />
-          <Route path={ROUTES.ADMIN_QUERIES} element={<Titled title="Quản trị • Hỗ trợ"><AdminQueriesPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_PROGRAMMES} element={<Titled titleKey="adminProgrammes"><AdminProgrammesPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_NGOS} element={<Titled titleKey="adminNgos"><AdminNgosPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_ABOUT} element={<Titled titleKey="adminAbout"><AdminAboutCmsPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_GALLERY} element={<Titled titleKey="adminGallery"><AdminGalleryPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_PARTNERS} element={<Titled titleKey="adminPartners"><AdminPartnersPage /></Titled>} />
+          <Route path={ROUTES.ADMIN_QUERIES} element={<Titled titleKey="adminQueries"><AdminQueriesPage /></Titled>} />
         </Route>
       </Routes>
     </Suspense>

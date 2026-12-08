@@ -48,8 +48,8 @@ const NAV_GROUPS: NavGroup[] = [
       { titleKey: 'sidebar.dashboard', href: ROUTES.ADMIN_DASHBOARD, icon: LayoutDashboard },
       { titleKey: 'sidebar.campaigns', href: ROUTES.ADMIN_CAMPAIGNS, icon: Target },
       { titleKey: 'sidebar.donations', href: ROUTES.ADMIN_DONATIONS, icon: HeartHandshake },
-      { titleKey: 'Duyệt Nhà từ thiện', href: ROUTES.ADMIN_PHILANTHROPIST_REQUESTS, icon: Sparkles },
-      { titleKey: 'sidebar.volunteers', href: ROUTES.ADMIN_USERS, icon: Users },
+      { titleKey: 'sidebar.philanthropistRequests', href: ROUTES.ADMIN_PHILANTHROPIST_REQUESTS, icon: Sparkles },
+      { titleKey: 'sidebar.members', href: ROUTES.ADMIN_USERS, icon: Users },
       { titleKey: 'sidebar.programmes', href: ROUTES.ADMIN_PROGRAMMES, icon: CalendarDays },
       { titleKey: 'sidebar.ngos', href: ROUTES.ADMIN_NGOS, icon: Building2 },
     ],
@@ -84,9 +84,9 @@ export function AdminLayout() {
     [ROUTES.ADMIN_CAMPAIGNS]: { group: t('sidebar.managementGroup'), title: t('sidebar.campaigns') },
     [ROUTES.ADMIN_CAMPAIGN_CREATE]: { group: t('sidebar.campaigns'), title: t('editor.newTitle') },
     [ROUTES.ADMIN_DONATIONS]: { group: t('sidebar.managementGroup'), title: t('sidebar.donations') },
-    [ROUTES.ADMIN_PHILANTHROPIST_REQUESTS]: { group: t('sidebar.managementGroup'), title: 'Duyệt đơn Nhà từ thiện' },
-    [ROUTES.ADMIN_USERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.volunteers') },
-    [ROUTES.ADMIN_VOLUNTEERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.volunteers') },
+    [ROUTES.ADMIN_PHILANTHROPIST_REQUESTS]: { group: t('sidebar.managementGroup'), title: t('sidebar.philanthropistRequests') },
+    [ROUTES.ADMIN_USERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.members') },
+    [ROUTES.ADMIN_VOLUNTEERS]: { group: t('sidebar.managementGroup'), title: t('sidebar.members') },
     [ROUTES.ADMIN_PROGRAMMES]: { group: t('sidebar.managementGroup'), title: t('sidebar.programmes') },
     [ROUTES.ADMIN_NGOS]: { group: t('sidebar.managementGroup'), title: t('sidebar.ngos') },
     [ROUTES.ADMIN_ABOUT]: { group: t('sidebar.supportGroup'), title: t('sidebar.aboutCms') },
@@ -223,22 +223,22 @@ export function AdminLayout() {
       <div className="flex-1 flex flex-col h-screen max-h-screen overflow-hidden min-w-0">
         
         {/* Top Header cố định */}
-        <header className="h-20 bg-white dark:bg-[#1A231E] border-b border-ink/5 dark:border-white/10 flex items-center justify-between px-6 lg:px-10 shrink-0 z-20">
-          <div className="flex items-center gap-4 min-w-0">
+        <header className="h-20 bg-white dark:bg-[#1A231E] border-b border-ink/5 dark:border-white/10 flex items-center justify-between gap-2 px-3 sm:px-6 lg:px-10 shrink-0 z-20">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-ink/70 hover:text-ink dark:text-cream/70 dark:hover:text-cream"
+              className="lg:hidden shrink-0 p-2 text-ink/70 hover:text-ink dark:text-cream/70 dark:hover:text-cream"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div>
-              <h1 className="serif text-xl sm:text-2xl font-bold text-ink dark:text-cream leading-tight">
+            <div className="min-w-0">
+              <h1 className="serif truncate text-xl sm:text-2xl sm:whitespace-normal font-bold text-ink dark:text-cream leading-tight">
                 {currentBreadcrumb.title}
               </h1>
-              <nav className="flex items-center gap-2 text-xs text-ink/40 dark:text-cream/40 mt-0.5">
+              <nav className="hidden sm:flex items-center gap-2 text-xs text-ink/40 dark:text-cream/40 mt-0.5">
                 <Link to={ROUTES.HOME} className="hover:text-forest transition">Rooted Together</Link>
                 <span>/</span>
                 <span className="text-ink/70 dark:text-cream/70 font-medium">
@@ -248,7 +248,7 @@ export function AdminLayout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-6">
             {/* Quick action buttons */}
             <div className="hidden sm:flex items-center gap-3 shrink-0">
               <Link

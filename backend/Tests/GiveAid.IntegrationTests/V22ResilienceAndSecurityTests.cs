@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -10,9 +9,7 @@ using GiveAid.IntegrationTests.Fixtures;
 using GiveAid.Shared;
 using GiveAid.Shared.Events;
 using GiveAid.Shared.Security;
-using Identity.Api.Data.Entities;
 using MassTransit;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,33 +24,6 @@ namespace GiveAid.IntegrationTests;
 [Collection("GiveAidIntegration")]
 public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
 {
-    private async Task<string> CreateConfirmedUserAndGetJwtAsync(HttpClient gatewayClient, string emailPrefix)
-    {
-        var email = $"{emailPrefix}-{Guid.NewGuid():N}@example.com";
-        const string pwd = "StrongPass#2026";
-
-        await using (var idScope = fixture.IdentityFactory.Services.CreateAsyncScope())
-        {
-            var userManager = idScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var user = new ApplicationUser
-            {
-                Id = Guid.NewGuid(),
-                UserName = email,
-                Email = email,
-                FullName = $"Tester {emailPrefix}",
-                EmailConfirmed = true,
-                IsActive = true
-            };
-            Assert.True((await userManager.CreateAsync(user, pwd)).Succeeded);
-            Assert.True((await userManager.AddToRoleAsync(user, "User")).Succeeded);
-        }
-
-        var loginRes = await gatewayClient.PostAsJsonAsync("/api/auth/login", new { email, password = pwd });
-        loginRes.EnsureSuccessStatusCode();
-        return JsonDocument.Parse(await loginRes.Content.ReadAsStringAsync())
-            .RootElement.GetProperty("data").GetProperty("accessToken").GetString()!;
-    }
-
     [Fact]
     public async Task OutboxPersistence_ContainsZeroPlaintext_AndSupportsKeyRotationAcrossWorkerRestart()
     {
@@ -118,7 +88,7 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
             var secretMessage = $"ConfidentialNote-{Guid.NewGuid():N}";
             var secretSender = $"SecretSender-{Guid.NewGuid():N}";
 
-            await client.SendFriendInvitationEmailAsync(secretRecipient, secretSender, secretMessage);
+            await client.SendQueryReplyEmailAsync(secretRecipient, secretSender, "Confidential Subject", secretMessage);
             await db.SaveChangesAsync();
 
             var latestBody = await db.Database
@@ -178,7 +148,7 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         rotServices.AddScoped<IEmailSender, MailKitEmailSender>();
         rotServices.AddMassTransit(x =>
         {
-            x.AddConsumer<Notification.Api.Consumers.FriendInvitationRequestedConsumer>();
+            x.AddConsumer<Notification.Api.Consumers.QueryRepliedConsumer>();
             x.UsingRabbitMq((ctx, cfg) =>
             {
                 cfg.Host(fixture.RabbitHost, fixture.RabbitPort, "/", h =>
@@ -189,7 +159,7 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
                 cfg.ReceiveEndpoint(rotQueueName, e =>
                 {
                     e.ConfigureConsumeTopology = false;
-                    e.ConfigureConsumer<Notification.Api.Consumers.FriendInvitationRequestedConsumer>(ctx);
+                    e.ConfigureConsumer<Notification.Api.Consumers.QueryRepliedConsumer>(ctx);
                 });
             });
         });
@@ -200,10 +170,11 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         try
         {
             var endpoint = await rotBus.GetSendEndpoint(new Uri($"queue:{rotQueueName}"));
-            await endpoint.Send(new FriendInvitationRequestedEvent(
-                oldProtector.Protect(rotatedRecipient, msgId, nameof(FriendInvitationRequestedEvent), 1),
-                oldProtector.Protect("Rotated Sender", msgId, nameof(FriendInvitationRequestedEvent), 1),
-                oldProtector.Protect("Rotated Message OK", msgId, nameof(FriendInvitationRequestedEvent), 1),
+            await endpoint.Send(new QueryRepliedEvent(
+                oldProtector.Protect(rotatedRecipient, msgId, nameof(QueryRepliedEvent), 1),
+                oldProtector.Protect("Rotated Recipient", msgId, nameof(QueryRepliedEvent), 1),
+                oldProtector.Protect("Rotated Subject", msgId, nameof(QueryRepliedEvent), 1),
+                oldProtector.Protect("Rotated Message OK", msgId, nameof(QueryRepliedEvent), 1),
                 DateTime.UtcNow), ctx => { ctx.MessageId = msgId; });
 
             var envelope = await fixture.WaitForMailpitMessagesAsync(
@@ -301,95 +272,31 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
     }
 
     [Fact]
-    public async Task FriendInvitation_RejectsSelfInvite_DeliversToMailpit_AndEnforcesRedisDistributedRateLimitAcrossInstances()
+    public async Task RedisDistributedRateLimiter_EnforcesLimitAcrossGatewayInstances_AndReturnsRetryAfter()
     {
-        await fixture.ClearMailpitAsync();
-
-        var gatewayClient = fixture.CreateGatewayClient();
-        var userAToken = await CreateConfirmedUserAndGetJwtAsync(gatewayClient, "invite-user-a");
-        var userBToken = await CreateConfirmedUserAndGetJwtAsync(gatewayClient, "invite-user-b");
-
-        // Decode userA email from JWT payload to verify self-invite rejection via Gateway
-        var jwtPayloadB64 = userAToken.Split('.')[1];
-        jwtPayloadB64 = jwtPayloadB64.PadRight((jwtPayloadB64.Length + 3) / 4 * 4, '=').Replace('-', '+').Replace('_', '/');
-        var userAEmail = JsonDocument.Parse(Convert.FromBase64String(jwtPayloadB64))
-            .RootElement.GetProperty("email").GetString()!;
-
-        using (var selfInviteReq = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
-        {
-            Content = JsonContent.Create(new { recipientEmail = userAEmail, message = "Self" })
-        })
-        {
-            selfInviteReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userAToken);
-            var selfRes = await gatewayClient.SendAsync(selfInviteReq);
-            Assert.Equal(HttpStatusCode.BadRequest, selfRes.StatusCode);
-        }
-
-        // Valid invite via Gateway -> Outbox -> RabbitMQ -> Mailpit (with HTML encoding check)
-        var friendEmail = $"invited-friend-{Guid.NewGuid():N}@example.com";
-        using (var validInviteReq = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
-        {
-            Content = JsonContent.Create(new
-            {
-                recipientEmail = friendEmail,
-                message = "Join us <script>xss()</script> at Give-AID!"
-            })
-        })
-        {
-            validInviteReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userAToken);
-            var validRes = await gatewayClient.SendAsync(validInviteReq);
-            validRes.EnsureSuccessStatusCode();
-        }
-
-        var envelope = await fixture.WaitForMailpitMessagesAsync(
-            m => m.To.Any(t => string.Equals(t.Address, friendEmail, StringComparison.OrdinalIgnoreCase)),
-            TimeSpan.FromSeconds(25));
-        var mailSummary = envelope.Messages.FirstOrDefault(
-            m => m.To.Any(t => string.Equals(t.Address, friendEmail, StringComparison.OrdinalIgnoreCase)));
-        Assert.NotNull(mailSummary);
-        var mailDetail = await fixture.GetMailpitMessageDetailAsync(mailSummary!.ID);
-        Assert.NotNull(mailDetail);
-        Assert.DoesNotContain("<script>", mailDetail!.HTML);
-        Assert.Contains("&lt;script&gt;xss()&lt;/script&gt;", mailDetail.HTML);
-        Assert.Contains($"{GiveAidPlatformFixture.FrontendBaseUrl}/register", mailDetail.HTML);
-
-        // Multi-instance Redis distributed rate limit test: 2 Content.Api factories sharing Redis container with permitLimit = 3
+        // Multi-instance Redis distributed rate limit test: 2 ApiGateway factories sharing Redis container with TrackingPermitLimit = 3
         var sharedLimitSettings = new Dictionary<string, string?>
         {
-            ["RateLimiting:InvitationPermitLimit"] = "3",
-            ["RateLimiting:InvitationWindowMinutes"] = "5"
+            ["RateLimiting:TrackingPermitLimit"] = "3",
+            ["RateLimiting:TrackingWindowMinutes"] = "5"
         };
-        await using var contentInst1 = fixture.CreateContentFactory(sharedLimitSettings);
-        await using var contentInst2 = fixture.CreateContentFactory(sharedLimitSettings);
-        using var c1 = contentInst1.CreateClient();
-        using var c2 = contentInst2.CreateClient();
+        await using var gw1 = fixture.CreateIsolatedGatewayFactory(sharedLimitSettings);
+        await using var gw2 = fixture.CreateIsolatedGatewayFactory(sharedLimitSettings);
+        using var c1 = gw1.CreateClient();
+        using var c2 = gw2.CreateClient();
 
-        // Use a dedicated fresh user so previous gateway invitation doesn't affect counter window
-        var rateUserJwt = await CreateConfirmedUserAndGetJwtAsync(gatewayClient, "redis-rl-user");
-
-        async Task<HttpResponseMessage> SendViaAsync(HttpClient client, string jwt, string targetEmail)
+        // Requests 1..3 alternate across Gateway 1 and Gateway 2 -> reach backend (400/404, not 429)
+        foreach (var client in new[] { c1, c2, c1 })
         {
-            using var msg = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
-            {
-                Content = JsonContent.Create(new { recipientEmail = targetEmail, message = "RL check" })
-            };
-            msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-            return await client.SendAsync(msg);
+            var r = await client.GetAsync("/api/donations/track?code=nonexistent&token=bad");
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, r.StatusCode);
         }
 
-        // Requests 1..3 alternate across Inst1 and Inst2 -> all 200 OK
-        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c1, rateUserJwt, $"rl1-{Guid.NewGuid():N}@example.com")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c2, rateUserJwt, $"rl2-{Guid.NewGuid():N}@example.com")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c1, rateUserJwt, $"rl3-{Guid.NewGuid():N}@example.com")).StatusCode);
-
-        // Request 4 hits Inst2 -> shared Redis counter hits 4 > 3 -> 429 TooManyRequests kèm Retry-After!
-        var limitedResp = await SendViaAsync(c2, rateUserJwt, $"rl4-{Guid.NewGuid():N}@example.com");
+        // Request 4 hits Gateway 2 -> shared Redis counter hits 4 > 3 -> 429 TooManyRequests kèm Retry-After!
+        var limitedResp = await c2.GetAsync("/api/donations/track?code=nonexistent&token=bad");
         Assert.Equal(HttpStatusCode.TooManyRequests, limitedResp.StatusCode);
         Assert.True(limitedResp.Headers.RetryAfter?.Delta is { TotalSeconds: >= 1 },
             "HTTP 429 response must include positive integer Retry-After header.");
-
-        // Different user B hitting Inst2 STILL succeeds cleanly (no shared global lockout)
-        Assert.Equal(HttpStatusCode.OK, (await SendViaAsync(c2, userBToken, $"rlb-{Guid.NewGuid():N}@example.com")).StatusCode);
     }
 
     [Fact]
@@ -406,21 +313,14 @@ public class V22ResilienceAndSecurityTests(GiveAidPlatformFixture fixture)
         });
         Assert.ThrowsAny<InvalidOperationException>(() => _ = missingRedisGateway.Services);
 
-        // 2. Khi bắt buộc distributed rate limiter nhưng Redis mất kết nối, request PHẢI fail-closed (503) — không fallback In-Memory 200
-        await using var downRedisContent = fixture.CreateContentFactory(new Dictionary<string, string?>
+        // 2. Khi bắt buộc distributed rate limiter nhưng Redis mất kết nối, request PHẢI fail-closed (503) — không fallback In-Memory
+        await using var downRedisGateway = fixture.CreateIsolatedGatewayFactory(new Dictionary<string, string?>
         {
             ["Redis:ConnectionString"] = "127.0.0.1:63999,abortConnect=false,connectTimeout=200",
             ["Redis:RequireDistributed"] = "true"
         });
-        using var downClient = downRedisContent.CreateClient();
-        var jwt = await CreateConfirmedUserAndGetJwtAsync(fixture.CreateGatewayClient(), "down-redis-user");
-
-        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/content/invitations")
-        {
-            Content = JsonContent.Create(new { recipientEmail = "someone@example.com", message = "Test fail-closed" })
-        };
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-        var resp = await downClient.SendAsync(req);
+        using var downClient = downRedisGateway.CreateClient();
+        var resp = await downClient.GetAsync("/api/donations/track?code=X&token=Y");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, resp.StatusCode);
     }

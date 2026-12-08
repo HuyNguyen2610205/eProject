@@ -238,15 +238,41 @@ export function DonationTrackPage() {
                 </div>
                 <div>
                   <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
+                    {isVi ? 'Người quyên góp' : 'Donor'}
+                  </dt>
+                  <dd className="font-semibold text-sm mt-0.5">
+                    {result.donorDisplayName || (result.isAnonymous ? 'Anonymous Supporter' : '-')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
                     {isVi ? 'Chiến dịch' : 'Cause'}
                   </dt>
                   <dd className="font-semibold text-sm mt-0.5">{result.causeName}</dd>
                 </div>
                 <div>
                   <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
-                    {isVi ? 'Số tiền' : 'Amount'}
+                    {isVi ? 'Số tiền quyên góp' : 'Donation Amount'}
                   </dt>
                   <dd className="font-bold text-sm mt-0.5">{formatCurrency(result.amount)}</dd>
+                </div>
+                {(result.processingFee ?? 0) > 0 && (
+                  <div>
+                    <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
+                      {isVi ? 'Phí xử lý giả lập (3%)' : 'Mock Processing Fee (3%)'}
+                    </dt>
+                    <dd className="font-semibold text-sm mt-0.5">
+                      {formatCurrency(result.processingFee ?? 0)} (Total: {formatCurrency(result.totalCharged ?? result.amount)})
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
+                    {isVi ? 'Hình thức' : 'Frequency'}
+                  </dt>
+                  <dd className="font-semibold text-sm mt-0.5">
+                    {result.frequency === 'MonthlyPledge' ? 'Monthly Pledge' : (isVi ? 'Một lần (One-time)' : 'One-time')}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
@@ -260,6 +286,14 @@ export function DonationTrackPage() {
                       {isVi ? 'Hoàn tất lúc' : 'Completed At'}
                     </dt>
                     <dd className="font-semibold mt-0.5">{formatDate(result.completedAt, i18n.language)}</dd>
+                  </div>
+                )}
+                {result.failedAt && (
+                  <div>
+                    <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
+                      {isVi ? 'Thất bại lúc' : 'Failed At'}
+                    </dt>
+                    <dd className="font-semibold text-red-600 mt-0.5">{formatDate(result.failedAt, i18n.language)}</dd>
                   </div>
                 )}
               </dl>

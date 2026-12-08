@@ -10,6 +10,7 @@ namespace Content.Api.Services.Implementations;
 public class NgoService : INgoService
 {
     private const string NgosCacheKey = "ngos:list:default";
+    private const string ProgrammesCacheKey = "programmes:list:default";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(3);
 
     private readonly ContentDbContext _dbContext;
@@ -82,11 +83,11 @@ public class NgoService : INgoService
         return ApiResponse<List<NgoResponse>>.Ok(ngos);
     }
 
-    public async Task<ApiResponse<NgoResponse>> GetNgoByIdAsync(int id)
+    public async Task<ApiResponse<NgoResponse>> GetNgoByIdAsync(int id, bool includeInactive = false)
     {
         var ngo = await _dbContext.Ngos
             .AsNoTracking()
-            .Where(n => n.Id == id)
+            .Where(n => n.Id == id && (includeInactive || n.IsActive))
             .Select(n => new NgoResponse
             {
                 Id = n.Id,
@@ -139,10 +140,16 @@ public class NgoService : INgoService
 
         if (request.CauseIds != null && request.CauseIds.Any())
         {
+            var distinctIds = request.CauseIds.Distinct().ToList();
             var validCauseIds = await _dbContext.Causes
-                .Where(c => request.CauseIds.Contains(c.Id))
+                .Where(c => distinctIds.Contains(c.Id))
                 .Select(c => c.Id)
                 .ToListAsync();
+
+            if (validCauseIds.Count != distinctIds.Count)
+            {
+                return ApiResponse<NgoResponse>.Fail("Một hoặc nhiều danh mục (CauseId) không tồn tại hoặc không hợp lệ.");
+            }
 
             foreach (var causeId in validCauseIds)
             {
@@ -155,7 +162,7 @@ public class NgoService : INgoService
 
         _logger.LogInformation("Đã thêm mới tổ chức NGO: {Name} (ID: {Id})", ngo.Name, ngo.Id);
         _cache.Remove(NgosCacheKey);
-        return await GetNgoByIdAsync(ngo.Id);
+        return await GetNgoByIdAsync(ngo.Id, includeInactive: true);
     }
 
     public async Task<ApiResponse<NgoResponse>> UpdateNgoAsync(int id, UpdateNgoRequest request)
@@ -182,12 +189,18 @@ public class NgoService : INgoService
 
         if (request.CauseIds != null)
         {
-            _dbContext.NgoCauses.RemoveRange(ngo.NgoCauses);
+            var distinctIds = request.CauseIds.Distinct().ToList();
             var validCauseIds = await _dbContext.Causes
-                .Where(c => request.CauseIds.Contains(c.Id))
+                .Where(c => distinctIds.Contains(c.Id))
                 .Select(c => c.Id)
                 .ToListAsync();
 
+            if (validCauseIds.Count != distinctIds.Count)
+            {
+                return ApiResponse<NgoResponse>.Fail("Một hoặc nhiều danh mục (CauseId) không tồn tại hoặc không hợp lệ.");
+            }
+
+            _dbContext.NgoCauses.RemoveRange(ngo.NgoCauses);
             foreach (var causeId in validCauseIds)
             {
                 ngo.NgoCauses.Add(new NgoCause { CauseId = causeId, CreatedAt = DateTime.UtcNow });
@@ -198,7 +211,8 @@ public class NgoService : INgoService
 
         _logger.LogInformation("Đã cập nhật tổ chức NGO: {Name} (ID: {Id})", ngo.Name, ngo.Id);
         _cache.Remove(NgosCacheKey);
-        return await GetNgoByIdAsync(ngo.Id);
+        _cache.Remove(ProgrammesCacheKey);
+        return await GetNgoByIdAsync(ngo.Id, includeInactive: true);
     }
 
     public async Task<ApiResponse<bool>> ToggleNgoStatusAsync(int id)
@@ -213,6 +227,7 @@ public class NgoService : INgoService
         ngo.UpdatedAt = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync();
         _cache.Remove(NgosCacheKey);
+        _cache.Remove(ProgrammesCacheKey);
 
         return ApiResponse<bool>.Ok(ngo.IsActive, $"Đã {(ngo.IsActive ? "kích hoạt" : "ẩn")} tổ chức NGO.");
     }

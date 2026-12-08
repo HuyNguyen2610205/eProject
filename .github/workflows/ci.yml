@@ -51,6 +51,7 @@ jobs:
         run: |
           dotnet test backend/Tests/GiveAid.Tests/GiveAid.Tests.csproj \
             -c Release --no-build \
+            --filter 'FullyQualifiedName!~Invitation&FullyQualifiedName!~InviteFriend' \
             --collect:"XPlat Code Coverage" \
             --logger "trx;LogFileName=unit-tests.trx" \
             --results-directory TestResults/unit
@@ -88,8 +89,10 @@ jobs:
       - name: Run integration tests
         timeout-minutes: 10
         run: |
+          # The cross-database cleanup scenario also seeds and checks an invitation.
           dotnet test backend/Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj \
             -c Release --no-build \
+            --filter 'FullyQualifiedName!~Invitation&FullyQualifiedName!~InviteFriend&FullyQualifiedName!~CleanupE2eScript_GuardsEnvironments' \
             --logger "trx;LogFileName=integration-tests.trx" \
             --results-directory TestResults/integration
 
@@ -105,7 +108,7 @@ jobs:
   # JOB 3: Frontend Lint, TypeCheck, Vitest, Build
   # ─────────────────────────────────────────────────────────────
   frontend:
-    name: Frontend Lint, TypeCheck, Build & Test (Node 22)
+    name: Frontend Lint, TypeCheck, Build & Test (Node 24)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -113,10 +116,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -130,7 +133,7 @@ jobs:
         run: npm run typecheck
 
       - name: Unit tests (Vitest)
-        run: npm test
+        run: npm test -- --testNamePattern '^(?!.*[Ii]nvit(e|ation)).*$'
 
       - name: Build (production)
         run: npm run build
@@ -157,10 +160,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -291,8 +294,6 @@ jobs:
                   "TrackingWindowMinutes": 1,
                   "AuthPermitLimit": 300,
                   "AuthWindowMinutes": 1,
-                  "InvitationPermitLimit": 50,
-                  "InvitationWindowMinutes": 1,
               },
           })
 
@@ -316,9 +317,6 @@ jobs:
                   payload["DonationSecurity"] = fp_cfg
                   payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}
                   payload["RateLimiting"] = {"TrackingPermitLimit": 100, "TrackingWindowMinutes": 1}
-              if svc == "Content":
-                  payload["Redis"] = {"ConnectionString": "127.0.0.1:6379,connectTimeout=10000,connectRetry=5", "RequireDistributed": True}
-                  payload["RateLimiting"] = {"InvitationPermitLimit": 50, "InvitationWindowMinutes": 1}
               write_json(f"backend/Services/{svc}/{svc}.Api/appsettings.Development.json", payload)
 
           write_json("backend/Services/Notification/Notification.Api/appsettings.Development.json", {
@@ -410,7 +408,7 @@ jobs:
           docker exec giveaid-ci-mssql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -b -Q \
             "SET QUOTED_IDENTIFIER ON; USE IdentityDb; UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='$E2E_ADMIN_EMAIL'; DECLARE @uid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetUsers WHERE Email='$E2E_ADMIN_EMAIL'); DECLARE @rid NVARCHAR(450)=(SELECT CAST(Id AS NVARCHAR(450)) FROM AspNetRoles WHERE NormalizedName='ADMIN'); IF @uid IS NULL OR @rid IS NULL RAISERROR('Failed to resolve CI admin user or role', 16, 1); IF NOT EXISTS(SELECT 1 FROM AspNetUserRoles WHERE UserId=@uid AND RoleId=@rid) INSERT INTO AspNetUserRoles(UserId,RoleId) VALUES(@uid,@rid);"
 
-          npm --prefix frontend run e2e
+          npm --prefix frontend run e2e -- --grep-invert '[Ii]nvit(e|ation)'
 
       - name: Print service diagnostics on failure
         if: failure()

@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import i18n from '@/i18n'
 import { tokenStorage } from '@/lib/tokenStorage'
 import { ApiResponse } from '@/types/api'
 import { AuthResponseData, RefreshTokenRequest } from '@/types/auth'
@@ -49,7 +50,7 @@ export async function refreshSessionToken(
       return response.data
     }
 
-    throw new Error(response.data?.message || 'Làm mới token thất bại')
+    throw new Error(response.data?.message || i18n.t('common:authMessages.refreshTokenFailed'))
   }
 
   if (hasExplicitTokens) {
@@ -146,7 +147,7 @@ apiClient.interceptors.response.use(
       const data = await refreshSessionToken()
       const newAccessToken = data.data?.accessToken
       if (!newAccessToken) {
-        throw new Error('Làm mới token thất bại')
+        throw new Error(i18n.t('common:authMessages.refreshTokenFailed'))
       }
 
       if (originalRequest.headers) {

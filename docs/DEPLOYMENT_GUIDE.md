@@ -69,6 +69,80 @@ npm --prefix frontend ci
 | RabbitMQ Management / AMQP | `http://localhost:15672` / `5672` | Dùng `RABBITMQ_USER` & `RABBITMQ_PASS` trong `.env` |
 | Redis | `localhost:6379` | Distributed rate limiting cho `ApiGateway`, `Identity.Api`, `Donation.Api` & `Content.Api` (kèm `Retry-After`) |
 
+### 3.4. Theo dõi và giới hạn RAM trên Windows với Docker Desktop WSL 2
+
+Mở PowerShell ở thư mục gốc của dự án. Đo lúc rảnh và trong cùng một luồng thao tác trước và sau khi đổi cấu hình. `RAMMiB` là bộ nhớ vật lý đang resident của tiến trình Windows. Docker CLI trừ một phần cache Linux khỏi số liệu container. Chênh lệch giữa hai phép đo còn có thể gồm kernel, cache còn lại, Docker Engine và các distro WSL 2 khác. [Docker stats](https://docs.docker.com/reference/cli/docker/container/stats/) · [Docker Desktop và WSL 2](https://docs.docker.com/desktop/features/wsl/)
+
+```powershell
+wsl.exe --list --verbose
+docker compose --profile db ps -a
+docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}'
+Get-Process -Name 'Vmmem*','com.docker.backend','sqlservr' -ErrorAction SilentlyContinue |
+    Sort-Object WorkingSet64 -Descending |
+    Select-Object ProcessName, Id, @{n='RAMMiB';e={[math]::Round($_.WorkingSet64 / 1MB)}}
+wsl.exe -d docker-desktop -- cat /proc/meminfo | Select-String 'MemTotal|MemAvailable|^Cached:|^Swap'
+```
+
+Chạy `docker stats` để xem số liệu liên tục, rồi nhấn `Ctrl+C` để thoát. `start.ps1` dùng SQL Server native nếu cổng 1433 đang do dịch vụ Windows lắng nghe. Nhánh Docker chỉ dùng service `mssql` trong profile `db`. SQL Server native xuất hiện dưới `sqlservr` trong PowerShell và chịu cấu hình bộ nhớ riêng của instance Windows. Khi cần phân biệt, đối chiếu PID từ `Get-NetTCPConnection -LocalPort 1433 -State Listen` với `Get-Process -Id <PID>`. [start.ps1](../start.ps1)
+
+| Container | Trần RAM Docker | Điều chỉnh bên trong dịch vụ |
+| --- | ---: | --- |
+| RabbitMQ | 768 MiB | Hãm publisher từ 512 MiB để có thời gian xử lý hàng đợi trước khi chạm trần Docker. |
+| Redis | 512 MiB | `maxmemory` 256 MiB, `noeviction` giữ các khóa rate limiting hiện có. Redis có thể từ chối thao tác ghi khi chạm ngưỡng. |
+| Mailpit | 384 MiB | Hộp thư tiếp tục lưu trên volume và giữ tối đa 5.000 thư theo cấu hình hiện có. |
+| SQL Server Docker | 3 GiB | `MSSQL_MEMORY_LIMIT_MB=2048` dành phần còn lại của giới hạn container cho runtime và tiến trình phụ trợ. |
+
+Đây là mức khởi điểm cho dev trên máy khoảng 16 GiB. `%USERPROFILE%\.wslconfig` áp dụng chung cho Docker Desktop và các distro WSL 2. Dùng `memory=6GB`, `swap=2GB` và thu hồi cache dần. `memory` là mức tối đa VM được cấp, còn `swap` sử dụng đĩa. [Cấu hình WSL](https://learn.microsoft.com/windows/wsl/wsl-config) · [Ngưỡng bộ nhớ RabbitMQ](https://www.rabbitmq.com/docs/memory) · [Chính sách bộ nhớ Redis](https://redis.io/docs/latest/develop/reference/eviction/) · [Bộ nhớ SQL Server trên Linux](https://learn.microsoft.com/sql/linux/configure/performance-best-practices-sql-server-memory)
+
+```ini
+[wsl2]
+memory=6GB
+swap=2GB
+
+[experimental]
+autoMemoryReclaim=gradual
+```
+
+#### Áp dụng khi có thể tạm dừng môi trường dev
+
+1. Kiểm tra tên node RabbitMQ hiện tại bằng `docker exec giveaid-rabbitmq rabbitmq-diagnostics -q status`. `start.ps1` ghim hostname vào `.env` nếu container cũ còn tồn tại, kể cả khi đã dừng. Nếu gọi Compose trực tiếp, tự ghim `GIVEAID_RABBITMQ_HOSTNAME` theo `docker inspect --format '{{.Config.Hostname}}' giveaid-rabbitmq` **trước khi** tạo lại container. Nếu chỉ còn volume cũ, xác định hostname từ tên node đã lưu trong bản sao trước khi tạo lại. Broker dựng lại phải giữ nguyên tên `rabbit@<hostname>` để mở lại thư mục dữ liệu cũ. Giữ nguyên tên project Compose và tên các volume. [Tài liệu sao lưu RabbitMQ](https://www.rabbitmq.com/docs/backup) · [Docker Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)
+2. Lưu công việc đang mở và chờ các tác vụ còn chạy kết thúc. Nếu dùng SQL Docker, tạo bản sao SQL của bốn DB, chạy `RESTORE VERIFYONLY` và chép các file `.bak` ra khỏi container trước khi dừng. Có thể làm qua SSMS hoặc `sqlcmd` trong container, dùng thư mục backup thuộc `/var/opt/mssql`. Sau đó chạy `./stop.ps1` và xác nhận `docker compose --profile db ps --status running` trống. Nếu dùng SQL native, dùng `./database/backup-databases.ps1` sau khi ứng dụng đã dừng. Với broker, Redis, Mailpit và SQL Docker nếu có, dùng thêm quy trình sao lưu volume đã dừng ở dưới. [Backup và restore SQL Server trong container](https://learn.microsoft.com/en-us/sql/linux/migrate/tutorial-restore-backup-sql-server-container?view=sql-server-ver16) · [Script backup SQL native](../database/backup-databases.ps1) · [stop.ps1](../stop.ps1)
+3. Thoát Docker Desktop, đóng hoặc lưu các phiên Ubuntu/WSL đang dùng, rồi chạy `wsl.exe --shutdown`. Lệnh này dừng toàn bộ distro WSL 2 đang chạy. Mở lại Docker Desktop, chờ `docker info` hoạt động và chạy `./start.ps1`. Lần chạy sau khi dừng toàn bộ giúp nhánh Docker của `start.ps1` thực sự tạo lại SQL container với cấu hình mới nếu dự án cần nó. Giữ named volumes bằng cách tránh `docker compose down -v`, `docker volume prune` và Docker Desktop Factory Reset trong quy trình này. [Lệnh WSL](https://learn.microsoft.com/windows/wsl/reference) · [Docker Compose down](https://docs.docker.com/reference/cli/docker/compose/down/)
+
+Để sao lưu nguội các volume Docker, trước tiên xác nhận nhãn project qua `docker inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' giveaid-rabbitmq`. Ví dụ dưới dùng tên project `eproject` và ghi bản sao ra ngoài repo. Kho lưu có thể chứa dữ liệu ứng dụng, email và thông tin xác thực của broker.
+
+```powershell
+$composeProject = 'eproject'
+$backupPath = Join-Path $env:USERPROFILE ("GiveAid-backups\" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $backupPath -ErrorAction Stop | Out-Null
+$volumes = docker volume ls --filter "label=com.docker.compose.project=$composeProject" --format '{{.Name}}'
+if ($LASTEXITCODE -ne 0 -or -not $volumes) { throw 'Không tìm thấy volume của dự án.' }
+foreach ($volume in $volumes) {
+    docker run --rm --pull never --network none --user 0:0 `
+        --mount "type=volume,source=$volume,target=/data,readonly" `
+        --mount "type=bind,source=$backupPath,target=/backup" `
+        redis:7-alpine tar -czf "/backup/$volume.tar.gz" -C /data .
+    if ($LASTEXITCODE -ne 0) { throw "Backup volume thất bại: $volume" }
+    $archive = Join-Path $backupPath "$volume.tar.gz"
+    tar.exe -tzf $archive | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Không đọc được bản sao: $archive" }
+    Get-FileHash -LiteralPath $archive -Algorithm SHA256
+}
+```
+
+Sau khi khởi động, kiểm tra `docker compose --profile db ps`, `docker stats --no-stream` và `http://localhost:5169/health`. Kiểm tra thêm xác minh email qua Mailpit và một luồng demo sử dụng DB. Đọc giới hạn thực tế theo byte, số lần restart và cờ OOM bằng lệnh sau. SQL Docker chỉ xuất hiện khi profile `db` được dùng.
+
+```powershell
+docker info --format '{{.MemTotal}}'
+docker compose --profile db ps -q | ForEach-Object {
+    docker inspect --format '{{.Name}} limit={{.HostConfig.Memory}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' $_
+}
+docker exec giveaid-rabbitmq rabbitmq-diagnostics -q alarms
+docker exec giveaid-redis redis-cli INFO memory | Select-String 'used_memory_human|maxmemory_human|maxmemory_policy'
+```
+
+Nếu build hoặc Testcontainers thường chạy cùng stack và WSL cạn RAM, dừng stack dev trước lượt test hoặc tăng `memory` lên 7–8 GiB nếu Windows còn đủ RAM. Khi cần hoàn tác, dừng theo quy trình trên, phục hồi hoặc đổi tên `.wslconfig`, rồi tăng hoặc gỡ giới hạn trên đúng dịch vụ gặp vấn đề. Giữ hostname RabbitMQ đã ghim và các named volume trong lần tạo lại.
+
 ---
 
 ## 4. Triển khai Môi trường Staging / Production

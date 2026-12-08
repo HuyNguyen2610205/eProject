@@ -126,6 +126,23 @@ CREATE TABLE [QueryReplies] (
 GO
 
 
+CREATE TABLE [QueryStatusHistories] (
+    [Id] int NOT NULL IDENTITY,
+    [QueryId] int NOT NULL,
+    [FromStatus] nvarchar(50) NULL,
+    [ToStatus] nvarchar(50) NOT NULL,
+    [ActorUserId] uniqueidentifier NULL,
+    [Reason] nvarchar(500) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_QueryStatusHistories] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_QueryStatusHistories_Queries_QueryId] FOREIGN KEY ([QueryId]) REFERENCES [Queries] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE INDEX [IX_QueryStatusHistories_QueryId_CreatedAt] ON [QueryStatusHistories] ([QueryId], [CreatedAt]);
+GO
+
+
 CREATE TABLE [Galleries] (
     [Id] int NOT NULL IDENTITY,
     [ProgrammeId] int NULL,
@@ -150,8 +167,11 @@ CREATE TABLE [ProgrammeRegistrations] (
     [Motivation] nvarchar(1000) NULL,
     [Status] nvarchar(50) NOT NULL,
     [RegisteredAt] datetime2 NOT NULL,
+    [ReviewedBy] uniqueidentifier NULL,
+    [ReviewedAt] datetime2 NULL,
+    [RejectionReason] nvarchar(500) NULL,
     CONSTRAINT [PK_ProgrammeRegistrations] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_ProgrammeRegistrations_Programmes_ProgrammeId] FOREIGN KEY ([ProgrammeId]) REFERENCES [Programmes] ([Id]) ON DELETE CASCADE
+    CONSTRAINT [FK_ProgrammeRegistrations_Programmes_ProgrammeId] FOREIGN KEY ([ProgrammeId]) REFERENCES [Programmes] ([Id]) ON DELETE NO ACTION
 );
 GO
 

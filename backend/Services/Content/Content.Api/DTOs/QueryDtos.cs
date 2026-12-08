@@ -33,6 +33,12 @@ public class ReplyQueryRequest
     public bool MarkAsResolved { get; set; } = false;
 }
 
+public class ReopenQueryRequest
+{
+    [MaxLength(500, ErrorMessage = "Lý do mở lại không vượt quá 500 ký tự")]
+    public string? Reason { get; set; }
+}
+
 public class QueryResponse
 {
     public int Id { get; set; }
@@ -46,6 +52,7 @@ public class QueryResponse
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
     public List<QueryReplyResponse> Replies { get; set; } = new();
+    public List<QueryStatusHistoryResponse> StatusHistories { get; set; } = new();
 }
 
 public class QueryReplyResponse
@@ -57,23 +64,13 @@ public class QueryReplyResponse
     public DateTime CreatedAt { get; set; }
 }
 
-public class SendInvitationRequest
-{
-    [Required(ErrorMessage = "Email người nhận không được để trống")]
-    [EmailAddress(ErrorMessage = "Email người nhận không đúng định dạng")]
-    [MaxLength(256, ErrorMessage = "Email người nhận không vượt quá 256 ký tự")]
-    public string RecipientEmail { get; set; } = string.Empty;
-
-    [MaxLength(500, ErrorMessage = "Lời nhắn cá nhân không vượt quá 500 ký tự")]
-    public string? Message { get; set; }
-}
-
-public class InvitationResponse
+public class QueryStatusHistoryResponse
 {
     public int Id { get; set; }
-    public string SenderName { get; set; } = string.Empty;
-    public string RecipientEmail { get; set; } = string.Empty;
-    public string? Message { get; set; }
-    public string Status { get; set; } = string.Empty;
-    public DateTime SentAt { get; set; }
+    public int QueryId { get; set; }
+    public string? FromStatus { get; set; }
+    public string ToStatus { get; set; } = string.Empty;
+    public Guid? ActorUserId { get; set; }
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
 }

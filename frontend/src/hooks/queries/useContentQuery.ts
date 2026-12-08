@@ -55,11 +55,11 @@ export function useDeletePartnerMutation() {
 }
 
 // ========== NGOS ==========
-export function useNgosQuery() {
+export function useNgosQuery(includeInactive = false) {
   return useQuery({
-    queryKey: queryKeys.content.ngos,
+    queryKey: includeInactive ? [...queryKeys.content.ngos, { includeInactive: true }] : queryKeys.content.ngos,
     queryFn: async () => {
-      const res = await contentService.getNgos()
+      const res = await contentService.getNgos(includeInactive)
       if (!res.success || !res.data) {
         throw new Error(res.message || 'Không thể tải danh sách NGO')
       }

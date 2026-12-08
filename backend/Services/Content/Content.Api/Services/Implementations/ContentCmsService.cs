@@ -9,16 +9,13 @@ namespace Content.Api.Services.Implementations;
 public class ContentCmsService : IContentCmsService
 {
     private readonly ContentDbContext _dbContext;
-    private readonly INotificationClient _notificationClient;
     private readonly ILogger<ContentCmsService> _logger;
 
     public ContentCmsService(
         ContentDbContext dbContext,
-        INotificationClient notificationClient,
         ILogger<ContentCmsService> logger)
     {
         _dbContext = dbContext;
-        _notificationClient = notificationClient;
         _logger = logger;
     }
 
@@ -294,94 +291,6 @@ public class ContentCmsService : IContentCmsService
         await _dbContext.SaveChangesAsync();
 
         return ApiResponse<bool>.Ok(true, "Xóa hình ảnh thành công.");
-    }
-    #endregion
-
-    #region Friend Invitations (R-06)
-    public async Task<ApiResponse<InvitationResponse>> SendFriendInvitationAsync(
-        Guid senderUserId,
-        string? senderEmail,
-        string? senderName,
-        SendInvitationRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        if (senderUserId == Guid.Empty || string.IsNullOrWhiteSpace(senderEmail))
-        {
-            return ApiResponse<InvitationResponse>.Fail("Không xác định được danh tính người gửi từ phiên đăng nhập.");
-        }
-
-        var normalizedSenderEmail = senderEmail.Trim().ToLowerInvariant();
-        var normalizedRecipientEmail = (request.RecipientEmail ?? string.Empty).Trim().ToLowerInvariant();
-
-        if (string.IsNullOrWhiteSpace(normalizedRecipientEmail) ||
-            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(normalizedRecipientEmail))
-        {
-            return ApiResponse<InvitationResponse>.Fail("Địa chỉ email người nhận không hợp lệ.");
-        }
-
-        if (string.Equals(normalizedSenderEmail, normalizedRecipientEmail, StringComparison.OrdinalIgnoreCase))
-        {
-            return ApiResponse<InvitationResponse>.Fail("Bạn không thể tự gửi lời mời đến chính địa chỉ email của mình.");
-        }
-
-        var cleanSenderName = !string.IsNullOrWhiteSpace(senderName)
-            ? senderName.Trim()
-            : normalizedSenderEmail.Split('@')[0];
-
-        if (cleanSenderName.Length > 150)
-        {
-            cleanSenderName = cleanSenderName[..150];
-        }
-
-        var cleanMessage = string.IsNullOrWhiteSpace(request.Message)
-            ? null
-            : request.Message.Trim();
-
-        if (cleanMessage != null && cleanMessage.Length > 500)
-        {
-            return ApiResponse<InvitationResponse>.Fail("Lời nhắn cá nhân không được vượt quá 500 ký tự.");
-        }
-
-        var invitation = new EmailInvitation
-        {
-            SenderUserId = senderUserId,
-            SenderName = cleanSenderName,
-            SenderEmail = normalizedSenderEmail,
-            RecipientEmail = normalizedRecipientEmail,
-            Message = cleanMessage,
-            Status = "Queued",
-            SentAt = DateTime.UtcNow
-        };
-
-        _dbContext.EmailInvitations.Add(invitation);
-
-        // Ghi OutboxMessage trong cùng transaction SQL với EmailInvitation
-        await _notificationClient.SendFriendInvitationEmailAsync(
-            normalizedRecipientEmail,
-            cleanSenderName,
-            cleanMessage,
-            cancellationToken);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation(
-            "User {SenderUserId} đã tạo lời mời bạn bè Id={InvitationId} vào Outbox.",
-            senderUserId,
-            invitation.Id);
-
-        var response = new InvitationResponse
-        {
-            Id = invitation.Id,
-            SenderName = invitation.SenderName,
-            RecipientEmail = invitation.RecipientEmail,
-            Message = invitation.Message,
-            Status = invitation.Status,
-            SentAt = invitation.SentAt
-        };
-
-        return ApiResponse<InvitationResponse>.Ok(
-            response,
-            "Đã ghi nhận lời mời kết nối. Email mời sẽ được gửi trong giây lát.");
     }
     #endregion
 }

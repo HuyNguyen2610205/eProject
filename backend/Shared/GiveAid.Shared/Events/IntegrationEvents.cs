@@ -47,9 +47,11 @@ public record QueryRepliedEvent(
     DateTime OccurredAtUtc,
     int PayloadVersion = 1);
 
-public record FriendInvitationRequestedEvent(
+public record ProgrammeRegistrationReviewedEvent(
     string ProtectedToEmail,
-    string ProtectedSenderName,
-    string? ProtectedMessage,
+    string ProtectedFullName,
+    string ProgrammeTitle,
+    string Status,
+    string? ProtectedRejectionReason,
     DateTime OccurredAtUtc,
     int PayloadVersion = 1);

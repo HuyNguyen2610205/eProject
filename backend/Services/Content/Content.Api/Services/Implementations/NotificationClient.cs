@@ -32,24 +32,30 @@ public class NotificationClient(
         return true;
     }
 
-    public async Task<bool> SendFriendInvitationEmailAsync(
+    public async Task<bool> SendProgrammeRegistrationReviewedEmailAsync(
         string toEmail,
-        string senderName,
-        string? message,
+        string fullName,
+        string programmeTitle,
+        string status,
+        string? rejectionReason = null,
         CancellationToken cancellationToken = default)
     {
         const int payloadVersion = 1;
         var messageId = NewId.NextGuid();
-        var eventType = nameof(FriendInvitationRequestedEvent);
+        var eventType = nameof(ProgrammeRegistrationReviewedEvent);
 
-        await publishEndpoint.Publish(new FriendInvitationRequestedEvent(
+        await publishEndpoint.Publish(new ProgrammeRegistrationReviewedEvent(
             payloadProtector.Protect(toEmail, messageId, eventType, payloadVersion),
-            payloadProtector.Protect(senderName, messageId, eventType, payloadVersion),
-            payloadProtector.ProtectOptional(message, messageId, eventType, payloadVersion),
+            payloadProtector.Protect(fullName, messageId, eventType, payloadVersion),
+            programmeTitle,
+            status,
+            string.IsNullOrWhiteSpace(rejectionReason)
+                ? null
+                : payloadProtector.Protect(rejectionReason, messageId, eventType, payloadVersion),
             DateTime.UtcNow,
             payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
 
-        logger.LogInformation("Đã đưa sự kiện FriendInvitationRequestedEvent vào Outbox/RabbitMQ.");
+        logger.LogInformation("Đã đưa sự kiện ProgrammeRegistrationReviewedEvent ({Status}) vào Outbox/RabbitMQ.", status);
         return true;
     }
 }

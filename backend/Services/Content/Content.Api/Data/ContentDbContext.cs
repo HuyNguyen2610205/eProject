@@ -20,7 +20,7 @@ public class ContentDbContext : DbContext
     public DbSet<Gallery> Galleries => Set<Gallery>();
     public DbSet<Query> Queries => Set<Query>();
     public DbSet<QueryReply> QueryReplies => Set<QueryReply>();
-    public DbSet<EmailInvitation> EmailInvitations => Set<EmailInvitation>();
+    public DbSet<QueryStatusHistory> QueryStatusHistories => Set<QueryStatusHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -67,7 +67,7 @@ public class ContentDbContext : DbContext
             entity.HasOne(pr => pr.Programme)
                 .WithMany(p => p.Registrations)
                 .HasForeignKey(pr => pr.ProgrammeId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(pr => new { pr.ProgrammeId, pr.UserId })
                 .IsUnique()
@@ -129,17 +129,18 @@ public class ContentDbContext : DbContext
             entity.HasIndex(qr => qr.QueryId);
         });
 
-        // EmailInvitation (R-06)
-        modelBuilder.Entity<EmailInvitation>(entity =>
+        // QueryStatusHistory
+        modelBuilder.Entity<QueryStatusHistory>(entity =>
         {
-            entity.ToTable("EmailInvitations", table =>
-            {
-                table.HasCheckConstraint(
-                    "CK_EmailInvitations_Status",
-                    "[Status] IN (N'Queued', N'Sent', N'Failed')");
-            });
-            entity.HasKey(e => e.Id);
-            entity.HasIndex(e => e.SenderUserId);
+            entity.ToTable("QueryStatusHistories");
+            entity.HasKey(qh => qh.Id);
+
+            entity.HasOne(qh => qh.Query)
+                .WithMany(q => q.StatusHistories)
+                .HasForeignKey(qh => qh.QueryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(qh => new { qh.QueryId, qh.CreatedAt });
         });
 
         // MassTransit Transactional Outbox tables

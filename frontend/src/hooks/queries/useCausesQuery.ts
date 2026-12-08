@@ -30,6 +30,35 @@ export function useCauseDetailQuery(idOrSlug: string | number | undefined) {
   })
 }
 
+export function useAdminCauseDetailQuery(idOrSlug: string | number | undefined) {
+  return useQuery({
+    queryKey: ['causes', 'admin-detail', idOrSlug ?? ''],
+    queryFn: async () => {
+      if (!idOrSlug) return null
+      const res = await donationService.getAdminCampaignByIdOrSlug(idOrSlug)
+      if (!res.success || !res.data) {
+        throw new Error(res.message || 'Không tìm thấy chiến dịch')
+      }
+      return res.data
+    },
+    enabled: Boolean(idOrSlug),
+  })
+}
+
+export function useMyCampaignsQuery(enabled = true) {
+  return useQuery({
+    queryKey: ['causes', 'my'],
+    queryFn: async () => {
+      const res = await donationService.getMyCampaigns()
+      if (!res.success || !res.data) {
+        throw new Error(res.message || 'Không thể tải danh sách chiến dịch của bạn')
+      }
+      return res.data
+    },
+    enabled,
+  })
+}
+
 export function useCreateCauseMutation() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -57,6 +86,48 @@ export function useToggleCauseStatusMutation() {
   return useMutation({
     mutationFn: (id: number) => donationService.toggleCauseStatus(id),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
+    },
+  })
+}
+
+export function useApproveCampaignMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => donationService.approveCampaign(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
+    },
+  })
+}
+
+export function useRejectCampaignMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => donationService.rejectCampaign(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
+    },
+  })
+}
+
+export function useArchiveCampaignMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => donationService.archiveCampaign(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.causes.active })
+    },
+  })
+}
+
+export function useSubmitCampaignForApprovalMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => donationService.submitCampaignForApproval(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['causes', 'my'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
     },
   })

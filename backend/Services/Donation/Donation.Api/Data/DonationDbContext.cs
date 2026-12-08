@@ -31,6 +31,8 @@ public class DonationDbContext : DbContext
             entity.Property(c => c.Description).HasMaxLength(1000);
             entity.Property(c => c.IconUrl).HasMaxLength(500);
             entity.Property(c => c.ImageUrl).HasMaxLength(500);
+            entity.Property(c => c.FundingGoal).HasColumnType("decimal(18,2)").HasDefaultValue(50000m);
+            entity.Property(c => c.IsArchived).HasDefaultValue(false);
         });
 
         // Configure Donation
@@ -51,6 +53,9 @@ public class DonationDbContext : DbContext
             entity.Property(d => d.DonorEmail).IsRequired().HasMaxLength(256);
             entity.Property(d => d.DonorPhone).HasMaxLength(50);
             entity.Property(d => d.Amount).HasColumnType("decimal(18,2)");
+            entity.Property(d => d.ProcessingFee).HasColumnType("decimal(18,2)");
+            entity.Property(d => d.TotalCharged).HasColumnType("decimal(18,2)");
+            entity.Property(d => d.Frequency).IsRequired().HasMaxLength(30).HasDefaultValue("OneTime");
             entity.Property(d => d.PaymentMethod).IsRequired().HasMaxLength(50);
             entity.Property(d => d.CardLastFour).HasMaxLength(10);
             entity.Property(d => d.Status).IsRequired().HasMaxLength(50);

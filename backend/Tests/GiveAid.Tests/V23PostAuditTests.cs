@@ -371,7 +371,6 @@ public sealed class DurableInboxLeaseAndRetryTests
             .AddTransient<DonationCompletedConsumer>()
             .AddTransient<DonationTrackingRotatedConsumer>()
             .AddTransient<QueryRepliedConsumer>()
-            .AddTransient<FriendInvitationRequestedConsumer>()
             .AddTransient<UserRegisteredVerificationConsumer>()
             .AddTransient<PasswordResetRequestedConsumer>()
             .BuildServiceProvider();
@@ -379,7 +378,6 @@ public sealed class DurableInboxLeaseAndRetryTests
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<DonationCompletedConsumer>());
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<DonationTrackingRotatedConsumer>());
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<QueryRepliedConsumer>());
-        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<FriendInvitationRequestedConsumer>());
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<UserRegisteredVerificationConsumer>());
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<PasswordResetRequestedConsumer>());
     }

@@ -21,15 +21,14 @@ export function HomePage() {
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('')
 
-  // Xử lý đăng ký nhận tin Newsletter
+  // BIZ-19: Hướng B — không giả lập đăng ký thành công khi chưa có Backend API
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newsletterEmail.trim()) {
-      toast.error(t('common:footer.newsletterError', { defaultValue: 'Vui lòng nhập địa chỉ email hợp lệ.' }))
-      return
-    }
-    toast.success(t('common:footer.newsletterSuccess', { defaultValue: 'Đăng ký nhận bản tin thành công! Cảm ơn bạn.' }))
-    setNewsletterEmail('')
+    toast.info(
+      t('common:footer.newsletterComingSoonDesc', {
+        defaultValue: 'Tính năng đăng ký bản tin đang được phát triển (Sắp ra mắt).',
+      })
+    )
   }
 
   return (

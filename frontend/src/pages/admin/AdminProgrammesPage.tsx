@@ -27,6 +27,8 @@ import {
   useCreateProgrammeMutation,
   useUpdateProgrammeMutation,
   useDeleteProgrammeMutation,
+  useApproveRegistrationMutation,
+  useRejectRegistrationMutation,
 } from '@/hooks/queries'
 import { Programme, ProgrammeRequest } from '@/types/content'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -70,7 +72,7 @@ const EMPTY_FORM: ProgrammeFormState = {
   isFeatured: false,
 }
 
-const STATUS_OPTIONS = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled']
+const STATUS_OPTIONS = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled', 'Archived']
 
 const FALLBACK_PROGRAMME_IMAGE =
   'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=400&q=80'
@@ -82,12 +84,14 @@ export function AdminProgrammesPage() {
     isLoading: isProgLoading,
     error: progErr,
     refetch: fetchData,
-  } = useProgrammesQuery()
-  const { data: ngos = [], isLoading: isNgosLoading } = useNgosQuery()
+  } = useProgrammesQuery({ includeInactive: true })
+  const { data: ngos = [], isLoading: isNgosLoading } = useNgosQuery(true)
 
   const createMutation = useCreateProgrammeMutation()
   const updateMutation = useUpdateProgrammeMutation()
   const deleteMutation = useDeleteProgrammeMutation()
+  const approveRegistrationMutation = useApproveRegistrationMutation()
+  const rejectRegistrationMutation = useRejectRegistrationMutation()
 
   const isLoading = isProgLoading || isNgosLoading
   const loadError = progErr ? t('programmes.messages.loadError') : null
@@ -106,9 +110,44 @@ export function AdminProgrammesPage() {
 
   // Registrations modal
   const [registrationsFor, setRegistrationsFor] = useState<Programme | null>(null)
-  useModalDismiss(!!registrationsFor, () => setRegistrationsFor(null))
+  const [rejectingRegId, setRejectingRegId] = useState<number | null>(null)
+  const [rejectionReason, setRejectionReason] = useState('')
+  useModalDismiss(!!registrationsFor, () => {
+    setRegistrationsFor(null)
+    setRejectingRegId(null)
+    setRejectionReason('')
+  })
   const { data: registrations = [], isLoading: isLoadingRegs } =
     useProgrammeRegistrationsQuery(registrationsFor?.id ?? null)
+
+  const handleApproveRegistration = async (registrationId: number) => {
+    if (!registrationsFor) return
+    try {
+      await approveRegistrationMutation.mutateAsync({
+        registrationId,
+        programmeId: registrationsFor.id,
+      })
+      toast.success('Đã duyệt đơn đăng ký tình nguyện viên.')
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Không thể duyệt đơn đăng ký.'))
+    }
+  }
+
+  const handleConfirmRejectRegistration = async (registrationId: number) => {
+    if (!registrationsFor) return
+    try {
+      await rejectRegistrationMutation.mutateAsync({
+        registrationId,
+        programmeId: registrationsFor.id,
+        rejectionReason: rejectionReason.trim() || undefined,
+      })
+      toast.success('Đã từ chối đơn đăng ký tình nguyện viên.')
+      setRejectingRegId(null)
+      setRejectionReason('')
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Không thể từ chối đơn đăng ký.'))
+    }
+  }
 
   const formTitleId = useId()
   const deleteTitleId = useId()
@@ -918,8 +957,16 @@ export function AdminProgrammesPage() {
 
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] text-ink/40">{formatDate(r.registeredAt)}</span>
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-leaf/10 border border-leaf/20 text-[10px] font-bold uppercase tracking-wider text-leaf">
-                          {r.status || 'Registered'}
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
+                            r.status === 'Approved'
+                              ? 'bg-leaf/10 border-leaf/20 text-leaf'
+                              : r.status === 'Rejected'
+                              ? 'bg-rose-500/10 border-rose-500/20 text-rose-600'
+                              : 'bg-amber-500/10 border-amber-500/20 text-amber-700'
+                          }`}
+                        >
+                          {r.status || 'Pending'}
                         </span>
                       </div>
                     </div>
@@ -927,6 +974,69 @@ export function AdminProgrammesPage() {
                     {r.motivation && (
                       <div className="mt-2.5 rounded-xl border border-sage/50 bg-white p-3 text-xs text-ink/75">
                         <p className="italic">"{r.motivation}"</p>
+                      </div>
+                    )}
+
+                    {r.status === 'Rejected' && r.rejectionReason && (
+                      <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                        <span className="font-semibold">Lý do từ chối:</span> {r.rejectionReason}
+                      </div>
+                    )}
+
+                    {r.status === 'Pending' && (
+                      <div className="mt-3 pt-2.5 border-t border-sage/40 flex flex-wrap items-center justify-end gap-2">
+                        {rejectingRegId === r.id ? (
+                          <div className="w-full space-y-2">
+                            <input
+                              type="text"
+                              value={rejectionReason}
+                              onChange={(e) => setRejectionReason(e.target.value)}
+                              placeholder="Lý do từ chối (tùy chọn)..."
+                              className="w-full rounded-xl border border-sage px-3 py-1.5 text-xs text-ink focus:border-forest focus:outline-none"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRejectingRegId(null)
+                                  setRejectionReason('')
+                                }}
+                                className="rounded-full border border-sage px-3 py-1 text-[11px] font-semibold text-ink/70 hover:bg-cream cursor-pointer"
+                              >
+                                Hủy
+                              </button>
+                              <button
+                                type="button"
+                                disabled={rejectRegistrationMutation.isPending}
+                                onClick={() => void handleConfirmRejectRegistration(r.id)}
+                                className="rounded-full bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                              >
+                                Xác nhận từ chối
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={approveRegistrationMutation.isPending}
+                              onClick={() => void handleApproveRegistration(r.id)}
+                              className="rounded-full bg-forest px-3.5 py-1 text-[11px] font-semibold text-white hover:bg-ink disabled:opacity-50 cursor-pointer"
+                            >
+                              Duyệt
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRejectingRegId(r.id)
+                                setRejectionReason('')
+                              }}
+                              className="rounded-full border border-rose-300 px-3.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              Từ chối
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>

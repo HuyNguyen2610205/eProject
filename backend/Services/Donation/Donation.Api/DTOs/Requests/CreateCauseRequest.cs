@@ -22,7 +22,16 @@ public class CreateCauseRequest
 
     public bool IsActive { get; set; } = true;
 
+    public bool SaveAsDraft { get; set; } = false;
+
     public int DisplayOrder { get; set; } = 0;
+
+    [Range(1, 100000000, ErrorMessage = "Mục tiêu gây quỹ phải lớn hơn 0")]
+    public decimal FundingGoal { get; set; } = 50000m;
+
+    public DateTime? StartDate { get; set; }
+
+    public DateTime? EndDate { get; set; }
 }
 
 public class UpdateCauseRequest
@@ -45,5 +54,14 @@ public class UpdateCauseRequest
 
     public bool IsActive { get; set; } = true;
 
+    public bool SaveAsDraft { get; set; } = false;
+
     public int DisplayOrder { get; set; } = 0;
+
+    [Range(1, 100000000, ErrorMessage = "Mục tiêu gây quỹ phải lớn hơn 0")]
+    public decimal FundingGoal { get; set; } = 50000m;
+
+    public DateTime? StartDate { get; set; }
+
+    public DateTime? EndDate { get; set; }
 }

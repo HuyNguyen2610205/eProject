@@ -4,9 +4,6 @@ using Donation.Api.Data.Entities;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.Services.Implementations;
 using Donation.Api.Services.Interfaces;
-using Content.Api.Data;
-using Content.Api.DTOs;
-using Content.Api.Services.Implementations;
 using GiveAid.Shared;
 using GiveAid.Shared.Events;
 using GiveAid.Shared.RateLimiting;
@@ -19,7 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
-using Notification.Api.Consumers;
 using Notification.Api.Data;
 using Notification.Api.Data.Entities;
 using Notification.Api.DTOs.Requests;
@@ -27,7 +23,6 @@ using Notification.Api.Services.Implementations;
 using Notification.Api.Services.Interfaces;
 
 using DonationINotificationClient = Donation.Api.Services.Interfaces.INotificationClient;
-using ContentINotificationClient = Content.Api.Services.Interfaces.INotificationClient;
 
 namespace GiveAid.Tests;
 
@@ -397,96 +392,8 @@ public class DurableConsumerIdempotencyTests
     }
 }
 
-public class InvitationTests
+public class RedisRateLimiterTests
 {
-    [Fact]
-    public async Task SendFriendInvitation_RejectsSelfInvite_AndPersistsValidInviteWithOutbox()
-    {
-        var dbOpts = new DbContextOptionsBuilder<ContentDbContext>()
-            .UseInMemoryDatabase($"content-invite-{Guid.NewGuid():N}")
-            .Options;
-        await using var db = new ContentDbContext(dbOpts);
-
-        var notifMock = new Mock<ContentINotificationClient>();
-        notifMock.Setup(x => x.SendFriendInvitationEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var cmsService = new ContentCmsService(db, notifMock.Object, NullLogger<ContentCmsService>.Instance);
-        var senderId = Guid.NewGuid();
-
-        // Self-invite rejected cleanly
-        var selfResult = await cmsService.SendFriendInvitationAsync(
-            senderId,
-            "Alice@Example.com",
-            "Alice",
-            new SendInvitationRequest { RecipientEmail = "  alice@example.com ", Message = "Hi me" });
-        Assert.False(selfResult.Success);
-        Assert.Equal(0, await db.EmailInvitations.CountAsync());
-        notifMock.Verify(x => x.SendFriendInvitationEmailAsync(
-            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
-
-        // Valid invitation uses claims-derived identity and queues encrypted outbox email
-        var okResult = await cmsService.SendFriendInvitationAsync(
-            senderId,
-            "alice@example.com",
-            "Alice Claims Name",
-            new SendInvitationRequest { RecipientEmail = "Friend@Example.com", Message = "Join Give-AID!" });
-        Assert.True(okResult.Success);
-        Assert.NotNull(okResult.Data);
-        Assert.Equal("Alice Claims Name", okResult.Data!.SenderName);
-        Assert.Equal("friend@example.com", okResult.Data.RecipientEmail);
-        Assert.Equal(1, await db.EmailInvitations.CountAsync());
-        notifMock.Verify(x => x.SendFriendInvitationEmailAsync(
-            "friend@example.com", "Alice Claims Name", "Join Give-AID!", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task FriendInvitationRequestedConsumer_DecryptsAadPayload_AndHtmlEncodesContent()
-    {
-        var emailSenderMock = new Mock<IEmailSender>();
-        emailSenderMock
-            .Setup(x => x.SendEmailAsync(It.IsAny<EmailSendRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var protector = AesGcmOutboxPayloadProtector.CreateForTests();
-
-        var dbName = $"v22-invite-consumer-{Guid.NewGuid():N}";
-
-        await using var provider = new ServiceCollection()
-            .AddLogging()
-            .AddDbContext<NotificationDbContext>(o => o.UseInMemoryDatabase(dbName))
-            .AddSingleton<IOptions<NotificationRetentionOptions>>(Options.Create(new NotificationRetentionOptions()))
-            .AddSingleton<IOptions<NotificationDeduplicationOptions>>(Options.Create(new NotificationDeduplicationOptions()))
-            .AddScoped<INotificationDeduplicationStore, SqlNotificationDeduplicationStore>()
-            .AddSingleton<IOutboxPayloadProtector>(protector)
-            .AddSingleton(emailSenderMock.Object)
-            .AddMassTransitTestHarness(cfg => cfg.AddConsumer<FriendInvitationRequestedConsumer>())
-            .BuildServiceProvider(true);
-
-        var harness = provider.GetRequiredService<ITestHarness>();
-        await harness.Start();
-
-        var msgId = Guid.NewGuid();
-        var eventType = nameof(FriendInvitationRequestedEvent);
-        await harness.Bus.Publish(new FriendInvitationRequestedEvent(
-            protector.Protect("friend@example.com", msgId, eventType, 1),
-            protector.Protect("<script>Sender</script>", msgId, eventType, 1),
-            protector.Protect("<img src=x onerror=evil()>", msgId, eventType, 1),
-            DateTime.UtcNow), ctx => { ctx.MessageId = msgId; });
-
-        Assert.True(await harness.Consumed.Any<FriendInvitationRequestedEvent>());
-
-        emailSenderMock.Verify(x => x.SendEmailAsync(
-            It.Is<EmailSendRequest>(r =>
-                r.ToEmail == "friend@example.com" &&
-                !r.Body.Contains("<script>") &&
-                !r.Body.Contains("<img ") &&
-                r.Body.Contains("&lt;script&gt;Sender&lt;/script&gt;") &&
-                r.Body.Contains("/register")),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     [Fact]
     public async Task RedisFixedWindowStore_EnforcesInMemoryLimitAndFailFastWhenDistributedRequired()
     {

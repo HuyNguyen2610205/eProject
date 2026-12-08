@@ -29,7 +29,7 @@ public class UserService : IUserService
     public async Task<ApiResponse<PagedResponse<UserListItemResponse>>> GetUsersAsync(
         int page, int pageSize, string? search, bool? isActive, bool? isLocked)
     {
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, int.MaxValue / 100);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var query = _userManager.Users.AsNoTracking();
@@ -59,6 +59,7 @@ public class UserService : IUserService
 
         var users = await query
             .OrderByDescending(u => u.CreatedAt)
+            .ThenBy(u => u.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(u => new UserListItemResponse

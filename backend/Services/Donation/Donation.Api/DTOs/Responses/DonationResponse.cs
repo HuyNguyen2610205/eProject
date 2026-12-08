@@ -15,12 +15,18 @@ public class DonationResponse
     public string DonorEmail { get; set; } = string.Empty;
     public string? DonorPhone { get; set; }
     public decimal Amount { get; set; }
+    public decimal DonationAmount => Amount;
+    public decimal ProcessingFee { get; set; }
+    public decimal TotalCharged { get; set; }
+    public bool IsAnonymous { get; set; }
+    public string Frequency { get; set; } = "OneTime";
     public string PaymentMethod { get; set; } = string.Empty;
     public string? CardLastFour { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+    public DateTime? FailedAt { get; set; }
 }
 
 /// <summary>

@@ -32,23 +32,9 @@
     "accountFallback": "Account",
     "adminConsole": "Admin Workspace",
     "mailpit": "Mailpit Inbox",
-    "inviteFriend": "Invite Friends"
-  },
-  "inviteFriend": {
-    "title": "Invite Friends",
-    "subtitle": "Share the mission and grow the Rooted Together community.",
-    "emailLabel": "Friend's Email",
-    "emailPlaceholder": "friend@example.com",
-    "messageLabel": "Personal Message (Optional)",
-    "messagePlaceholder": "Join me on Give-AID to support transparent charitable causes!",
-    "submit": "Send Invitation",
-    "sending": "Sending...",
-    "invalidEmail": "Please enter a valid recipient email address.",
-    "selfInviteError": "You cannot send an invitation to your own email address.",
-    "messageTooLong": "Personal message must not exceed 500 characters.",
-    "rateLimited": "You have sent too many invitations. Please try again in a few minutes.",
-    "genericError": "Unable to send invitation right now.",
-    "successToast": "Invitation sent to your friend!"
+    "philanthropistBadge": "🌟 PHILANTHROPIST",
+    "philanthropistHub": "Philanthropist Workspace",
+    "philanthropistRegister": "Become a Philanthropist"
   },
   "footer": {
     "quickLinks": "Quick Links",
@@ -57,6 +43,8 @@
     "newsletterDesc": "Get monthly stories of community impact and updates on our active campaigns.",
     "newsletterPlaceholder": "Enter your email address...",
     "newsletterButton": "Subscribe",
+    "newsletterComingSoon": "Coming Soon",
+    "newsletterComingSoonDesc": "Newsletter subscriptions are coming soon.",
     "newsletterSuccess": "Subscription confirmed! Thank you for standing with us.",
     "newsletterError": "Please provide a valid email address.",
     "privacyPolicy": "Privacy Policy",
@@ -91,7 +79,15 @@
     "filter": "Filter",
     "reset": "Reset",
     "export": "Export",
-    "print": "Print"
+    "print": "Print",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "authMessages": {
+    "fetchProfileFailed": "Unable to retrieve user profile",
+    "loginFailed": "Login failed",
+    "registerFailed": "Registration failed",
+    "refreshTokenFailed": "Session refresh failed"
   },
   "status": {
     "active": "Active",

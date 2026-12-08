@@ -38,6 +38,7 @@ public class Query
     public DateTime? ResolvedAt { get; set; }
 
     public virtual ICollection<QueryReply> Replies { get; set; } = new List<QueryReply>();
+    public virtual ICollection<QueryStatusHistory> StatusHistories { get; set; } = new List<QueryStatusHistory>();
 }
 
 [Table("QueryReplies")]
@@ -59,32 +60,28 @@ public class QueryReply
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-[Table("EmailInvitations")]
-public class EmailInvitation
+[Table("QueryStatusHistories")]
+public class QueryStatusHistory
 {
     [Key]
     public int Id { get; set; }
 
-    public Guid? SenderUserId { get; set; }
+    public int QueryId { get; set; }
 
-    [Required]
-    [MaxLength(150)]
-    public string SenderName { get; set; } = string.Empty;
+    [ForeignKey(nameof(QueryId))]
+    public virtual Query? Query { get; set; }
 
-    [Required]
-    [MaxLength(256)]
-    public string SenderEmail { get; set; } = string.Empty;
-
-    [Required]
-    [MaxLength(256)]
-    public string RecipientEmail { get; set; } = string.Empty;
-
-    [MaxLength(1000)]
-    public string? Message { get; set; }
+    [MaxLength(50)]
+    public string? FromStatus { get; set; }
 
     [Required]
     [MaxLength(50)]
-    public string Status { get; set; } = "Queued"; // Queued, Sent, Failed
+    public string ToStatus { get; set; } = string.Empty;
 
-    public DateTime SentAt { get; set; } = DateTime.UtcNow;
+    public Guid? ActorUserId { get; set; }
+
+    [MaxLength(500)]
+    public string? Reason { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

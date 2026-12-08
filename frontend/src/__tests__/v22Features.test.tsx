@@ -3,13 +3,10 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import axios, { AxiosError, AxiosHeaders } from 'axios'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
-import { InviteFriendModal } from '@/components/common/InviteFriendModal'
 import { DonationTrackPage } from '@/pages/DonationTrackPage'
-import { contentService } from '@/services/contentService'
 import { donationService } from '@/services/donationService'
 import { apiClient } from '@/services/apiClient'
 import { getRateLimitErrorMessage } from '@/utils/rateLimit'
-import { AuthContext, AuthContextType } from '@/context/auth-context-def'
 
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>()
@@ -21,26 +18,6 @@ vi.mock('react-i18next', async (importOriginal) => {
     }),
   }
 })
-
-function createMockAuth(email = 'sender@example.com'): AuthContextType {
-  return {
-    user: {
-      userId: 'user-1',
-      id: 'user-1',
-      email,
-      fullName: 'Sender User',
-      roles: ['User'],
-      permissions: [],
-    },
-    isAuthenticated: true,
-    isLoading: false,
-    login: vi.fn(),
-    register: vi.fn(),
-    logout: vi.fn(),
-    refreshProfile: vi.fn(),
-    updateUser: vi.fn(),
-  }
-}
 
 describe('Give-AID v2.2 & v2.3 Frontend Features', () => {
   beforeEach(() => {
@@ -114,55 +91,6 @@ describe('Give-AID v2.2 & v2.3 Frontend Features', () => {
     })
     expect(afterResetKey).not.toBe(firstKey)
     mathRandomSpy.mockRestore()
-  })
-
-  it('InviteFriendModal blocks self-invitation and submits valid invitation via contentService', async () => {
-    const sendSpy = vi.spyOn(contentService, 'sendFriendInvitation').mockResolvedValueOnce({
-      success: true,
-      message: 'Sent OK',
-      errors: [],
-      data: {
-        id: 10,
-        senderName: 'Sender User',
-        recipientEmail: 'friend@example.com',
-        message: 'Join me!',
-        status: 'Queued',
-        sentAt: new Date().toISOString(),
-      },
-    })
-    const onClose = vi.fn()
-
-    render(
-      <MemoryRouter>
-        <AuthContext.Provider value={createMockAuth('sender@example.com')}>
-          <InviteFriendModal isOpen={true} onClose={onClose} />
-        </AuthContext.Provider>
-      </MemoryRouter>
-    )
-
-    const emailInput = screen.getByLabelText(/Email bạn bè/i)
-    const messageInput = screen.getByLabelText(/Lời nhắn cá nhân/i)
-    const submitBtn = screen.getByRole('button', { name: /Gửi lời mời/i })
-
-    // 1. Self-invite must show inline alert and NOT call API
-    fireEvent.change(emailInput, { target: { value: 'SENDER@example.com' } })
-    fireEvent.click(submitBtn)
-
-    expect(screen.getByRole('alert').textContent).toContain('chính địa chỉ email')
-    expect(sendSpy).not.toHaveBeenCalled()
-
-    // 2. Valid invite sends normalized payload and closes modal
-    fireEvent.change(emailInput, { target: { value: '  Friend@Example.com ' } })
-    fireEvent.change(messageInput, { target: { value: 'Join me!' } })
-    fireEvent.click(submitBtn)
-
-    await waitFor(() => {
-      expect(sendSpy).toHaveBeenCalledWith({
-        recipientEmail: 'friend@example.com',
-        message: 'Join me!',
-      })
-      expect(onClose).toHaveBeenCalledTimes(1)
-    })
   })
 
   it('HTTP 429 with Retry-After header is never auto-retried by apiClient and surfaces Retry-After seconds cleanly', async () => {

@@ -39,7 +39,6 @@ import {
 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PasswordInput } from '@/components/ui/password-input'
-import { InviteFriendModal } from '@/components/common/InviteFriendModal'
 
 /** Rút gọn thông báo lỗi từ Axios về một dòng hiển thị được */
 function getApiErrorMessage(err: unknown, fallback: string): string {
@@ -69,6 +68,12 @@ function getInitials(fullName?: string | null): string {
 }
 
 /** Màu sắc badge trạng thái giao dịch quyên góp */
+const REGISTRATION_STATUS_STYLES: Record<string, string> = {
+  Approved: 'bg-[#4A9B6F]/15 text-[#2D7B56] dark:text-[#4A9B6F] border border-[#4A9B6F]/30',
+  Pending: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30',
+  Rejected: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30',
+}
+
 const DONATION_STATUS_STYLES: Record<string, string> = {
   Successful: 'border-[#4A9B6F]/40 bg-[#4A9B6F]/15 text-[#2D7B56] dark:text-[#4A9B6F]',
   Pending: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-400',
@@ -80,7 +85,6 @@ export function ProfilePage() {
   const { user, refreshProfile, updateUser, logout } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const navigate = useNavigate()
 
   // Queries cho lịch sử quyên góp & sự kiện
@@ -240,13 +244,21 @@ export function ProfilePage() {
       })
 
       if (response.success) {
-        const msg = response.message || t('changePassword.successMessage', { defaultValue: 'Đổi mật khẩu thành công!' })
+        const msg =
+          response.message ||
+          t('changePassword.successMessage', {
+            defaultValue: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.',
+          })
         setPasswordSuccess(msg)
         toast.success(msg)
 
         setCurrentPassword('')
         setNewPassword('')
         setConfirmNewPassword('')
+
+        // BIZ-21: Xóa Access Token trong memory và điều hướng về Login yêu cầu đăng nhập lại
+        await logout()
+        navigate(ROUTES.LOGIN, { replace: true })
       } else {
         setPasswordError(response.message || 'Đổi mật khẩu không thành công.')
       }
@@ -289,16 +301,6 @@ export function ProfilePage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            data-testid="open-invite-modal-profile"
-            onClick={() => setInviteModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#2D7B56]/40 bg-[#F0F6F2] dark:bg-[#1E2E26] hover:bg-[#E3EEE7] text-xs font-semibold text-[#18352A] dark:text-[#ECF2EA] transition-all shadow-xs cursor-pointer"
-          >
-            <HeartHandshake className="w-3.5 h-3.5 text-[#2D7B56]" />
-            <span>{t('nav.inviteFriend', { ns: 'common', defaultValue: 'Mời bạn bè' })}</span>
-          </button>
-
           <button
             type="button"
             onClick={handleRefresh}
@@ -897,10 +899,18 @@ export function ProfilePage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => toast.success('Đang tạo và tải sao kê điện tử dạng PDF...')}
-                    className="text-[11px] text-[#2D7B56] dark:text-[#4A9B6F] hover:underline font-bold mt-1 inline-flex items-center gap-1 cursor-pointer"
+                    disabled
+                    aria-disabled="true"
+                    title={t('donations.downloadStatementComingSoon', {
+                      defaultValue: 'Sao kê PDF (Sắp ra mắt)',
+                    })}
+                    className="text-[11px] text-[#18352A]/45 dark:text-[#A1B0A4]/60 font-semibold mt-1 inline-flex items-center gap-1 cursor-not-allowed"
                   >
-                    <span>{t('donations.downloadStatement')}</span>
+                    <span>
+                      {t('donations.downloadStatementComingSoon', {
+                        defaultValue: 'Sao kê PDF (Sắp ra mắt)',
+                      })}
+                    </span>
                     <Download className="w-3 h-3" />
                   </button>
                 </div>
@@ -967,9 +977,19 @@ export function ProfilePage() {
                             </td>
                             <td className="px-4 py-4 font-medium text-[#18352A] dark:text-[#ECF2EA]">
                               <span className="font-bold block text-sm">{d.causeName}</span>
+                              {d.frequency === 'MonthlyPledge' && (
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
+                                  Cam kết hằng tháng · Monthly Pledge
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-4 font-serif font-bold text-sm text-[#2D7B56] dark:text-[#4A9B6F]">
-                              {formatCurrency(d.amount)}
+                              <span>{formatCurrency(d.totalCharged ?? d.amount)}</span>
+                              {d.processingFee != null && d.processingFee > 0 && (
+                                <span className="block text-[10px] font-sans font-normal text-[#18352A]/60 dark:text-[#A1B0A4]">
+                                  ({formatCurrency(d.amount)} + {formatCurrency(d.processingFee)} fee)
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-4">
                               <span className={cn('inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border', DONATION_STATUS_STYLES[d.status] || 'bg-slate-100 text-slate-700')}>
@@ -1062,8 +1082,13 @@ export function ProfilePage() {
                             <CalendarDays className="w-6 h-6" />
                           </span>
                           <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#4A9B6F]/15 text-[#2D7B56] dark:text-[#4A9B6F] text-[11px] font-bold mb-1.5">
-                              {r.status || t('events.confirmed')}
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1.5 ${
+                                REGISTRATION_STATUS_STYLES[r.status] ||
+                                REGISTRATION_STATUS_STYLES.Pending
+                              }`}
+                            >
+                              {r.status || 'Pending'}
                             </span>
                             <h3 className="font-serif text-lg font-bold text-[#18352A] dark:text-[#ECF2EA]">
                               {r.programmeTitle}
@@ -1089,6 +1114,15 @@ export function ProfilePage() {
                           {t('events.viewDetails')}
                         </Link>
                       </div>
+
+                      {r.status === 'Rejected' && r.rejectionReason && (
+                        <div className="mt-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+                          <span className="font-bold uppercase tracking-wider text-[10px] block mb-0.5">
+                            Lý do từ chối / Rejection Reason
+                          </span>
+                          <p>{r.rejectionReason}</p>
+                        </div>
+                      )}
 
                       {r.motivation && (
                         <div className="mt-4 pt-3.5 border-t border-[#E3EEE7] dark:border-[#2C3830] bg-[#FAF8F5] dark:bg-[#151D17] rounded-2xl p-4">
@@ -1121,11 +1155,6 @@ export function ProfilePage() {
         </div>
 
       </div>
-
-      <InviteFriendModal
-        isOpen={inviteModalOpen}
-        onClose={() => setInviteModalOpen(false)}
-      />
     </div>
   )
 }

@@ -2,7 +2,11 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: giveaid-rabbitmq
+    # Existing installations keep the hostname recorded in their RabbitMQ volume.
+    hostname: ${GIVEAID_RABBITMQ_HOSTNAME:-giveaid-rabbitmq}
     restart: unless-stopped
+    mem_limit: 768m
+    stop_grace_period: 1m
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
@@ -11,6 +15,7 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?RABBITMQ_PASS must be set in .env or environment}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - ./deployment/rabbitmq/30-memory.conf:/etc/rabbitmq/conf.d/30-memory.conf:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -21,6 +26,8 @@ services:
     image: axllent/mailpit:latest
     container_name: giveaid-mailpit
     restart: unless-stopped
+    mem_limit: 384m
+    stop_grace_period: 30s
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
@@ -40,11 +47,14 @@ services:
     container_name: giveaid-mssql
     profiles: ["db"]
     restart: unless-stopped
+    mem_limit: 3g
+    stop_grace_period: 90s
     ports:
       - "127.0.0.1:1433:1433"
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env or environment}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
     volumes:
       - mssql_data:/var/opt/mssql
     healthcheck:
@@ -57,6 +67,9 @@ services:
     image: redis:7-alpine
     container_name: giveaid-redis
     restart: unless-stopped
+    mem_limit: 512m
+    stop_grace_period: 1m
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:

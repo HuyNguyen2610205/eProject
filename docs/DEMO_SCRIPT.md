@@ -1,7 +1,7 @@
 # Dữ liệu Demo & Kịch bản Thuyết trình (Demo Script) — Give-AID NGO Platform
 
-**Phiên bản:** 2.2  
-**Cập nhật:** 01/12/2026  
+**Phiên bản:** 2.5  
+**Cập nhật:** 04/12/2026  
 **Mục tiêu:** Hướng dẫn trình diễn trơn tru toàn bộ luồng chức năng & bảo mật của Give-AID NGO Platform trên môi trường Development bằng dữ liệu giả lập an toàn (không chứa PII/thẻ thật).
 
 *(Xem danh sách file SQL khởi tạo tại [database/03_ContentDb_Full.sql](../database/03_ContentDb_Full.sql) và [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)).*
@@ -58,12 +58,13 @@ Xác nhận các điểm sau đã sẵn sàng:
 2. Mở nhanh DevTools (`Application -> Storage`): chỉ ra `localStorage` & `sessionStorage` **không chứa Access Token hay Refresh Token**; kiểm tra tab `Cookies` thấy cookie `giveaid_refresh_token` có cờ **`HttpOnly`**.
 3. Nhấn **F5 tải lại trang `/profile`** -> phiên vẫn giữ nguyên nhờ luồng silent refresh qua HttpOnly Cookie + header `X-CSRF-Token`.
 
-### Bước 3: Xem Chiến dịch & Quyên góp Mock USD (~2 phút)
-1. Điều hướng sang `/campaigns`, chọn một chiến dịch xem chi tiết (`/campaigns/:idOrSlug`).
-2. Vào `/donate`, chọn mức quyên góp USD (ví dụ `$50`), điền thông tin giả lập (`0909000111`, ghi chú riêng tư `DemoNotePrivate-01`).
-3. **Thử nhập thẻ lỗi:** số thẻ `4242 4242 4242 4243`, hết hạn `01/20`, CVV `12` -> Hệ thống từ chối ngay, không ghi nhận giao dịch.
-4. **Nhập thẻ Luhn hợp lệ:** `4242 4242 4242 4242`, `12/29`, `888` -> Xác nhận quyên góp -> Màn hình hiển thị biên lai mã **`#GD-YYYYMMDD-NNNNNN`**.
-5. Nhấn mạnh: DB chỉ lưu 4 số cuối (`4242`), tuyệt đối không lưu full số thẻ hoặc CVV.
+### Bước 3: Xem Chiến dịch & Quyên góp Mock USD (Processing Fee 3% & Monthly Pledge) (~2 phút)
+1. Điều hướng sang `/campaigns`, chọn một chiến dịch đã duyệt (`Approved` & `Active`) xem chi tiết (`/campaigns/:idOrSlug`).
+2. Vào `/donate`, chọn mức quyên góp USD (ví dụ `$50`), chọn **Cam kết hằng tháng (`Monthly Pledge`)** hoặc **Một lần (`One-time`)**, điền thông tin giả lập (`0909000111`, ghi chú riêng tư `DemoNotePrivate-01`).
+3. Bật checkbox **Hỗ trợ phí xử lý 3% (`Cover Processing Fee`)** -> Frontend hiển thị tổng dự kiến `$51.50`, Backend tự tính `ProcessingFee = $1.50` và `TotalCharged = $51.50` (không tin số phí client gửi).
+4. **Thử nhập thẻ lỗi:** số thẻ `4242 4242 4242 4243`, hết hạn `01/20`, CVV `12` -> Hệ thống từ chối ngay, không ghi nhận giao dịch.
+5. **Nhập thẻ Luhn hợp lệ (Mock Payment):** `4242 4242 4242 4242`, `12/29`, `888` -> Xác nhận quyên góp -> Màn hình hiển thị biên lai mã **`#GD-YYYYMMDD-NNNNNN`** cùng thông tin `Monthly Pledge` (chỉ cam kết, không tự động thu tiền).
+6. Nhấn mạnh: DB chỉ lưu 4 số cuối (`4242`), tuyệt đối không lưu full số thẻ hoặc CVV.
 
 ### Bước 4: Tra cứu Ẩn danh Không lộ PII (`/donations/track`) (~1.5 phút)
 1. Quay lại Mailpit -> mở email biên lai cảm ơn chứa đường dẫn `/donations/track?code=GD-...&token=...` (cơ chế Outbox -> RabbitMQ -> Notification.Api).
@@ -71,21 +72,19 @@ Xác nhận các điểm sau đã sẵn sàng:
    - Hiển thị chỉ các thông tin công khai (`TransactionCode`, `CauseName`, `Amount`, `Status`, `CreatedAt`) — **tuyệt đối không có Email, SĐT, ghi chú riêng tư `DemoNotePrivate-01` hay CardLastFour**.
 3. Thử xóa tham số `token` hoặc sửa sai `token` -> Backend từ chối tra cứu để chống dò mã giao dịch thu thập dữ liệu người khác.
 
-### Bước 5: Hồ sơ Cá nhân, Đăng ký Tình nguyện viên & Mời bạn bè (`R-06`) (~1.5 phút)
-1. Trên trình duyệt đang đăng nhập User, vào `/programmes`, nhấn *Tham gia ngay* ở một chương trình đang `Active` và gửi đăng ký.
+### Bước 5: Hồ sơ Cá nhân & Đăng ký Tình nguyện viên (`[Authorize]`) (~1.5 phút)
+1. Trên trình duyệt đang đăng nhập User (đã xác thực email), vào `/programmes`, nhấn *Tham gia ngay* ở một chương trình đang mở (Email tự động điền theo tài khoản và khóa chỉnh sửa; nếu chưa đăng nhập sẽ điều hướng sang `/login`).
 2. Vào `/profile`:
-   - Tab *Lịch sử quyên góp*: thấy giao dịch `GD-...` vừa thực hiện (chỉ hiển thị thông tin công khai / chủ tài khoản, không trả raw tracking token qua API POST).
-   - Tab *Sự kiện tham gia*: thấy chương trình vừa đăng ký (thử đăng ký trùng lặp cùng chương trình sẽ bị từ chối).
-3. Nhấn nút **Mời bạn bè** trên `/profile` (hoặc menu Header):
-   - Thử nhập chính email của mình -> Hệ thống báo lỗi tự mời (`self-invite`).
-   - Nhập email bạn giả lập (`demo.friend@example.com`) kèm lời nhắn -> Hệ thống lưu `[ContentDb].[dbo].[EmailInvitations]`, đẩy sự kiện mã hóa AES-256-GCM qua Outbox/RabbitMQ và gửi email mời vào **Mailpit** (`http://localhost:8025`).
-4. Thử truy cập trực tiếp URL `/admin` bằng tài khoản User thường -> Guard chặn và điều hướng ra khỏi khu vực quản trị.
+   - Tab *Lịch sử quyên góp*: thấy giao dịch `GD-...`, badge `Monthly Pledge` (nếu chọn cam kết hằng tháng) và `TotalCharged` + phí 3%.
+   - Tab *Sự kiện tham gia*: thấy chương trình vừa đăng ký ở trạng thái **`Pending`** (thử đăng ký trùng lặp cùng chương trình sẽ bị chặn bởi Unique Index `(ProgrammeId, UserId)`).
+3. Thử truy cập trực tiếp URL `/admin` bằng tài khoản User thường -> Guard chặn và điều hướng ra khỏi khu vực quản trị.
 
-### Bước 6: Khu Quản trị Admin Portal & Hỗ trợ (~2.5 phút)
-1. Đăng xuất tài khoản User (minh họa xóa cookie/thu hồi phiên), đăng nhập bằng tài khoản **Admin**.
-2. Vào `/admin` xem **Dashboard tổng quan**, nhấn biểu tượng **Mailpit** ở sidebar Admin (chỉ tài khoản Admin mới thấy nút này) để minh họa khả năng kiểm tra hộp thư hệ thống nhanh.
-3. Vào `/admin/campaigns` -> nhấn *Tạo Chiến Dịch Mới* (`/admin/campaigns/new`) -> tạo và xuất bản chiến dịch demo -> xác nhận hiển thị ngay trong danh sách.
-4. Vào `/admin/queries` -> xem câu hỏi Help Centre và gửi phản hồi (trạng thái chuyển sang đã trả lời & đẩy email phản hồi qua Mailpit).
+### Bước 6: Khu Quản trị Admin Portal, Duyệt Tình nguyện viên & Hỗ trợ (~2.5 phút)
+1. Đăng xuất tài khoản User, đăng nhập bằng tài khoản **Admin**.
+2. Vào `/admin` xem **Dashboard tổng quan**, nhấn biểu tượng **Mailpit** ở sidebar Admin.
+3. Vào `/admin/programmes` -> mở danh sách đăng ký của chương trình vừa đăng ký -> nhấn **Duyệt** (hoặc **Từ chối** kèm lý do) -> hệ thống cập nhật trạng thái `Approved`/`Rejected`, lưu `ReviewedBy`/`ReviewedAt` và gửi email thông báo vào **Mailpit**.
+4. Vào `/admin/campaigns` -> tạo/duyệt chiến dịch demo -> xác nhận hiển thị công khai chỉ khi `Approved` & `Active`.
+5. Vào `/admin/queries` -> xem câu hỏi Help Centre, gửi phản hồi và tick *Đánh dấu đã giải quyết* (`Resolved`), sau đó minh họa nút **Mở lại câu hỏi (`Reopen`)** chuyển về `InProgress` và xóa `ResolvedAt`.
 
 ### Bước 7: Quên mật khẩu & Đặt lại mật khẩu (~1.5 phút)
 1. Đăng xuất khỏi Admin -> mở `/forgot-password` với email `demo.donor@example.com` (nhấn mạnh response chống dò tài khoản).

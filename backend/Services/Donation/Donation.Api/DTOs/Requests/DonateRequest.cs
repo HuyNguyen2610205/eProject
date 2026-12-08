@@ -33,6 +33,16 @@ public class DonateRequest : IValidatableObject
     [Range(1.00, 100000.00, ErrorMessage = "Số tiền quyên góp phải từ $1 đến $100.000 USD")]
     public decimal Amount { get; set; }
 
+    public bool CoverProcessingFee { get; set; } = false;
+
+    public bool IsAnonymous { get; set; } = false;
+
+    [MaxLength(30, ErrorMessage = "Tần suất đóng góp không hợp lệ")]
+    public string Frequency { get; set; } = "OneTime";
+
+    [MaxLength(50, ErrorMessage = "Phương thức thanh toán không hợp lệ")]
+    public string? PaymentMethod { get; set; } = "MockCard";
+
     [MaxLength(500, ErrorMessage = "Lời nhắn không vượt quá 500 ký tự")]
     public string? Notes { get; set; }
 
@@ -81,6 +91,23 @@ public class DonateRequest : IValidatableObject
             yield return new ValidationResult(
                 "Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.",
                 new[] { nameof(Cvv) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(PaymentMethod) &&
+            !string.Equals(PaymentMethod.Trim(), "MockCard", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return new ValidationResult(
+                "Hiện tại hệ thống chỉ hỗ trợ phương thức thanh toán giả lập MockCard.",
+                new[] { nameof(PaymentMethod) });
+        }
+
+        var freq = (Frequency ?? "OneTime").Trim();
+        if (!string.Equals(freq, "OneTime", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(freq, "MonthlyPledge", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return new ValidationResult(
+                "Tần suất đóng góp chỉ chấp nhận OneTime hoặc MonthlyPledge.",
+                new[] { nameof(Frequency) });
         }
     }
 }

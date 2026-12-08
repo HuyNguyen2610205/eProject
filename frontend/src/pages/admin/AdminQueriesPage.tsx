@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import axios from 'axios'
-import { useAdminQueriesQuery, useReplyQueryMutation } from '@/hooks/queries'
+import { useAdminQueriesQuery, useReplyQueryMutation, useReopenQueryMutation } from '@/hooks/queries'
 import { QueryResponse } from '@/types/content'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -165,6 +165,7 @@ export function AdminQueriesPage() {
   const { data: queries = [], isLoading, error: queryErr, refetch: fetchQueries } =
     useAdminQueriesQuery()
   const replyMutation = useReplyQueryMutation()
+  const reopenMutation = useReopenQueryMutation()
 
   const displayQueries = queries.length > 0 ? queries : DEFAULT_QUERIES
 
@@ -185,6 +186,24 @@ export function AdminQueriesPage() {
     setExpandedId(query.id)
     setReplyMessage('')
     setMarkAsResolved(false)
+  }
+
+  const handleReopen = (query: QueryResponse) => {
+    reopenMutation.mutate(
+      { id: query.id },
+      {
+        onSuccess: (response) => {
+          if (response.success) {
+            toast.success('Đã mở lại câu hỏi (InProgress).')
+          } else {
+            toast.error(response.message || 'Không thể mở lại câu hỏi.')
+          }
+        },
+        onError: (err) => {
+          toast.error(getErrorMessage(err, 'Không thể mở lại câu hỏi.'))
+        },
+      }
+    )
   }
 
   const handleReply = async (query: QueryResponse) => {
@@ -420,6 +439,21 @@ export function AdminQueriesPage() {
                         <span>{t('queries.actions.originalMessage')}</span>
                       </div>
                       <p className="whitespace-pre-line leading-relaxed text-stone-700 dark:text-stone-200">{q.message}</p>
+                      {normalizeStatus(q.status) === 'resolved' && q.resolvedAt && (
+                        <div className="mt-3 pt-2.5 border-t border-[#E2D9C8]/70 dark:border-[#28352D] flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+                          <span>Đã giải quyết lúc: {formatDate(q.resolvedAt)}</span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={reopenMutation.isPending}
+                            onClick={() => handleReopen(q)}
+                            className="h-7 rounded-lg border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 cursor-pointer"
+                          >
+                            Mở lại câu hỏi (Reopen)
+                          </Button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Previous Replies History */}

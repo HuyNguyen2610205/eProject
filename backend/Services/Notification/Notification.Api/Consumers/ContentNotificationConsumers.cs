@@ -73,77 +73,74 @@ public class QueryRepliedConsumer(
     }
 }
 
-public class FriendInvitationRequestedConsumer(
+public class ProgrammeRegistrationReviewedConsumer(
     IEmailSender emailSender,
     IOutboxPayloadProtector payloadProtector,
-    ILogger<FriendInvitationRequestedConsumer> logger,
-    INotificationDeduplicationStore deduplicationStore,
-    IOptions<AppOptions>? appOptions = null,
-    IConfiguration? configuration = null,
-    IHostEnvironment? environment = null) : IConsumer<FriendInvitationRequestedEvent>
+    ILogger<ProgrammeRegistrationReviewedConsumer> logger,
+    INotificationDeduplicationStore deduplicationStore) : IConsumer<ProgrammeRegistrationReviewedEvent>
 {
-    public async Task Consume(ConsumeContext<FriendInvitationRequestedEvent> context)
+    public async Task Consume(ConsumeContext<ProgrammeRegistrationReviewedEvent> context)
     {
         var msg = context.Message;
         await ConsumerIdempotencyHelper.ExecuteIdempotentlyAsync(
             context,
             deduplicationStore,
             logger,
-            nameof(FriendInvitationRequestedConsumer),
+            nameof(ProgrammeRegistrationReviewedConsumer),
             ct =>
             {
                 var messageId = context.MessageId ?? Guid.Empty;
-                var eventType = nameof(FriendInvitationRequestedEvent);
+                var eventType = nameof(ProgrammeRegistrationReviewedEvent);
                 var toEmail = payloadProtector.Unprotect(msg.ProtectedToEmail, messageId, eventType, msg.PayloadVersion);
-                var senderName = payloadProtector.Unprotect(msg.ProtectedSenderName, messageId, eventType, msg.PayloadVersion);
-                var personalMessage = payloadProtector.UnprotectOptional(msg.ProtectedMessage, messageId, eventType, msg.PayloadVersion);
+                var fullName = payloadProtector.Unprotect(msg.ProtectedFullName, messageId, eventType, msg.PayloadVersion);
+                var rejectionReason = string.IsNullOrWhiteSpace(msg.ProtectedRejectionReason)
+                    ? null
+                    : payloadProtector.Unprotect(msg.ProtectedRejectionReason, messageId, eventType, msg.PayloadVersion);
 
-                logger.LogInformation(
-                    "RabbitMQ Consumer: Đang xử lý email mời bạn bè MessageId={MessageId}, CorrelationId={CorrelationId}.",
-                    context.MessageId,
-                    context.CorrelationId);
+                var isApproved = string.Equals(msg.Status, "Approved", StringComparison.OrdinalIgnoreCase);
+                var safeName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(fullName) ? "Tình nguyện viên" : fullName.Trim());
+                var safeTitle = WebUtility.HtmlEncode(msg.ProgrammeTitle);
+                var safeReason = string.IsNullOrWhiteSpace(rejectionReason) ? null : WebUtility.HtmlEncode(rejectionReason.Trim());
 
-                var isDevelopment = environment?.IsDevelopment() ?? true;
-                var frontendBaseUrl = AppOptions.ResolveFrontendBaseUrl(
-                    appOptions?.Value.FrontendBaseUrl,
-                    configuration?["FRONTEND_BASE_URL"],
-                    isDevelopment);
+                var subject = isApproved
+                    ? $"[Give-AID] Đăng ký tình nguyện đã được phê duyệt: {msg.ProgrammeTitle}"
+                    : $"[Give-AID] Thông báo kết quả đăng ký tình nguyện: {msg.ProgrammeTitle}";
 
-                var safeSenderName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(senderName) ? "Một người bạn" : senderName.Trim());
-                var safeInviteUrl = WebUtility.HtmlEncode(frontendBaseUrl.TrimEnd('/') + "/register");
-                var messageSection = string.IsNullOrWhiteSpace(personalMessage)
-                    ? string.Empty
-                    : $@"
-    <div style=""background-color: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #0d9488; padding: 14px 16px; border-radius: 6px; margin: 18px 0;"">
-        <p style=""margin: 0 0 6px 0; font-size: 13px; color: #64748b;"">Lời nhắn từ {safeSenderName}:</p>
-        <p style=""margin: 0; color: #1e293b; line-height: 1.6; white-space: pre-wrap;"">{WebUtility.HtmlEncode(personalMessage.Trim())}</p>
-    </div>";
+                var statusHeading = isApproved
+                    ? "Đơn đăng ký tình nguyện của bạn đã được CHẤP THUẬN!"
+                    : "Rất tiếc, đơn đăng ký tình nguyện của bạn chưa được chấp thuận.";
+
+                var reasonHtml = (!isApproved && !string.IsNullOrWhiteSpace(safeReason))
+                    ? $@"<div style=""background-color:#fff1f2;border-left:4px solid #e11d48;padding:12px 16px;margin-bottom:20px;""><p style=""margin:0;color:#881337;""><strong>Lý do:</strong> {safeReason}</p></div>"
+                    : string.Empty;
 
                 var htmlBody = $@"
 <div style=""font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;"">
     <div style=""text-align: center; margin-bottom: 24px;"">
-        <h1 style=""color: #0d9488; margin: 0;"">Give-AID • Rooted Together</h1>
-        <p style=""color: #64748b; font-size: 14px; margin-top: 4px;"">Lời mời đồng hành cùng cộng đồng thiện nguyện</p>
+        <h1 style=""color: #0d9488; margin: 0;"">Give-AID Volunteer</h1>
+        <p style=""color: #64748b; font-size: 14px; margin-top: 4px;"">Thông báo xét duyệt đăng ký chương trình</p>
     </div>
-    <p style=""color: #334155; font-size: 15px; line-height: 1.6;"">
-        Xin chào,<br/><br/>
-        <strong>{safeSenderName}</strong> trân trọng mời bạn cùng tham gia <strong>Give-AID (Rooted Together)</strong> để khám phá và chung tay ủng hộ các chiến dịch nhân đạo minh bạch.
-    </p>
-    {messageSection}
-    <div style=""text-align: center; margin: 26px 0;"">
-        <a href=""{safeInviteUrl}"" target=""_blank"" rel=""noopener noreferrer"" style=""display: inline-block; background-color: #0d9488; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 600; padding: 13px 28px; border-radius: 6px;"">
-            Tham gia Give-AID ngay
-        </a>
+    <div style=""background-color: #f8fafc; border-left: 4px solid #0d9488; padding: 16px; margin-bottom: 20px;"">
+        <p style=""color: #334155; margin: 0 0 8px 0;"">Xin chào <strong>{safeName}</strong>,</p>
+        <p style=""color: #334155; margin: 0; line-height: 1.5;"">{statusHeading}</p>
+        <p style=""color: #334155; margin: 8px 0 0 0;"">Chương trình: <strong>{safeTitle}</strong></p>
     </div>
-    <p style=""color: #64748b; font-size: 12px; line-height: 1.5;"">
-        Nếu nút không hoạt động, hãy mở liên kết: <a href=""{safeInviteUrl}"" style=""color: #0d9488;"">{safeInviteUrl}</a>
+    {reasonHtml}
+    <p style=""color: #64748b; font-size: 13px; line-height: 1.5; margin-top: 24px;"">
+        Bạn có thể kiểm tra chi tiết trạng thái đăng ký trong trang Hồ sơ cá nhân (Profile) trên website Give-AID.
     </p>
 </div>";
+
+                logger.LogInformation(
+                    "RabbitMQ Consumer: Gửi email kết quả xét duyệt ({Status}) cho Programme={ProgrammeTitle}, MessageId={MessageId}.",
+                    msg.Status,
+                    msg.ProgrammeTitle,
+                    context.MessageId);
 
                 return emailSender.SendEmailAsync(new EmailSendRequest
                 {
                     ToEmail = toEmail,
-                    Subject = $"[Give-AID] {senderName.Trim()} mời bạn tham gia cộng đồng thiện nguyện",
+                    Subject = subject,
                     Body = htmlBody,
                     IsHtml = true
                 }, ct);

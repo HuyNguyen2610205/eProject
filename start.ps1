@@ -128,8 +128,22 @@ if (-not (Test-Path $envFile)) {
 
 $envMap = Load-DotEnv -EnvPath $envFile
 
-# Bảo toàn key cũ qua các lần restart; chỉ bổ sung 1 lần nếu .env cũ còn thiếu key mới của v2.2
+# Bảo toàn cấu hình cũ và lưu hostname RabbitMQ trước khi Compose có thể tạo lại container.
 $appendedEnvLines = @()
+$rabbitContainerName = docker ps -a --filter "name=^/giveaid-rabbitmq$" --format "{{.Names}}"
+if ($LASTEXITCODE -ne 0) { throw "Không thể kiểm tra container RabbitMQ hiện có." }
+if ($rabbitContainerName -eq "giveaid-rabbitmq") {
+    $currentRabbitHostname = ([string](docker inspect --format "{{.Config.Hostname}}" giveaid-rabbitmq)).Trim()
+    if ($LASTEXITCODE -ne 0 -or $currentRabbitHostname -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,62}$') {
+        throw "Không xác định được hostname RabbitMQ hiện có. Kiểm tra tên node trước khi tạo lại container."
+    }
+    if ([string]::IsNullOrWhiteSpace($env:GIVEAID_RABBITMQ_HOSTNAME)) {
+        $env:GIVEAID_RABBITMQ_HOSTNAME = $currentRabbitHostname
+        $appendedEnvLines += "GIVEAID_RABBITMQ_HOSTNAME=$currentRabbitHostname"
+    } elseif ($env:GIVEAID_RABBITMQ_HOSTNAME -cne $currentRabbitHostname) {
+        throw "GIVEAID_RABBITMQ_HOSTNAME không khớp container hiện có ($currentRabbitHostname). Sửa .env trước khi chạy lại."
+    }
+}
 if ([string]::IsNullOrWhiteSpace($envMap["OUTBOX_ENCRYPTION_KEY_ID"])) {
     $envMap["OUTBOX_ENCRYPTION_KEY_ID"] = "outbox-v1"
     $appendedEnvLines += "OUTBOX_ENCRYPTION_KEY_ID=outbox-v1"
@@ -156,7 +170,7 @@ if ([string]::IsNullOrWhiteSpace($envMap["REDIS_CONNECTION_STRING"])) {
 }
 if ($appendedEnvLines.Count -gt 0) {
     Add-Content -Path $envFile -Value ("`r`n" + ($appendedEnvLines -join "`r`n")) -Encoding UTF8
-    Write-Host "   + Đã bổ sung key v2.2 (OUTBOX_ENCRYPTION_KEY / DONATION_FINGERPRINT_KEY) vào .env hiện có." -ForegroundColor DarkCyan
+    Write-Host "   + Đã bổ sung cấu hình còn thiếu vào .env hiện có." -ForegroundColor DarkCyan
 }
 
 $devJwtSecret = $envMap["JWT_SECRET"]
@@ -205,8 +219,6 @@ $devConfigs = @{
             TrackingWindowMinutes = 1
             AuthPermitLimit = 300
             AuthWindowMinutes = 1
-            InvitationPermitLimit = 50
-            InvitationWindowMinutes = 1
         }
     }
     "$RootDir\backend\Services\Identity\Identity.Api\appsettings.Development.json" = @{
@@ -232,11 +244,6 @@ $devConfigs = @{
         InternalSecret = $devInternalSecret
         OutboxEncryption = $outboxConfig
         RabbitMq = $rmqConfig
-        Redis = $redisConfig
-        RateLimiting = @{
-            InvitationPermitLimit = 50
-            InvitationWindowMinutes = 1
-        }
     }
     "$RootDir\backend\Services\Notification\Notification.Api\appsettings.Development.json" = @{
         Logging = @{ LogLevel = @{ Default = "Information"; "Microsoft.AspNetCore" = "Warning" } }

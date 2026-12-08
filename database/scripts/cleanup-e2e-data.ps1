@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$TestRunId = $env:E2E_TEST_RUN_ID,
     [string]$Environment = $(if (-not [string]::IsNullOrWhiteSpace($env:ASPNETCORE_ENVIRONMENT)) { $env:ASPNETCORE_ENVIRONMENT } elseif (-not [string]::IsNullOrWhiteSpace($env:DOTNET_ENVIRONMENT)) { $env:DOTNET_ENVIRONMENT } else { "Development" }),
     [switch]$CleanupEnabled,
@@ -102,6 +102,7 @@ DECLARE @DeletedUsers int = 0;
 DECLARE @DeletedDonations int = 0;
 DECLARE @DeletedCauses int = 0;
 DECLARE @DeletedRegistrations int = 0;
+DECLARE @DeletedQueries int = 0;
 DECLARE @DeletedInvitations int = 0;
 
 BEGIN TRANSACTION;
@@ -144,6 +145,15 @@ END
 
 IF DB_ID(N'ContentDb') IS NOT NULL
 BEGIN
+    IF OBJECT_ID(N'[ContentDb].[dbo].[Queries]', N'U') IS NOT NULL
+    BEGIN
+        DELETE FROM [ContentDb].[dbo].[Queries]
+        WHERE [Email] LIKE N'%' + @UserDomainSuffix
+          AND CHARINDEX(@EmailToken, [Email]) > 0
+          AND [Subject] = N'E2E Query ' + @RunId;
+        SET @DeletedQueries = @@ROWCOUNT;
+    END
+
     IF OBJECT_ID(N'[ContentDb].[dbo].[ProgrammeRegistrations]', N'U') IS NOT NULL
     BEGIN
         DELETE FROM [ContentDb].[dbo].[ProgrammeRegistrations]
@@ -168,6 +178,7 @@ PRINT N'IdentityDb.AspNetUsers=' + CAST(@DeletedUsers AS nvarchar(20));
 PRINT N'DonationDb.Donations=' + CAST(@DeletedDonations AS nvarchar(20));
 PRINT N'DonationDb.Causes=' + CAST(@DeletedCauses AS nvarchar(20));
 PRINT N'ContentDb.ProgrammeRegistrations=' + CAST(@DeletedRegistrations AS nvarchar(20));
+PRINT N'ContentDb.Queries=' + CAST(@DeletedQueries AS nvarchar(20));
 PRINT N'ContentDb.EmailInvitations=' + CAST(@DeletedInvitations AS nvarchar(20));
 "@
 

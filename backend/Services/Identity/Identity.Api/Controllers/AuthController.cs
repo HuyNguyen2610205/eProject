@@ -222,6 +222,9 @@ public class AuthController : ControllerBase
             return BadRequest(result);
         }
 
+        // BIZ-21: Xóa HttpOnly Refresh Token Cookie & CSRF Cookie sau khi đổi mật khẩu
+        ClearAuthCookies();
+
         return Ok(result);
     }
 

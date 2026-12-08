@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import i18n from '@/i18n'
 import { authService } from '@/services/authService'
 import { setOnSessionExpiredCallback } from '@/services/apiClient'
 import { tokenStorage } from '@/lib/tokenStorage'
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         })
         setIsAuthenticated(true)
       } else {
-        throw new Error(response.message || 'Không thể lấy thông tin người dùng')
+        throw new Error(response.message || i18n.t('common:authMessages.fetchProfileFailed'))
       }
     } catch {
       tokenStorage.clearTokens()
@@ -59,7 +60,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       const response = await authService.login(credentials)
       if (!response.success || !response.data) {
-        throw new Error(response.message || 'Đăng nhập không thành công')
+        throw new Error(response.message || i18n.t('common:authMessages.loginFailed'))
       }
 
       const { accessToken, csrfToken, userId, email, fullName, roles, permissions } = response.data
@@ -117,7 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       const response = await authService.register(credentials)
       if (response && response.success === false) {
-        throw new Error(response.message || 'Đăng ký không thành công')
+        throw new Error(response.message || i18n.t('common:authMessages.registerFailed'))
       }
     },
     []

@@ -523,9 +523,12 @@ public class AuthService : IAuthService
         user.UpdatedAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
 
-        _logger.LogInformation("Người dùng {Email} (UserId: {UserId}) đã đổi mật khẩu thành công.", user.Email, user.Id);
+        // BIZ-21: Thu hồi toàn bộ Refresh Token của mọi phiên/thiết bị sau khi đổi mật khẩu thành công
+        await RevokeAllTokensAsync(user.Id);
 
-        return ApiResponse<bool>.Ok(true, "Đổi mật khẩu thành công.");
+        _logger.LogInformation("Người dùng (UserId: {UserId}) đã đổi mật khẩu thành công và thu hồi toàn bộ phiên.", user.Id);
+
+        return ApiResponse<bool>.Ok(true, "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.");
     }
 
     public async Task<ApiResponse<object>> ForgotPasswordAsync(ForgotPasswordRequest request)

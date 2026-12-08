@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Campaign, Donation } from '@/types/charity'
-import { INITIAL_CAMPAIGNS, CAMPAIGN_ID_TO_CAUSE_ID } from '@/data/initialCharityData'
 import { useCausesQuery } from '@/hooks/queries'
 import { queryKeys } from '@/constants/queryKeys'
+import { mapCauseToCampaignViewModel } from '@/utils/campaignAdapter'
 
 interface DonationModalContextType {
   isDonationModalOpen: boolean
   selectedCampaignId?: string
   initialAmount: number
   campaigns: Campaign[]
+  isLoadingCampaigns: boolean
+  isCampaignsError: boolean
   donations: Donation[]
   openDonationModal: (campaignId?: string, amount?: number) => void
   closeDonationModal: () => void
@@ -23,7 +25,7 @@ export const DonationModalContext = createContext<DonationModalContextType | und
 
 export function DonationModalProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient()
-  const { data: causesData } = useCausesQuery(false)
+  const { data: causesData, isLoading: isLoadingCampaigns, isError: isCampaignsError } = useCausesQuery(false)
 
   const [isDonationModalOpen, setIsDonationModalOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | undefined>(undefined)
@@ -31,24 +33,14 @@ export function DonationModalProvider({ children }: { children: React.ReactNode 
   const [localOverrides, setLocalOverrides] = useState<Record<string, Partial<Campaign>>>({})
   const [donations, setDonations] = useState<Donation[]>([])
 
-  // Số liệu quyên góp (raisedAmount/donorsCount) luôn đồng bộ phản ứng với React Query cache
+  // BIZ-F01: Nguồn dữ liệu chính duy nhất từ Backend API (/api/donations/campaigns)
   const campaigns = useMemo(() => {
-    const causeMap = new Map((causesData ?? []).map((c) => [c.id, c]))
-    return INITIAL_CAMPAIGNS.map((camp) => {
-      let merged = { ...camp }
-      const causeId = CAMPAIGN_ID_TO_CAUSE_ID[camp.id]
-      if (causeId && causeMap.has(causeId)) {
-        const liveCause = causeMap.get(causeId)!
-        merged = {
-          ...merged,
-          raisedAmount: Number(liveCause.totalRaised) || 0,
-          donorsCount: Number(liveCause.totalDonationsCount) || 0,
-        }
+    return (causesData ?? []).map((cause) => {
+      const mapped = mapCauseToCampaignViewModel(cause)
+      if (localOverrides[mapped.id]) {
+        return { ...mapped, ...localOverrides[mapped.id] }
       }
-      if (localOverrides[camp.id]) {
-        merged = { ...merged, ...localOverrides[camp.id] }
-      }
-      return merged
+      return mapped
     })
   }, [causesData, localOverrides])
 
@@ -105,6 +97,8 @@ export function DonationModalProvider({ children }: { children: React.ReactNode 
         selectedCampaignId,
         initialAmount,
         campaigns,
+        isLoadingCampaigns,
+        isCampaignsError,
         donations,
         openDonationModal,
         closeDonationModal,

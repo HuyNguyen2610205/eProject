@@ -10,6 +10,10 @@ public class CauseResponse
     public string? IconUrl { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsActive { get; set; }
+    public bool IsArchived { get; set; }
+    public decimal FundingGoal { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
     public string ApprovalStatus { get; set; } = "Approved";
     public Guid? CreatorUserId { get; set; }
     public int DisplayOrder { get; set; }

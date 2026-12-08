@@ -317,8 +317,6 @@ public sealed partial class GiveAidPlatformFixture : IAsyncLifetime
             builder.UseSetting("RateLimiting:TrackingWindowMinutes", "1");
             builder.UseSetting("RateLimiting:EmailActionPermitLimit", "100");
             builder.UseSetting("RateLimiting:EmailActionWindowMinutes", "5");
-            builder.UseSetting("RateLimiting:InvitationPermitLimit", "100");
-            builder.UseSetting("RateLimiting:InvitationWindowMinutes", "1");
 
             if (extraSettings != null)
             {

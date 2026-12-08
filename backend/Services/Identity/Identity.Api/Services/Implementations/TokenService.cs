@@ -31,7 +31,8 @@ public class TokenService : ITokenService
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
             new(JwtRegisteredClaimNames.Jti, jti),
-            new("name", user.FullName ?? user.UserName ?? string.Empty)
+            new("name", user.FullName ?? user.UserName ?? string.Empty),
+            new("email_verified", user.EmailConfirmed ? "true" : "false")
         };
 
         foreach (var role in roles)

@@ -14,4 +14,6 @@ public interface IDonationService
     Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20);
     Task<ApiResponse<DonationSummaryResponse>> GetDonationSummaryAsync();
     Task<ApiResponse<List<DonationResponse>>> GetAllDonationsAsync(string? status = null, int? causeId = null, int page = 1, int pageSize = 20);
+    Task<PagedResult<DonorSummaryResponse>> GetDonorsAsync(DonorDirectoryQuery request, CancellationToken cancellationToken);
+    Task<PagedResult<DonorGiftResponse>?> GetDonorGiftsAsync(Guid id, int page, int pageSize, CancellationToken cancellationToken);
 }

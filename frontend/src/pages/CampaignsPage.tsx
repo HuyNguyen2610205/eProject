@@ -28,7 +28,13 @@ export function CampaignsPage() {
   const isVi = i18n.language?.startsWith('vi')
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  const { campaigns, donations, refreshCampaigns } = useDonationModal()
+  const {
+    campaigns,
+    donations,
+    isLoadingCampaigns,
+    isCampaignsError,
+    refreshCampaigns,
+  } = useDonationModal()
 
   useEffect(() => {
     void refreshCampaigns()
@@ -164,7 +170,7 @@ export function CampaignsPage() {
             <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-8 pt-8 border-t border-white/15 max-w-xl">
               <div>
                 <span className="font-serif text-2xl sm:text-4xl font-bold text-earth-light block">
-                  {campaigns.length > 0 ? `${campaigns.length}+` : '24+'}
+                  {campaigns.length}
                 </span>
                 <span className="text-xs text-sage/80 mt-1 block font-medium">
                   {t('hero.statCampaigns')}
@@ -172,7 +178,7 @@ export function CampaignsPage() {
               </div>
               <div>
                 <span className="font-serif text-2xl sm:text-4xl font-bold text-leaf block">
-                  15,000+
+                  {campaigns.reduce((sum, c) => sum + (c.donorsCount || 0), 0).toLocaleString()}
                 </span>
                 <span className="text-xs text-sage/80 mt-1 block font-medium">
                   {t('hero.statDonors')}
@@ -293,7 +299,7 @@ export function CampaignsPage() {
                       <span className="flex items-center gap-1.5 text-forest dark:text-leaf font-semibold">
                         <Users className="w-3.5 h-3.5" />
                         {t('spotlight.donorsJoined', {
-                          count: spotlightCampaign.donorsCount || 428,
+                          count: spotlightCampaign.donorsCount ?? 0,
                         })}
                       </span>
                       <span className="text-earth dark:text-earth-light font-bold">
@@ -436,6 +442,25 @@ export function CampaignsPage() {
                 className="mt-2 px-6 py-2.5 rounded-full border border-forest text-xs font-semibold uppercase tracking-wider text-forest dark:text-leaf hover:bg-forest hover:text-white transition cursor-pointer"
               >
                 {t('empty.reset', { defaultValue: 'Reset filters' })}
+              </button>
+            </div>
+          ) : isLoadingCampaigns ? (
+            <div className="py-16 text-center bg-white dark:bg-[#1A231E] rounded-3xl border border-ink/5 dark:border-white/10">
+              <p className="text-sm text-ink/60 dark:text-cream/60">
+                {isVi ? 'Đang tải danh sách chiến dịch...' : 'Loading campaigns...'}
+              </p>
+            </div>
+          ) : isCampaignsError ? (
+            <div className="py-16 text-center bg-white dark:bg-[#1A231E] rounded-3xl border border-rose-200 dark:border-rose-800 space-y-3">
+              <p className="text-sm text-rose-600 dark:text-rose-400">
+                {isVi ? 'Không thể tải danh sách chiến dịch.' : 'Unable to load campaigns.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refreshCampaigns()}
+                className="px-5 py-2 rounded-full bg-forest text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                {isVi ? 'Thử lại' : 'Try Again'}
               </button>
             </div>
           ) : (

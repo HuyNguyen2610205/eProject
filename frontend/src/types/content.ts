@@ -46,6 +46,16 @@ export interface QueryReply {
   createdAt: string
 }
 
+export interface QueryStatusHistory {
+  id: number
+  queryId: number
+  fromStatus?: string | null
+  toStatus: string
+  actorUserId?: string | null
+  reason?: string | null
+  createdAt: string
+}
+
 /** Câu hỏi gửi lên Help Centre (FR-06, FR-11, FR-24) */
 export interface QueryResponse {
   id: number
@@ -59,6 +69,7 @@ export interface QueryResponse {
   createdAt: string
   resolvedAt?: string | null
   replies: QueryReply[]
+  statusHistories?: QueryStatusHistory[]
 }
 
 /** Body trả lời câu hỏi Help Centre */
@@ -132,7 +143,7 @@ export interface AboutPageUpdateRequest {
 /** Đăng ký tham gia chương trình của user (FR-20) */
 export interface RegisterProgrammeRequest {
   fullName: string
-  email: string
+  email?: string
   phone?: string | null
   motivation?: string | null
 }
@@ -148,6 +159,9 @@ export interface ProgrammeRegistration {
   motivation?: string | null
   status: string
   registeredAt: string
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+  rejectionReason?: string | null
 }
 
 /** Body tạo / cập nhật chương trình sự kiện (FR-10) */
@@ -176,19 +190,4 @@ export interface NgoRequest {
   isActive: boolean
   displayOrder: number
   causeIds?: number[]
-}
-
-/** Gửi lời mời bạn bè tham gia nền tảng (R-06 / FR-07) */
-export interface SendInvitationRequest {
-  recipientEmail: string
-  message?: string | null
-}
-
-export interface InvitationResponse {
-  id: number
-  senderName: string
-  recipientEmail: string
-  message?: string | null
-  status: string
-  sentAt: string
 }

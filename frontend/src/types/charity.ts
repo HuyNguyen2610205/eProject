@@ -25,6 +25,7 @@ export interface CampaignUpdate {
 
 export interface Campaign {
   id: string
+  causeId?: number
   slug?: string
   title: string
   subtitle: string
@@ -37,6 +38,8 @@ export interface Campaign {
   raisedAmount: number
   donorsCount: number
   daysLeft: number
+  startDate?: string | null
+  endDate?: string | null
   coverImage: string
   galleryImages: string[]
   organizer: {
@@ -63,11 +66,11 @@ export interface Donation {
   tipAmount: number
   totalAmount: number
   date: string
-  frequency: 'once' | 'monthly'
-  paymentMethod: 'card' | 'apple_pay' | 'bank' | 'paypal' | 'bank_transfer'
+  frequency: 'once' | 'monthly' | 'monthly_pledge'
+  paymentMethod: 'card' | 'MockCard' | 'apple_pay' | 'bank' | 'paypal' | 'bank_transfer'
   isAnonymous: boolean
   comment?: string
-  status: 'completed' | 'recurring' | 'refunded'
+  status: 'completed' | 'failed' | 'recurring' | 'refunded'
   receiptNumber: string
   cardLastFour?: string
 }

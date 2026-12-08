@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ROUTES } from '@/routes/route-paths'
 import { useAuth } from '@/hooks/useAuth'
@@ -116,6 +116,7 @@ const FALLBACK_PROGRAMMES: Programme[] = [
 export function ProgrammesPage() {
   const { i18n } = useTranslation()
   const isVi = i18n.language?.startsWith('vi')
+  const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
 
   const { data: programmesData, isLoading: isLoadingProgrammes } = useProgrammesQuery()
@@ -145,17 +146,44 @@ export function ProgrammesPage() {
   useModalDismiss(!!viewingProgramme, () => setViewingProgramme(null))
   useModalDismiss(!!registeringProgramme, () => setRegisteringProgramme(null))
 
-  const handleOpenRegisterModal = (p: Programme) => {
-    setRegisteringProgramme(p)
-    if (isAuthenticated && user) {
-      setVolunteerName(user.fullName || '')
-      setVolunteerEmail(user.email || '')
-      setVolunteerPhone(user.phoneNumber || '')
-    } else {
-      setVolunteerName('')
-      setVolunteerEmail('')
-      setVolunteerPhone('')
+  const isRegistrationClosed = (p: Programme) => {
+    const normalized = p.status.toLowerCase()
+    if (normalized === 'completed' || normalized === 'cancelled' || normalized === 'archived') {
+      return true
     }
+    if (p.endDate) {
+      const end = new Date(p.endDate)
+      const today = new Date()
+      today.setUTCHours(0, 0, 0, 0)
+      if (!Number.isNaN(end.getTime()) && end < today) {
+        return true
+      }
+    }
+    return false
+  }
+
+  const handleOpenRegisterModal = (p: Programme) => {
+    if (isRegistrationClosed(p)) {
+      toast.error(
+        isVi
+          ? 'Chương trình đã kết thúc hoặc ngừng nhận đăng ký.'
+          : 'This programme is closed for registration.'
+      )
+      return
+    }
+    if (!isAuthenticated || !user) {
+      toast.info(
+        isVi
+          ? 'Vui lòng đăng nhập để đăng ký tham gia chương trình.'
+          : 'Please log in to register as a volunteer.'
+      )
+      navigate(ROUTES.LOGIN)
+      return
+    }
+    setRegisteringProgramme(p)
+    setVolunteerName(user.fullName || '')
+    setVolunteerEmail(user.email || '')
+    setVolunteerPhone(user.phoneNumber || '')
     setVolunteerMotivation('')
   }
 
@@ -406,6 +434,7 @@ export function ProgrammesPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredProgrammes.map((prog) => {
                 const isUpcoming = prog.status.toLowerCase() === 'upcoming'
+                const isClosed = isRegistrationClosed(prog)
                 const isCompleted = prog.status.toLowerCase() === 'completed'
 
                 return (
@@ -515,13 +544,15 @@ export function ProgrammesPage() {
                             {isVi ? 'Chi tiết' : 'Details'}
                           </button>
 
-                          {isCompleted ? (
+                          {isClosed ? (
                             <button
                               type="button"
                               disabled
                               className="py-2.5 px-3 bg-sage/60 dark:bg-white/5 text-ink/40 dark:text-cream/40 text-center text-xs font-semibold rounded-full cursor-not-allowed"
                             >
-                              {isVi ? 'Đã khép lại' : 'Completed'}
+                              {isCompleted
+                                ? isVi ? 'Đã khép lại' : 'Completed'
+                                : isVi ? 'Ngừng nhận đơn' : 'Closed'}
                             </button>
                           ) : (
                             <button
@@ -703,7 +734,7 @@ export function ProgrammesPage() {
 
               {/* Action Buttons */}
               <div className="pt-2 flex gap-3 text-xs font-bold uppercase tracking-wider">
-                {viewingProgramme.status.toLowerCase() !== 'completed' && (
+                {!isRegistrationClosed(viewingProgramme) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -782,9 +813,9 @@ export function ProgrammesPage() {
                   <input
                     type="email"
                     required
+                    readOnly
                     value={volunteerEmail}
-                    onChange={(e) => setVolunteerEmail(e.target.value)}
-                    className="w-full px-4 py-2.5 text-sm border border-sage dark:border-white/10 bg-[#FAF8F5] dark:bg-white/5 text-ink dark:text-cream rounded-xl focus:border-forest focus:outline-none transition-colors"
+                    className="w-full px-4 py-2.5 text-sm border border-sage dark:border-white/10 bg-sage/30 dark:bg-white/5 text-ink/75 dark:text-cream/75 rounded-xl cursor-not-allowed focus:outline-none"
                     placeholder="email@example.com"
                   />
                 </div>

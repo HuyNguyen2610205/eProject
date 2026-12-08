@@ -69,7 +69,7 @@ const EMPTY_FORM: NgoFormState = {
 export function AdminNgosPage() {
   const { t } = useTranslation(['admin', 'common'])
   const { data: ngos = [], isLoading: isNgosLoading, error: ngosErr, refetch: fetchData } =
-    useNgosQuery()
+    useNgosQuery(true)
   const { data: causes = [], isLoading: isCausesLoading } = useCausesQuery(true)
 
   const createMutation = useCreateNgoMutation()

@@ -1,10 +1,12 @@
 {
   "sidebar": {
+    "members": "Members",
     "managementGroup": "Management",
     "supportGroup": "Support & CMS",
     "dashboard": "Dashboard",
     "campaigns": "Campaigns",
     "donations": "Donations",
+    "philanthropistRequests": "Philanthropist Requests",
     "volunteers": "Volunteers",
     "programmes": "Programmes",
     "ngos": "NGO Partners",
@@ -167,6 +169,55 @@
     }
   },
   "donations": {
+    "directory": {
+      "label": "Donor directory",
+      "tableLabel": "Donor results",
+      "anonymous": "Anonymous donor",
+      "search": "Donor name or email",
+      "find": "Search",
+      "allTiers": "All tiers",
+      "allDates": "Any time",
+      "days_one": "Last {{count}} day",
+      "days_other": "Last {{count}} days",
+      "export": "Export CSV",
+      "exporting": "Exporting…",
+      "exportError": "Could not export the donor directory. Please try again.",
+      "loadError": "Could not load the donor directory.",
+      "historyError": "Could not load this donor’s history.",
+      "empty": "No donors match the current filters.",
+      "history": "Successful contributions",
+      "columns": {
+        "name": "Donor",
+        "email": "Email",
+        "total": "Total donated",
+        "gifts": "Contributions",
+        "average": "Average gift",
+        "frequency": "Frequency",
+        "tier": "Tier",
+        "lastGiftAt": "Latest contribution",
+        "lastGiftAmount": "Latest amount"
+      },
+      "tiers": {
+        "Gold": "Gold",
+        "Silver": "Silver",
+        "Bronze": "Bronze",
+        "Supporter": "Supporter"
+      },
+      "frequencies": {
+        "OneTime": "One-time",
+        "MonthlyPledge": "Monthly pledge",
+        "Mixed": "One-time and monthly pledge"
+      }
+    },
+    "ledger": {
+      "label": "Transaction ledger",
+      "loadError": "Could not load donation transactions.",
+      "exportPage": "Export this page",
+      "code": "Transaction code",
+      "copy": "Copy transaction code",
+      "copyError": "Could not copy the transaction code.",
+      "receipt": "View donation receipt"
+    },
     "title": "Donor & Donation Management",
     "subtitle": "Complete audit trail of philanthropic contributions, payment methods, and donor tiers.",
     "exportCsv": "Export CSV",
@@ -227,6 +278,57 @@
       "refund": "Process Refund"
     },
     "empty": "No donations matching current criteria."
+  },
+  "pagination": {
+    "label": "Results pagination",
+    "summary_one": "Page {{page}} of {{pages}} · {{count}} result",
+    "summary_other": "Page {{page}} of {{pages}} · {{count}} results",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "members": {
+    "tableLabel": "Member results",
+    "search": "Name or email",
+    "find": "Search",
+    "lockFilter": "Account lock",
+    "all": "All accounts",
+    "unlocked": "Unlocked",
+    "requests": "Philanthropist requests",
+    "export": "Export CSV",
+    "exporting": "Exporting…",
+    "exportError": "Could not export members. Please try again.",
+    "loadError": "Could not load members.",
+    "empty": "No members match the current filters.",
+    "columns": {
+      "name": "Member",
+      "email": "Email",
+      "roles": "Roles",
+      "status": "Status",
+      "createdAt": "Joined",
+      "actions": "Actions"
+    },
+    "roles": {
+      "User": "Member",
+      "Philanthropist": "Philanthropist",
+      "Admin": "Administrator"
+    },
+    "status": {
+      "locked": "Locked",
+      "inactive": "Inactive",
+      "active": "Active",
+      "unverified": "Email unverified"
+    },
+    "changeRole": "Change role for {{name}}",
+    "changeRoleLabel": "Change role",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "confirm": {
+      "role": "Replace the current roles for {{name}} with {{role}}?",
+      "lock": "Lock the account for {{name}}?",
+      "unlock": "Unlock the account for {{name}}?"
+    },
+    "updated": "Updated the account for {{name}}.",
+    "updateError": "Could not update the account for {{name}}. Please try again."
   },
   "volunteers": {
     "title": "Volunteer Management",
@@ -616,5 +718,63 @@
     "answered": "In Progress",
     "resolved": "Resolved",
     "closed": "Closed"
+  },
+  "philanthropistRequests": {
+    "breadcrumbParent": "User Management",
+    "breadcrumbCurrent": "Philanthropist Verification",
+    "title": "Philanthropist Verification & Access",
+    "subtitle": "Review applications and verify organizations or individual donors before granting campaign proposal and certificate privileges.",
+    "refresh": "Refresh",
+    "kpi": {
+      "total": "Total Requests",
+      "pending": "Pending Review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "searchPlaceholder": "Search by email, full name, organization, or bio...",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "loading": "Loading verification requests...",
+    "emptyTitle": "No requests found",
+    "emptyDesc": "No philanthropist applications match the current filter.",
+    "individual": "Individual Donor",
+    "noName": "Name not updated",
+    "submittedAt": "Submitted:",
+    "emailLabel": "Account Email",
+    "taxIdLabel": "Tax ID / National ID",
+    "notProvided": "Not provided",
+    "websiteLabel": "Website / Portal",
+    "externalLink": "External Link",
+    "bioLabel": "Philanthropic Background & Motivation",
+    "adminNotesLabel": "Admin Notes:",
+    "roleHint": "Approving will automatically grant the Philanthropist role.",
+    "rejectBtn": "Reject",
+    "approveBtn": "Approve & Grant Philanthropist",
+    "reapproveBtn": "Re-review & Approve",
+    "approvedDone": "Role granted in system",
+    "status": {
+      "approved": "Approved",
+      "approvedCompact": "Approved",
+      "rejected": "Rejected",
+      "pending": "Pending Review",
+      "pendingCompact": "Pending"
+    },
+    "prompts": {
+      "confirmApprove": "Confirm approving and granting \"Philanthropist\" role to {{email}}?",
+      "defaultApproveNote": "Application verified and approved for official Philanthropist partner status.",
+      "rejectReason": "Enter rejection reason for {{email}}:",
+      "defaultRejectReason": "Information is incomplete or does not meet review criteria."
+    },
+    "messages": {
+      "loadError": "Unable to load philanthropist applications.",
+      "approveSuccess": "Approved and granted Philanthropist role to {{email}}!",
+      "approveError": "Unable to approve application.",
+      "rejectInfo": "Rejected application from {{email}}.",
+      "rejectError": "Unable to reject application."
+    }
   }
 }

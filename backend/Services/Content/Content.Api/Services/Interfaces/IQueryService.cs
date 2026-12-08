@@ -9,4 +9,5 @@ public interface IQueryService
     Task<ApiResponse<QueryResponse>> GetQueryByIdAsync(int id);
     Task<ApiResponse<List<QueryResponse>>> GetUserQueriesAsync(Guid userId);
     Task<ApiResponse<QueryResponse>> ReplyToQueryAsync(int id, ReplyQueryRequest request, Guid responderUserId);
+    Task<ApiResponse<QueryResponse>> ReopenQueryAsync(int id, Guid adminUserId, string? reason = null);
 }

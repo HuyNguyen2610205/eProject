@@ -28,6 +28,15 @@ public class Cause
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsArchived { get; set; } = false;
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal FundingGoal { get; set; } = 50000m;
+
+    public DateTime? StartDate { get; set; }
+
+    public DateTime? EndDate { get; set; }
+
     [MaxLength(50)]
     public string ApprovalStatus { get; set; } = "Approved";
 

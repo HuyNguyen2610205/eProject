@@ -3,10 +3,16 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
+import { useCauseDetailQuery } from '@/hooks/queries'
 import { ROUTES } from '@/routes/route-paths'
 import { useDonationModal } from '@/context/DonationModalContext'
 import { Campaign } from '@/types/charity'
 import { calculateProgress, formatCurrency } from '@/utils/charityCalculations'
+import {
+  isCampaignBeforeStart,
+  isCampaignExpired,
+  mapCauseToCampaignViewModel,
+} from '@/utils/campaignAdapter'
 import {
   MapPin,
   Users,
@@ -81,28 +87,63 @@ export function CampaignDetailsPage() {
 
   const [copied, setCopied] = useState(false)
   const [selectedTier, setSelectedTier] = useState<number | null>(null)
+  const { data: liveCauseDetail, isError: isCauseDetailError } = useCauseDetailQuery(idOrSlug)
 
   useEffect(() => {
     void refreshCampaigns()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [idOrSlug, refreshCampaigns])
 
-  // Tìm campaign theo id hoặc slug
-  const campaign = useMemo<Campaign>(() => {
-    if (!idOrSlug) return campaigns[0]
-    const found = campaigns.find(
-      (c) =>
-        c.id.toLowerCase() === idOrSlug.toLowerCase() ||
-        c.slug?.toLowerCase() === idOrSlug.toLowerCase() ||
-        c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === idOrSlug.toLowerCase()
+  // Tìm campaign theo id hoặc slug; không fallback về campaigns[0] khi Backend báo 404/không public
+  const matchedLocalCampaign = useMemo<Campaign | null>(() => {
+    if (!idOrSlug) return campaigns[0] ?? null
+    return (
+      campaigns.find(
+        (c) =>
+          c.id.toLowerCase() === idOrSlug.toLowerCase() ||
+          c.slug?.toLowerCase() === idOrSlug.toLowerCase() ||
+          c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === idOrSlug.toLowerCase()
+      ) ?? null
     )
-    return found || campaigns[0]
   }, [campaigns, idOrSlug])
 
-  // Lấy 2 chiến dịch liên quan
+  const campaign = useMemo<Campaign | null>(() => {
+    if (isCauseDetailError) return null
+    if (liveCauseDetail) {
+      return mapCauseToCampaignViewModel(liveCauseDetail)
+    }
+    return matchedLocalCampaign
+  }, [isCauseDetailError, liveCauseDetail, matchedLocalCampaign])
+
+  // Lấy 2 chiến dịch liên quan (đặt trước early return để đảm bảo thứ tự React Hooks)
   const relatedCampaigns = useMemo(() => {
+    if (!campaign) return []
     return campaigns.filter((c) => c.id !== campaign.id).slice(0, 2)
-  }, [campaigns, campaign.id])
+  }, [campaigns, campaign])
+
+  if (!campaign) {
+    return (
+      <div className="min-h-screen bg-cream text-ink font-sans flex items-center justify-center px-6 py-24 dark:bg-[#121713] dark:text-[#ECF2EA]">
+        <div className="max-w-md text-center space-y-4">
+          <h1 className="serif text-3xl font-bold">
+            {isVi ? 'Không tìm thấy chiến dịch' : 'Campaign Not Found'}
+          </h1>
+          <p className="text-sm text-ink/70 dark:text-[#ECF2EA]/70">
+            {isVi
+              ? 'Chiến dịch này không tồn tại, chưa được phê duyệt hoặc đang tạm ngừng tiếp nhận quyên góp.'
+              : 'This campaign does not exist, is awaiting approval, or is currently inactive.'}
+          </p>
+          <Link
+            to={ROUTES.CAMPAIGNS}
+            className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest/90 transition"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            {isVi ? 'Quay lại danh sách chiến dịch' : 'Back to Campaigns'}
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   const progress = calculateProgress(campaign.raisedAmount, campaign.goalAmount)
 
@@ -136,6 +177,15 @@ export function CampaignDetailsPage() {
   }
 
   const handleDonate = (amount?: number) => {
+    if (!campaign) return
+    if (isCampaignBeforeStart(campaign.startDate)) {
+      toast.error(isVi ? 'Chiến dịch chưa đến ngày bắt đầu nhận quyên góp.' : 'This campaign has not started yet.')
+      return
+    }
+    if (isCampaignExpired(campaign.endDate) || campaign.status !== 'active') {
+      toast.error(isVi ? 'Chiến dịch đã kết thúc hoặc tạm ngừng nhận quyên góp.' : 'This campaign is closed for donations.')
+      return
+    }
     const targetAmount = amount || 50
     if (!isAuthenticated) {
       toast.info(isVi ? 'Vui lòng đăng nhập hoặc tạo tài khoản để ủng hộ chiến dịch.' : 'Please sign in or create an account to donate.')

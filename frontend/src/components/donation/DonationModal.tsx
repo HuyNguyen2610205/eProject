@@ -6,17 +6,15 @@ import {
   ShieldCheck,
   CheckCircle2,
   CreditCard,
-  Landmark,
   ArrowRight,
   Printer,
   Sparkles,
-  QrCode,
   User,
 } from 'lucide-react'
 import { ROUTES } from '@/routes/route-paths'
 import { Campaign, Donation } from '@/types/charity'
-import { CAMPAIGN_ID_TO_CAUSE_ID } from '@/data/initialCharityData'
 import { calculateEstimatedImpact, calculatePlatformFee, formatCurrency } from '@/utils/charityCalculations'
+import { resolveNumericCauseId } from '@/utils/campaignResolution'
 import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
 import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
@@ -56,10 +54,10 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(
     initialCampaignId || (campaigns[0]?.id ?? 'general')
   )
-  const [frequency, setFrequency] = useState<'once' | 'monthly'>('once')
+  const [frequency, setFrequency] = useState<'once' | 'monthly_pledge'>('once')
   const [amount, setAmount] = useState<number>(initialAmount)
   const [customAmount, setCustomAmount] = useState<string>('')
-  const [coverFee, setCoverFee] = useState<boolean>(true)
+  const [coverFee, setCoverFee] = useState<boolean>(false)
 
   // Donor Details
   const [donorName, setDonorName] = useState<string>('')
@@ -68,8 +66,8 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   const [isAnonymous, setIsAnonymous] = useState<boolean>(false)
   const [comment, setComment] = useState<string>('')
 
-  // Payment State
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'apple_pay' | 'bank'>('card')
+  // Payment State (MockCard only)
+  const [paymentMethod] = useState<'card'>('card')
   const [cardHolder, setCardHolder] = useState<string>('NGUYEN VAN HAO TAM')
   const [cardNumber, setCardNumber] = useState<string>('4242 4242 4242 4242')
   const [cardExp, setCardExp] = useState<string>('12/28')
@@ -148,39 +146,45 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
   const handleCompleteDonation = async (e: React.FormEvent) => {
     e.preventDefault()
-    const cleanCard = paymentMethod === 'card' ? cardNumber.replace(/[\s-]/g, '') : '4242424242424242'
-    const cleanExp = paymentMethod === 'card' ? cardExp.trim() : '12/28'
-    const cleanCvv = paymentMethod === 'card' ? cardCvc.trim() : '123'
+    const cleanCard = cardNumber.replace(/[\s-]/g, '')
+    const cleanExp = cardExp.trim()
+    const cleanCvv = cardCvc.trim()
 
-    if (paymentMethod === 'card') {
-      if (!isValidLuhn(cleanCard)) {
-        toast.error(i18n.language.startsWith('en') ? 'Invalid 16-digit Luhn card number.' : 'Số thẻ phải gồm 16 chữ số đạt chuẩn Luhn.')
-        return
-      }
-      if (!isValidExpiryDate(cleanExp)) {
-        toast.error(i18n.language.startsWith('en') ? 'Card has expired or expiry date is invalid.' : 'Thẻ đã hết hạn hoặc định dạng MM/YY không hợp lệ.')
-        return
-      }
-      if (!isValidCvv(cleanCvv)) {
-        toast.error(i18n.language.startsWith('en') ? 'CVV must be 3 or 4 digits.' : 'Mã CVV phải gồm 3 hoặc 4 chữ số.')
-        return
-      }
+    if (!isValidLuhn(cleanCard)) {
+      toast.error(i18n.language.startsWith('en') ? 'Invalid 16-digit Luhn card number.' : 'Số thẻ phải gồm 16 chữ số đạt chuẩn Luhn.')
+      return
+    }
+    if (!isValidExpiryDate(cleanExp)) {
+      toast.error(i18n.language.startsWith('en') ? 'Card has expired or expiry date is invalid.' : 'Thẻ đã hết hạn hoặc định dạng MM/YY không hợp lệ.')
+      return
+    }
+    if (!isValidCvv(cleanCvv)) {
+      toast.error(i18n.language.startsWith('en') ? 'CVV must be 3 or 4 digits.' : 'Mã CVV phải gồm 3 hoặc 4 chữ số.')
+      return
+    }
+
+    const selectedCampaignObj = campaigns.find((c) => c.id === selectedCampaignId)
+    const causeIdNum = resolveNumericCauseId(selectedCampaignObj)
+    if (!causeIdNum) {
+      toast.error(
+        i18n.language.startsWith('en')
+          ? 'Selected campaign is invalid. Please choose a valid campaign.'
+          : 'Chiến dịch được chọn không hợp lệ. Vui lòng chọn lại chiến dịch.'
+      )
+      return
     }
 
     setIsSubmitting(true)
-
-    const causeIdNum = CAMPAIGN_ID_TO_CAUSE_ID[selectedCampaignId] || parseInt(selectedCampaignId, 10) || 1
-    const finalDonorName = isAnonymous
-      ? (i18n.language.startsWith('en') ? 'Anonymous Supporter' : 'Nhà hảo tâm ẩn danh')
-      : donorName.trim()
+    const realDonorName = donorName.trim()
+    const apiFrequency = frequency === 'monthly_pledge' ? 'MonthlyPledge' : 'OneTime'
 
     const idempotencyKey = getOrCreateKey({
       causeId: causeIdNum,
       amount: activeAmount,
-      donorName: finalDonorName,
+      donorName: realDonorName,
       donorEmail: donorEmail.trim(),
       donorPhone: donorPhone.trim(),
-      notes: comment.trim(),
+      notes: `${comment.trim()}|fee:${coverFee}|anon:${isAnonymous}|freq:${apiFrequency}`,
       paymentMethod: 'MockCard',
       cardLastFour: cleanCard.slice(-4),
     })
@@ -188,10 +192,14 @@ export const DonationModal: React.FC<DonationModalProps> = ({
     try {
       const response = await donationService.donate({
         causeId: causeIdNum,
-        donorName: finalDonorName,
+        donorName: realDonorName,
         donorEmail: donorEmail.trim(),
         donorPhone: donorPhone.trim() || undefined,
         amount: activeAmount,
+        coverProcessingFee: coverFee,
+        isAnonymous,
+        frequency: apiFrequency,
+        paymentMethod: 'MockCard',
         notes: comment.trim() || undefined,
         idempotencyKey,
         cardHolderName: cardHolder.trim() || 'NGUYEN VAN HAO TAM',
@@ -200,7 +208,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         cvv: cleanCvv,
       })
 
-      if (!response.success || !response.data) {
+      if (!response.success || !response.data || response.data.status !== 'Successful') {
         resetKey()
         const isEnglish = i18n.language.startsWith('en')
         toast.error(response.message || (isEnglish ? 'Donation failed' : 'Giao dịch quyên góp không thành công'))
@@ -215,15 +223,15 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         id: `don-${response.data.id}`,
         campaignId: selectedCampaignId,
         campaignTitle,
-        donorName: finalDonorName,
-        donorEmail: donorEmail.trim(),
-        donorPhone: donorPhone.trim() || undefined,
-        amount: activeAmount,
-        tipAmount: fee,
-        totalAmount: total,
+        donorName: isAnonymous ? (i18n.language.startsWith('en') ? 'Anonymous Supporter' : 'Nhà hảo tâm ẩn danh') : response.data.donorName,
+        donorEmail: response.data.donorEmail,
+        donorPhone: response.data.donorPhone || undefined,
+        amount: response.data.amount,
+        tipAmount: response.data.processingFee ?? 0,
+        totalAmount: response.data.totalCharged ?? response.data.amount,
         date: response.data.createdAt || new Date().toISOString(),
         frequency,
-        paymentMethod,
+        paymentMethod: 'MockCard',
         isAnonymous,
         comment: comment.trim() || undefined,
         status: 'completed',
@@ -241,7 +249,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
       if (rateLimitMessage) {
         toast.error(rateLimitMessage)
       } else if (axios.isAxiosError(err)) {
-        if (err.response && [400, 409, 422].includes(err.response.status)) {
+        if (err.response && [400, 402, 409, 422].includes(err.response.status)) {
           resetKey()
         }
         const msg = err.response?.data?.message || err.response?.data?.errors?.[0]
@@ -348,16 +356,23 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFrequency('monthly')}
+                  onClick={() => setFrequency('monthly_pledge')}
                   className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    frequency === 'monthly'
+                    frequency === 'monthly_pledge'
                       ? 'bg-[#3A674F] text-white shadow-xs'
                       : 'text-[#57423B] dark:text-[#A1B0A4] hover:text-[#171D18] dark:hover:text-[#ECF2EA]'
                   }`}
                 >
-                  {i18n.language.startsWith('en') ? 'Monthly Patron (Sustained)' : 'Bảo trợ định kỳ hàng tháng'}
+                  {i18n.language.startsWith('en') ? 'Monthly Pledge' : 'Monthly Pledge (Cam kết)'}
                 </button>
               </div>
+              {frequency === 'monthly_pledge' && (
+                <p className="mt-1.5 text-[11px] text-[#57423B] dark:text-[#A1B0A4]">
+                  {i18n.language.startsWith('en')
+                    ? 'Commitment only — no automatic monthly charge will be made.'
+                    : 'Chỉ là cam kết đóng góp hằng tháng, hệ thống chưa tự động trừ tiền.'}
+                </p>
+              )}
             </div>
 
             {/* Preset Amounts */}
@@ -544,53 +559,15 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         {/* Step 3: Payment Method & Review */}
         {step === 3 && (
           <form onSubmit={handleCompleteDonation} className="p-6 space-y-4">
-            {/* Payment Method Selector */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  resetKey()
-                  setPaymentMethod('card')
-                }}
-                className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  paymentMethod === 'card'
-                    ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
-                    : 'border-[#DEC0B7] dark:border-[#2C362F] bg-white dark:bg-[#1A221C] text-[#57423B] dark:text-[#A1B0A4]'
-                }`}
-              >
-                <CreditCard className="w-4 h-4 text-[#9F3C16]" />
-                <span>{i18n.language.startsWith('en') ? 'Credit Card' : 'Thẻ ngân hàng'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetKey()
-                  setPaymentMethod('apple_pay')
-                }}
-                className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  paymentMethod === 'apple_pay'
-                    ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
-                    : 'border-[#DEC0B7] dark:border-[#2C362F] bg-white dark:bg-[#1A221C] text-[#57423B] dark:text-[#A1B0A4]'
-                }`}
-              >
-                <QrCode className="w-4 h-4 text-[#9F3C16]" />
-                <span>VietQR / MoMo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetKey()
-                  setPaymentMethod('bank')
-                }}
-                className={`py-2.5 px-2 text-xs font-bold rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                  paymentMethod === 'bank'
-                    ? 'border-[#9F3C16] bg-[#9F3C16]/10 text-[#9F3C16] dark:text-[#FFB59C] ring-1 ring-[#9F3C16]'
-                    : 'border-[#DEC0B7] dark:border-[#2C362F] bg-white dark:bg-[#1A221C] text-[#57423B] dark:text-[#A1B0A4]'
-                }`}
-              >
-                <Landmark className="w-4 h-4 text-[#9F3C16]" />
-                <span>{i18n.language.startsWith('en') ? 'Bank Transfer' : 'Chuyển khoản'}</span>
-              </button>
+            {/* Payment Method Selector (MockCard only) */}
+            <div className="rounded-xl border border-[#9F3C16] bg-[#9F3C16]/10 p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#9F3C16] dark:text-[#FFB59C]">
+                <CreditCard className="w-4 h-4" />
+                <span>{i18n.language.startsWith('en') ? 'Mock Card (Simulated Payment)' : 'Mock Card (Thanh toán giả lập)'}</span>
+              </div>
+              <span className="text-[10px] font-medium text-[#57423B] dark:text-[#A1B0A4]">
+                {i18n.language.startsWith('en') ? 'Mock Payment — No real charge' : 'Không thu tiền thật'}
+              </span>
             </div>
 
             {/* Card Inputs */}
@@ -666,36 +643,6 @@ export const DonationModal: React.FC<DonationModalProps> = ({
               </div>
             )}
 
-            {paymentMethod === 'apple_pay' && (
-              <div className="p-4 rounded-2xl bg-white dark:bg-[#1A221C] border border-[#DEC0B7] dark:border-[#2C362F] text-center space-y-2">
-                <div className="w-28 h-28 mx-auto bg-[#EFF5ED] dark:bg-[#202821] rounded-2xl flex items-center justify-center border border-[#DEC0B7]/50">
-                  <QrCode className="w-16 h-16 text-[#3A674F]" />
-                </div>
-                <p className="text-xs text-[#57423B] dark:text-[#A1B0A4]">
-                  {i18n.language.startsWith('en')
-                    ? 'Scan QR Code with banking app or e-wallet to complete donation.'
-                    : 'Quét mã VietQR trên bất kỳ ứng dụng ngân hàng hoặc ví điện tử.'}
-                </p>
-              </div>
-            )}
-
-            {paymentMethod === 'bank' && (
-              <div className="p-3.5 rounded-2xl bg-white dark:bg-[#1A221C] border border-[#DEC0B7] dark:border-[#2C362F] text-xs space-y-1.5">
-                <div className="flex justify-between py-1 border-b border-[#DEC0B7]/40 dark:border-[#2C362F]">
-                  <span className="text-[#57423B] dark:text-[#A1B0A4]">{i18n.language.startsWith('en') ? 'Bank:' : 'Ngân hàng:'}</span>
-                  <span className="font-bold text-[#171D18] dark:text-[#ECF2EA]">Vietcombank</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-[#DEC0B7]/40 dark:border-[#2C362F]">
-                  <span className="text-[#57423B] dark:text-[#A1B0A4]">{i18n.language.startsWith('en') ? 'Account Number:' : 'Số tài khoản:'}</span>
-                  <span className="font-mono font-bold text-[#9F3C16] dark:text-[#FFB59C]">0011 0026 8888</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-[#DEC0B7]/40 dark:border-[#2C362F]">
-                  <span className="text-[#57423B] dark:text-[#A1B0A4]">{i18n.language.startsWith('en') ? 'Account Name:' : 'Chủ tài khoản:'}</span>
-                  <span className="font-semibold text-[#171D18] dark:text-[#ECF2EA]">QUY ROOTED TOGETHER NGO VIETNAM</span>
-                </div>
-              </div>
-            )}
-
             {/* Financial Summary */}
             <div className="bg-[#EFF5ED] dark:bg-[#1A221C] p-3.5 rounded-2xl space-y-1.5 text-xs border border-[#DEC0B7] dark:border-[#2C362F]">
               <div className="flex justify-between text-[#57423B] dark:text-[#A1B0A4]">
@@ -709,7 +656,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                 </div>
               )}
               <div className="flex justify-between text-sm font-bold text-[#171D18] dark:text-[#ECF2EA] pt-1.5 border-t border-[#DEC0B7] dark:border-[#2C362F]">
-                <span>{i18n.language.startsWith('en') ? 'Total Authorized' : 'Tổng thanh toán'} {frequency === 'monthly' ? (i18n.language.startsWith('en') ? '(Monthly)' : '(Hàng tháng)') : ''}:</span>
+                <span>{i18n.language.startsWith('en') ? 'Total Authorized (Mock)' : 'Tổng thanh toán (Mock)'} {frequency === 'monthly_pledge' ? '(Monthly Pledge)' : ''}:</span>
                 <span className="text-[#9F3C16] dark:text-[#FFB59C] font-serif text-base">{formatCurrency(total, i18n.language)}</span>
               </div>
             </div>

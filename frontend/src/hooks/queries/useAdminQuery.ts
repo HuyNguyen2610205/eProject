@@ -22,9 +22,7 @@ export function useLockUserMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, days }: { id: string; days?: number }) => adminService.lockUser(id, days),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   })
 }
 
@@ -32,9 +30,7 @@ export function useUnlockUserMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => adminService.unlockUser(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   })
 }
 
@@ -56,6 +52,17 @@ export function useReplyQueryMutation() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: ReplyQueryRequest }) =>
       contentService.replyQuery(id, data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.queries.all() })
+    },
+  })
+}
+
+export function useReopenQueryMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
+      contentService.reopenQuery(id, reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.queries.all() })
     },

@@ -79,4 +79,11 @@ public class ProgrammeRegistration
     public string Status { get; set; } = "Pending";
 
     public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;
+
+    public Guid? ReviewedBy { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    [MaxLength(500)]
+    public string? RejectionReason { get; set; }
 }

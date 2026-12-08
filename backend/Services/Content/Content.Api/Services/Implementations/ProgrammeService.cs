@@ -2,6 +2,7 @@ using Content.Api.Data;
 using Content.Api.Data.Entities;
 using Content.Api.DTOs;
 using Content.Api.Services.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -15,22 +16,30 @@ public class ProgrammeService : IProgrammeService
     private readonly ContentDbContext _dbContext;
     private readonly ILogger<ProgrammeService> _logger;
     private readonly IMemoryCache _cache;
+    private readonly INotificationClient? _notificationClient;
 
-    public ProgrammeService(ContentDbContext dbContext, ILogger<ProgrammeService> logger, IMemoryCache cache)
+    public ProgrammeService(
+        ContentDbContext dbContext,
+        ILogger<ProgrammeService> logger,
+        IMemoryCache cache,
+        INotificationClient? notificationClient = null)
     {
         _dbContext = dbContext;
         _logger = logger;
         _cache = cache;
+        _notificationClient = notificationClient;
     }
 
     public async Task<ApiResponse<List<ProgrammeResponse>>> GetAllProgrammesAsync(
         string? status = null,
         string? category = null,
         int? ngoId = null,
-        bool? isFeatured = null)
+        bool? isFeatured = null,
+        bool includeHidden = false)
     {
-        // Chỉ cache truy vấn mặc định (không filter) — path truy vấn nhiều nhất của trang chủ
-        var useCache = string.IsNullOrWhiteSpace(status)
+        // Chỉ cache truy vấn mặc định public (không filter)
+        var useCache = !includeHidden
+            && string.IsNullOrWhiteSpace(status)
             && string.IsNullOrWhiteSpace(category)
             && !ngoId.HasValue
             && !isFeatured.HasValue;
@@ -43,6 +52,11 @@ public class ProgrammeService : IProgrammeService
         var query = _dbContext.Programmes
             .AsNoTracking()
             .AsQueryable();
+
+        if (!includeHidden)
+        {
+            query = query.Where(p => p.Ngo != null && p.Ngo.IsActive && p.Status != "Archived");
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -96,11 +110,18 @@ public class ProgrammeService : IProgrammeService
         return ApiResponse<List<ProgrammeResponse>>.Ok(programmes);
     }
 
-    public async Task<ApiResponse<ProgrammeResponse>> GetProgrammeByIdAsync(int id)
+    public async Task<ApiResponse<ProgrammeResponse>> GetProgrammeByIdAsync(int id, bool includeHidden = false)
     {
-        var programme = await _dbContext.Programmes
+        var query = _dbContext.Programmes
             .AsNoTracking()
-            .Where(p => p.Id == id)
+            .Where(p => p.Id == id);
+
+        if (!includeHidden)
+        {
+            query = query.Where(p => p.Ngo != null && p.Ngo.IsActive && p.Status != "Archived");
+        }
+
+        var programme = await query
             .Select(p => new ProgrammeResponse
             {
                 Id = p.Id,
@@ -132,6 +153,16 @@ public class ProgrammeService : IProgrammeService
 
     public async Task<ApiResponse<ProgrammeResponse>> CreateProgrammeAsync(CreateProgrammeRequest request)
     {
+        if (request.EndDate < request.StartDate)
+        {
+            return ApiResponse<ProgrammeResponse>.Fail("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
+        }
+
+        if (!ProgrammeStatuses.TryNormalize(request.Status, out var normalizedStatus))
+        {
+            return ApiResponse<ProgrammeResponse>.Fail("Trạng thái chương trình không hợp lệ.");
+        }
+
         var ngoExists = await _dbContext.Ngos.AnyAsync(n => n.Id == request.NgoId && n.IsActive);
         if (!ngoExists)
         {
@@ -148,7 +179,7 @@ public class ProgrammeService : IProgrammeService
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             ImageUrl = request.ImageUrl?.Trim(),
-            Status = string.IsNullOrWhiteSpace(request.Status) ? "Upcoming" : request.Status.Trim(),
+            Status = normalizedStatus,
             IsFeatured = request.IsFeatured,
             CreatedAt = DateTime.UtcNow
         };
@@ -158,11 +189,21 @@ public class ProgrammeService : IProgrammeService
 
         _logger.LogInformation("Đã tạo chương trình mới: {Title} (ID: {Id})", programme.Title, programme.Id);
         _cache.Remove(ProgrammesCacheKey);
-        return await GetProgrammeByIdAsync(programme.Id);
+        return await GetProgrammeByIdAsync(programme.Id, includeHidden: true);
     }
 
     public async Task<ApiResponse<ProgrammeResponse>> UpdateProgrammeAsync(int id, UpdateProgrammeRequest request)
     {
+        if (request.EndDate < request.StartDate)
+        {
+            return ApiResponse<ProgrammeResponse>.Fail("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
+        }
+
+        if (!ProgrammeStatuses.TryNormalize(request.Status, out var normalizedStatus))
+        {
+            return ApiResponse<ProgrammeResponse>.Fail("Trạng thái chương trình không hợp lệ.");
+        }
+
         var programme = await _dbContext.Programmes.FindAsync(id);
         if (programme == null)
         {
@@ -183,7 +224,7 @@ public class ProgrammeService : IProgrammeService
         programme.StartDate = request.StartDate;
         programme.EndDate = request.EndDate;
         programme.ImageUrl = request.ImageUrl?.Trim();
-        programme.Status = request.Status.Trim();
+        programme.Status = normalizedStatus;
         programme.IsFeatured = request.IsFeatured;
         programme.UpdatedAt = DateTime.UtcNow;
 
@@ -191,15 +232,29 @@ public class ProgrammeService : IProgrammeService
 
         _logger.LogInformation("Đã cập nhật chương trình: {Title} (ID: {Id})", programme.Title, programme.Id);
         _cache.Remove(ProgrammesCacheKey);
-        return await GetProgrammeByIdAsync(programme.Id);
+        return await GetProgrammeByIdAsync(programme.Id, includeHidden: true);
     }
 
     public async Task<ApiResponse<bool>> DeleteProgrammeAsync(int id)
     {
-        var programme = await _dbContext.Programmes.FindAsync(id);
+        var programme = await _dbContext.Programmes
+            .Include(p => p.Registrations)
+            .Include(p => p.Galleries)
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (programme == null)
         {
             return ApiResponse<bool>.Fail("Không tìm thấy chương trình.");
+        }
+
+        if (programme.Registrations.Any() || programme.Galleries.Any())
+        {
+            programme.Status = "Archived";
+            programme.UpdatedAt = DateTime.UtcNow;
+            await _dbContext.SaveChangesAsync();
+            _cache.Remove(ProgrammesCacheKey);
+
+            _logger.LogInformation("Chương trình {Id} có dữ liệu liên quan, đã chuyển sang Archived để bảo toàn lịch sử.", id);
+            return ApiResponse<bool>.Ok(true, "Chương trình đã có dữ liệu đăng ký hoặc thư viện ảnh nên đã được lưu trữ (Archived) thay vì xóa vật lý.");
         }
 
         _dbContext.Programmes.Remove(programme);
@@ -213,40 +268,42 @@ public class ProgrammeService : IProgrammeService
     public async Task<ApiResponse<ProgrammeRegistrationResponse>> RegisterProgrammeAsync(
         int programmeId,
         RegisterProgrammeRequest request,
-        Guid? userId = null)
+        Guid userId,
+        string userEmail)
     {
-        var programme = await _dbContext.Programmes.FindAsync(programmeId);
-        if (programme == null)
+        if (userId == Guid.Empty || string.IsNullOrWhiteSpace(userEmail))
         {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình không tồn tại.");
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Vui lòng đăng nhập bằng tài khoản đã xác thực email.");
         }
 
-        if (programme.Status == "Completed" || programme.Status == "Cancelled")
+        var programme = await _dbContext.Programmes
+            .Include(p => p.Ngo)
+            .FirstOrDefaultAsync(p => p.Id == programmeId);
+        if (programme == null || programme.Ngo == null || !programme.Ngo.IsActive)
         {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình này đã kết thúc hoặc bị hủy, không còn nhận đăng ký.");
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình không tồn tại hoặc tổ chức chủ trì đã tạm ngừng hoạt động.");
         }
 
-        var cleanEmail = request.Email.Trim().ToLowerInvariant();
-
-        // 1. Chống đăng ký trùng lặp nếu User đã đăng nhập
-        if (userId.HasValue)
+        if (programme.Status == "Completed" || programme.Status == "Cancelled" || programme.Status == "Archived")
         {
-            var alreadyRegisteredUser = await _dbContext.ProgrammeRegistrations
-                .AnyAsync(r => r.ProgrammeId == programmeId && r.UserId == userId.Value);
-
-            if (alreadyRegisteredUser)
-            {
-                return ApiResponse<ProgrammeRegistrationResponse>.Fail("Bạn đã đăng ký tham gia chương trình này trước đó.");
-            }
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình này đã kết thúc, bị hủy hoặc đã lưu trữ, không còn nhận đăng ký.");
         }
 
-        // 2. Chống đăng ký trùng lặp theo Email
-        var alreadyRegisteredEmail = await _dbContext.ProgrammeRegistrations
-            .AnyAsync(r => r.ProgrammeId == programmeId && r.Email == cleanEmail);
-
-        if (alreadyRegisteredEmail)
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (todayUtc > programme.EndDate)
         {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Địa chỉ email này đã được sử dụng để đăng ký chương trình.");
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình đã hết hạn đăng ký.");
+        }
+
+        var cleanEmail = userEmail.Trim().ToLowerInvariant();
+
+        // Chống đăng ký trùng lặp theo (ProgrammeId, UserId)
+        var alreadyRegisteredUser = await _dbContext.ProgrammeRegistrations
+            .AnyAsync(r => r.ProgrammeId == programmeId && r.UserId == userId);
+
+        if (alreadyRegisteredUser)
+        {
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Bạn đã đăng ký tham gia chương trình này trước đó.");
         }
 
         var registration = new ProgrammeRegistration
@@ -262,25 +319,73 @@ public class ProgrammeService : IProgrammeService
         };
 
         _dbContext.ProgrammeRegistrations.Add(registration);
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            _dbContext.ChangeTracker.Clear();
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Bạn đã đăng ký tham gia chương trình này trước đó.");
+        }
+
+        _logger.LogInformation("Đăng ký chương trình thành công: UserId {UserId} cho Programme ID: {ProgrammeId}", userId, programmeId);
+
+        return ApiResponse<ProgrammeRegistrationResponse>.Ok(
+            MapRegistration(registration, programme.Title),
+            "Đăng ký tham gia chương trình thành công! Đơn của bạn đang chờ Quản trị viên xét duyệt.");
+    }
+
+    public async Task<ApiResponse<ProgrammeRegistrationResponse>> ReviewRegistrationAsync(
+        int registrationId,
+        bool approved,
+        Guid adminUserId,
+        string? rejectionReason = null)
+    {
+        var registration = await _dbContext.ProgrammeRegistrations
+            .Include(r => r.Programme)
+            .FirstOrDefaultAsync(r => r.Id == registrationId);
+
+        if (registration == null)
+        {
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Không tìm thấy đơn đăng ký tình nguyện.");
+        }
+
+        if (!string.Equals(registration.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Đơn đăng ký này đã được xử lý trước đó.");
+        }
+
+        var nextStatus = approved ? "Approved" : "Rejected";
+        var cleanReason = approved || string.IsNullOrWhiteSpace(rejectionReason) ? null : rejectionReason.Trim();
+
+        registration.Status = nextStatus;
+        registration.ReviewedBy = adminUserId;
+        registration.ReviewedAt = DateTime.UtcNow;
+        registration.RejectionReason = cleanReason;
+
+        if (_notificationClient != null)
+        {
+            await _notificationClient.SendProgrammeRegistrationReviewedEmailAsync(
+                registration.Email,
+                registration.FullName,
+                registration.Programme?.Title ?? "Programme",
+                nextStatus,
+                cleanReason);
+        }
+
         await _dbContext.SaveChangesAsync();
 
-        _logger.LogInformation("Đăng ký chương trình thành công: {Email} cho Programme ID: {ProgrammeId}", cleanEmail, programmeId);
+        _logger.LogInformation(
+            "Admin {AdminId} đã {Action} đơn đăng ký tình nguyện #{RegistrationId} (ProgrammeId={ProgrammeId}).",
+            adminUserId,
+            nextStatus,
+            registration.Id,
+            registration.ProgrammeId);
 
-        var response = new ProgrammeRegistrationResponse
-        {
-            Id = registration.Id,
-            ProgrammeId = registration.ProgrammeId,
-            ProgrammeTitle = programme.Title,
-            UserId = registration.UserId,
-            FullName = registration.FullName,
-            Email = registration.Email,
-            Phone = registration.Phone,
-            Motivation = registration.Motivation,
-            Status = registration.Status,
-            RegisteredAt = registration.RegisteredAt
-        };
-
-        return ApiResponse<ProgrammeRegistrationResponse>.Ok(response, "Đăng ký tham gia chương trình thành công! Chúng tôi sẽ liên hệ lại với bạn sớm nhất.");
+        return ApiResponse<ProgrammeRegistrationResponse>.Ok(
+            MapRegistration(registration, registration.Programme?.Title ?? string.Empty),
+            approved ? "Đã phê duyệt đơn đăng ký tình nguyện." : "Đã từ chối đơn đăng ký tình nguyện.");
     }
 
     public async Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetProgrammeRegistrationsAsync(int programmeId)
@@ -301,20 +406,22 @@ public class ProgrammeService : IProgrammeService
                 Phone = r.Phone,
                 Motivation = r.Motivation,
                 Status = r.Status,
-                RegisteredAt = r.RegisteredAt
+                RegisteredAt = r.RegisteredAt,
+                ReviewedBy = r.ReviewedBy,
+                ReviewedAt = r.ReviewedAt,
+                RejectionReason = r.RejectionReason
             })
             .ToListAsync();
 
         return ApiResponse<List<ProgrammeRegistrationResponse>>.Ok(registrations);
     }
 
-    public async Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId, string? email = null)
+    public async Task<ApiResponse<List<ProgrammeRegistrationResponse>>> GetUserRegistrationsAsync(Guid userId)
     {
-        var cleanEmail = email?.Trim().ToLowerInvariant();
         var registrations = await _dbContext.ProgrammeRegistrations
             .AsNoTracking()
             .Include(r => r.Programme)
-            .Where(r => r.UserId == userId || (!string.IsNullOrEmpty(cleanEmail) && r.Email.ToLower() == cleanEmail))
+            .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.RegisteredAt)
             .Select(r => new ProgrammeRegistrationResponse
             {
@@ -327,10 +434,55 @@ public class ProgrammeService : IProgrammeService
                 Phone = r.Phone,
                 Motivation = r.Motivation,
                 Status = r.Status,
-                RegisteredAt = r.RegisteredAt
+                RegisteredAt = r.RegisteredAt,
+                ReviewedBy = r.ReviewedBy,
+                ReviewedAt = r.ReviewedAt,
+                RejectionReason = r.RejectionReason
             })
             .ToListAsync();
 
         return ApiResponse<List<ProgrammeRegistrationResponse>>.Ok(registrations);
+    }
+
+    private static ProgrammeRegistrationResponse MapRegistration(ProgrammeRegistration r, string programmeTitle) => new()
+    {
+        Id = r.Id,
+        ProgrammeId = r.ProgrammeId,
+        ProgrammeTitle = programmeTitle,
+        UserId = r.UserId,
+        FullName = r.FullName,
+        Email = r.Email,
+        Phone = r.Phone,
+        Motivation = r.Motivation,
+        Status = r.Status,
+        RegisteredAt = r.RegisteredAt,
+        ReviewedBy = r.ReviewedBy,
+        ReviewedAt = r.ReviewedAt,
+        RejectionReason = r.RejectionReason
+    };
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
+    {
+        Exception? current = ex.InnerException;
+        while (current != null)
+        {
+            if (current is SqlException sqlEx && (sqlEx.Number == 2601 || sqlEx.Number == 2627))
+            {
+                return true;
+            }
+
+            if (string.Equals(current.GetType().Name, "SqliteException", StringComparison.Ordinal))
+            {
+                var prop = current.GetType().GetProperty("SqliteErrorCode");
+                if (prop?.GetValue(current) is int code && code == 19)
+                {
+                    return true;
+                }
+            }
+
+            current = current.InnerException;
+        }
+
+        return false;
     }
 }

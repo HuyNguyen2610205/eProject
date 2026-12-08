@@ -55,7 +55,10 @@ erDiagram
         nvarchar Email "nvarchar(256)"
         nvarchar Phone "nvarchar(50)"
         nvarchar Motivation "nvarchar(1000)"
-        nvarchar Status "nvarchar(50)"
+        nvarchar Status "nvarchar(50) Pending | Approved | Rejected"
+        uniqueidentifier ReviewedBy "Nullable Admin UserId"
+        datetime2 ReviewedAt "Nullable UTC review timestamp"
+        nvarchar RejectionReason "nvarchar(500) Nullable"
         datetime2 RegisteredAt
     }
 
@@ -99,7 +102,7 @@ erDiagram
         nvarchar Phone "nvarchar(50)"
         nvarchar Subject "nvarchar(250)"
         nvarchar Message "nvarchar(max)"
-        nvarchar Status "Pending | Answered | Resolved"
+        nvarchar Status "Open | InProgress | Resolved"
         datetime2 CreatedAt
         datetime2 ResolvedAt
     }
@@ -112,15 +115,14 @@ erDiagram
         datetime2 CreatedAt
     }
 
-    EmailInvitations {
+    QueryStatusHistories {
         int Id PK "IDENTITY"
-        uniqueidentifier SenderUserId "IX_EmailInvitations_SenderUserId (Logical ref IdentityDb)"
-        nvarchar SenderName "nvarchar(150) NOT NULL"
-        nvarchar SenderEmail "nvarchar(256) NOT NULL"
-        nvarchar RecipientEmail "nvarchar(256) NOT NULL"
-        nvarchar Message "nvarchar(1000) Nullable"
-        nvarchar Status "Queued | Sent | Failed (CK_EmailInvitations_Status)"
-        datetime2 SentAt
+        int QueryId FK
+        nvarchar FromStatus "nvarchar(50) Nullable"
+        nvarchar ToStatus "nvarchar(50) NOT NULL"
+        uniqueidentifier ActorUserId "Nullable logical ref IdentityDb"
+        nvarchar Reason "nvarchar(500) Nullable"
+        datetime2 CreatedAt
     }
 
     InboxState {
@@ -158,8 +160,9 @@ erDiagram
     Ngos ||--o{ NgoCauses : "participates"
     Causes ||--o{ NgoCauses : "tagged"
     Ngos ||--o{ Programmes : "organizes (ON DELETE CASCADE)"
-    Programmes ||--o{ ProgrammeRegistrations : "registers (ON DELETE CASCADE)"
+    Programmes ||--o{ ProgrammeRegistrations : "registers (ON DELETE NO ACTION)"
     Programmes ||--o{ Galleries : "showcases (ON DELETE SET NULL)"
     Queries ||--o{ QueryReplies : "replied_by (ON DELETE CASCADE)"
+    Queries ||--o{ QueryStatusHistories : "transitions (ON DELETE CASCADE)"
     OutboxState ||--o{ OutboxMessage : "batches"
     InboxState ||--o{ OutboxMessage : "tracks"

@@ -114,23 +114,30 @@ export function FooterSection({
 
         {/* Col 4: Stay connected / Newsletter */}
         <div>
-          <h3 className="font-semibold text-sm tracking-wide text-white">{t('footer.newsletterTitle', { defaultValue: 'Stay Connected' })}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-sm tracking-wide text-white">{t('footer.newsletterTitle', { defaultValue: 'Stay Connected' })}</h3>
+            <span className="px-2 py-0.5 rounded-full bg-earth/20 text-earth text-[10px] font-bold uppercase tracking-wider">
+              {t('footer.newsletterComingSoon', { defaultValue: 'Coming Soon' })}
+            </span>
+          </div>
           <p className="text-sm text-white/60 mt-5 leading-6">
             {t('footer.newsletterDesc', { defaultValue: 'Get monthly stories of community impact and updates on active campaigns.' })}
           </p>
-          <form onSubmit={onNewsletterSubmit} className="mt-5 flex border-b border-white/25 pb-2">
+          <form onSubmit={onNewsletterSubmit} className="mt-5 flex border-b border-white/15 pb-2 opacity-60">
             <input
               aria-label="Email address"
               type="email"
+              disabled
               value={newsletterEmail}
               onChange={(e) => onNewsletterEmailChange(e.target.value)}
               placeholder={t('footer.newsletterPlaceholder', { defaultValue: 'Enter your email address...' })}
-              className="bg-transparent outline-none text-sm w-full placeholder:text-white/40 text-white"
+              className="bg-transparent outline-none text-sm w-full placeholder:text-white/40 text-white cursor-not-allowed"
             />
             <button
               type="submit"
-              className="text-earth hover:text-white transition cursor-pointer p-1"
-              aria-label="Subscribe"
+              disabled
+              className="text-white/40 cursor-not-allowed p-1"
+              aria-label="Subscribe (Coming Soon)"
             >
               <ArrowRight className="w-5 h-5" />
             </button>

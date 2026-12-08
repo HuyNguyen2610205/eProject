@@ -6,6 +6,8 @@ export const queryKeys = {
   },
   donations: {
     all: (params?: unknown) => ['donations', params] as const,
+    donors: (params: unknown) => ['donations', 'donors', params] as const,
+    donorGifts: (id: string, page: number) => ['donations', 'donors', id, 'gifts', page] as const,
     stats: ['donations', 'stats'] as const,
     recent: ['donations', 'recent'] as const,
   },
