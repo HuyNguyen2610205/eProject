@@ -52,102 +52,16 @@ const EMPTY_FORM: GalleryFormState = {
   displayOrder: 0,
 }
 
-const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
-  {
-    id: 1,
-    programmeId: 1,
-    programmeTitle: 'Áo Ấm Mùa Đông & Tủ Sách Vùng Cao 2026',
-    title: 'Lớp học mới rực rỡ nắng ấm vùng cao Mèo Vạc',
-    imageUrl: '/classroom-library.jpg',
-    caption: 'Thầy cô và các em học sinh tiểu học rạng rỡ trong ngày khánh thành điểm trường mới.',
-    displayOrder: 1,
-    createdAt: '2026-11-01T10:00:00Z',
-  },
-  {
-    id: 2,
-    programmeId: 1,
-    programmeTitle: 'Áo Ấm Mùa Đông & Tủ Sách Vùng Cao 2026',
-    title: 'Kệ sách và bàn ghế chuẩn mới cho các em',
-    imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Tủ sách mở gồm 500 đầu truyện tranh song ngữ và sách tham khảo kỹ năng.',
-    displayOrder: 2,
-    createdAt: '2026-11-02T11:00:00Z',
-  },
-  {
-    id: 3,
-    programmeId: 2,
-    programmeTitle: 'Trái Tim Hồi Sinh Cho Trẻ Em Tây Nguyên',
-    title: 'Bác sĩ thăm khám tiền phẫu thuật tại Tây Nguyên',
-    imageUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Đoàn bác sĩ viện Tim TP.HCM thăm khám và kiểm tra sức khỏe hồi phục cho bé Y-Khôi.',
-    displayOrder: 3,
-    createdAt: '2026-11-03T14:30:00Z',
-  },
-  {
-    id: 4,
-    programmeId: 3,
-    programmeTitle: 'Bữa Cơm Yêu Thương & Vườn Rau Bán Trú',
-    title: 'Bữa trưa nóng hổi đủ chất cho học sinh bán trú',
-    imageUrl: 'https://images.unsplash.com/photo-1594708767771-a7502209ff51?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Suất ăn trưa đầy đủ thịt nạc, canh rau củ tươi sạch giúp các em phát triển thể chất toàn diện.',
-    displayOrder: 4,
-    createdAt: '2026-11-04T12:00:00Z',
-  },
-  {
-    id: 5,
-    programmeId: null,
-    programmeTitle: null,
-    title: 'Dòng nước ngọt đầu tiên từ giếng khoan mặt trời',
-    imageUrl: 'https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Bà con dân bản vui mừng đón nhận dòng nước ngọt mát lành sau nhiều tháng khô hạn kéo dài.',
-    displayOrder: 5,
-    createdAt: '2026-11-05T09:15:00Z',
-  },
-  {
-    id: 6,
-    programmeId: null,
-    programmeTitle: null,
-    title: 'Trao quyền kinh tế cho phụ nữ hợp tác xã dệt thủ công',
-    imageUrl: 'https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Các nghệ nhân dệt thổ cẩm tự hào giới thiệu sản phẩm thủ công truyền thống chất lượng cao.',
-    displayOrder: 6,
-    createdAt: '2026-11-06T15:20:00Z',
-  },
-  {
-    id: 7,
-    programmeId: null,
-    programmeTitle: null,
-    title: 'Trồng cây bản địa phủ xanh đồi trọc đầu nguồn',
-    imageUrl: 'https://images.unsplash.com/photo-1511497584788-87676104235f?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Tình nguyện viên và thanh niên địa phương phối hợp ươm trồng 2.000 cây sao đen và giổi xanh.',
-    displayOrder: 7,
-    createdAt: '2026-11-07T08:00:00Z',
-  },
-  {
-    id: 8,
-    programmeId: 1,
-    programmeTitle: 'Áo Ấm Mùa Đông & Tủ Sách Vùng Cao 2026',
-    title: 'Buổi đọc sách ngoại khóa rộn rã tiếng cười',
-    imageUrl: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Các tình nguyện viên hướng dẫn các em học sinh kể chuyện qua tranh và học từ vựng tiếng Anh.',
-    displayOrder: 8,
-    createdAt: '2026-11-08T16:45:00Z',
-  },
-]
-
 export function AdminGalleryPage() {
   const { t } = useTranslation(['admin', 'common'])
-  const { data: items = [], isLoading: isGalleryLoading, error: galleryErr, refetch: fetchData } =
+  const { data: items = [], isLoading, error: galleryErr, refetch: fetchData } =
     useGalleriesQuery()
-  const { data: programmes = [], isLoading: isProgLoading } = useProgrammesQuery({ pageSize: 100 })
-
-  const displayItems = items.length > 0 ? items : DEFAULT_GALLERY_ITEMS
+  const { data: programmes = [], error: programmeError, refetch: retryProgrammes } = useProgrammesQuery({ pageSize: 100 })
 
   const createMutation = useCreateGalleryMutation()
   const deleteMutation = useDeleteGalleryMutation()
 
-  const isLoading = isGalleryLoading || isProgLoading
-  const loadError = galleryErr ? t('gallery.messages.uploadError') : null
+  const loadError = galleryErr ? t('gallery.messages.loadError') : null
   const [programmeFilter, setProgrammeFilter] = useState<string>('all')
 
   // Form modal
@@ -218,7 +132,7 @@ export function AdminGalleryPage() {
     })
   }
 
-  const filtered = displayItems
+  const filtered = items
     .filter((item) => {
       if (programmeFilter === 'all') return true
       if (programmeFilter === 'general') return !item.programmeId
@@ -227,9 +141,18 @@ export function AdminGalleryPage() {
     .sort((a, b) => a.displayOrder - b.displayOrder)
 
   // Metrics
-  const totalPhotos = displayItems.length
-  const linkedToProgCount = displayItems.filter((i) => i.programmeId).length
-  const generalPhotosCount = displayItems.filter((i) => !i.programmeId).length
+  const totalPhotos = items.length
+  const linkedToProgCount = items.filter((i) => i.programmeId).length
+  const generalPhotosCount = items.filter((i) => !i.programmeId).length
+
+  const programmeWarning = programmeError && (
+    <div role="alert" className="text-sm text-stone-600 dark:text-stone-300">
+      {t('gallery.messages.programmesError')}{' '}
+      <button type="button" className="underline" onClick={() => void retryProgrammes()}>
+        {t('errors:general.retry')}
+      </button>
+    </div>
+  )
 
   return (
     <div className="mx-auto max-w-7xl font-sans text-stone-800 dark:text-stone-100 p-4 sm:p-6 lg:p-8">
@@ -276,7 +199,7 @@ export function AdminGalleryPage() {
             onChange={(e) => setProgrammeFilter(e.target.value)}
             className="rounded-lg border border-[#E2D9C8] bg-white px-3 py-1.5 text-xs text-stone-800 focus:border-[#1E3F2F] focus:outline-none dark:border-[#28352D] dark:bg-[#151D18] dark:text-stone-100 shadow-xs"
           >
-            <option value="all">{t('gallery.filterAll')} ({displayItems.length})</option>
+            <option value="all">{t('gallery.filterAll')} ({items.length})</option>
             <option value="general">{t('gallery.allCategories')} ({generalPhotosCount})</option>
             {programmes.map((p) => (
               <option key={p.id} value={p.id}>
@@ -284,10 +207,11 @@ export function AdminGalleryPage() {
               </option>
             ))}
           </select>
+          {!form && programmeWarning}
         </div>
 
         <p className="text-xs text-stone-400">
-          {filtered.length} / {displayItems.length}
+          {filtered.length} / {items.length}
         </p>
       </div>
 
@@ -305,8 +229,7 @@ export function AdminGalleryPage() {
         <div className="mt-6 rounded-2xl border border-[#E2D9C8] bg-white p-12 text-center dark:border-[#28352D] dark:bg-[#1A231E]">
           <EmptyState
             icon={Images}
-            title={t('common:states.noResults')}
-            description={t('gallery.subtitle')}
+            title={items.length ? t('gallery.noMatch') : t('gallery.empty')}
           />
         </div>
       ) : (
@@ -443,6 +366,7 @@ export function AdminGalleryPage() {
                     </option>
                   ))}
                 </select>
+                {programmeWarning}
               </div>
 
               <div>

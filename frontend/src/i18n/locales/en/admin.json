@@ -552,6 +552,8 @@
     }
   },
   "gallery": {
+    "empty": "No photos yet",
+    "noMatch": "No matching photos",
     "badge": "Field Evidence",
     "title": "Media Gallery Management",
     "subtitle": "Manage authentic on-the-ground proof of campaigns and community outreach.",
@@ -567,6 +569,8 @@
       "displayOrder": "Display Priority"
     },
     "messages": {
+      "loadError": "Unable to load photos.",
+      "programmesError": "Unable to load linked programmes.",
       "uploadSuccess": "Photo added to gallery.",
       "uploadError": "Failed to add photo.",
       "deleteSuccess": "Photo deleted successfully.",
@@ -642,6 +646,7 @@
     },
     "empty": {
       "title": "No partners found",
+      "filterDesc": "No results match the current filters.",
       "searchDesc": "No results matching \"{{query}}\".",
       "emptyDesc": "Add your first sponsoring partner."
     },
