@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Banknote,
-  TrendingUp,
   Target,
   Users2,
   Sprout,
-  Plus,
   Search,
   Filter,
   ExternalLink,
@@ -15,112 +13,55 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminDonationsQuery,
+  useAdminStatsQuery,
   useAdminUsersQuery,
   useCausesQuery,
 } from '@/hooks/queries'
 import { ROUTES } from '@/routes/route-paths'
 import { formatCurrency } from '@/utils/format'
+import { ErrorState } from '@/components/common/ErrorState'
 import { getLocalizedStatus } from '@/utils/statusTranslation'
-
-interface MockVolunteer {
-  id: string
-  name: string
-  email: string
-  avatar: string
-  phone: string
-  joinDate: string
-  status: 'Active' | 'Pending' | 'Inactive'
-}
-
-const DEFAULT_VOLUNTEERS: MockVolunteer[] = [
-  {
-    id: 'vol-1',
-    name: 'Alice Johnson',
-    email: 'alice.j@example.com',
-    avatar: 'https://i.pravatar.cc/150?img=11',
-    phone: '+1 (555) 012-3456',
-    joinDate: '01 Nov, 2026',
-    status: 'Active',
-  },
-  {
-    id: 'vol-2',
-    name: 'Linda Zhang',
-    email: 'lzhang@service.com',
-    avatar: 'https://i.pravatar.cc/150?img=4',
-    phone: '+1 (555) 234-5678',
-    joinDate: '28 Oct, 2026',
-    status: 'Active',
-  },
-  {
-    id: 'vol-3',
-    name: 'Robert Miller',
-    email: 'r.miller@webmail.org',
-    avatar: 'https://i.pravatar.cc/150?img=15',
-    phone: '+1 (555) 987-6543',
-    joinDate: '24 Oct, 2026',
-    status: 'Pending',
-  },
-  {
-    id: 'vol-4',
-    name: 'James Omondi',
-    email: 'j.omondi@africa-net.org',
-    avatar: 'https://i.pravatar.cc/150?img=61',
-    phone: '+254 722 000 000',
-    joinDate: '15 Oct, 2026',
-    status: 'Inactive',
-  },
-]
-
-const DEFAULT_DONATIONS: any[] = []
 
 export function AdminDashboardPage() {
   const { t, i18n } = useTranslation(['admin', 'common'])
   const isVi = i18n.language.startsWith('vi')
   const queryClient = useQueryClient()
-  const { data: donationsData } = useAdminDonationsQuery({ page: 1, pageSize: 200 })
-  const { data: usersData } = useAdminUsersQuery({ page: 1, pageSize: 10 })
-  const { data: causesData } = useCausesQuery()
+  const donationsQuery = useAdminDonationsQuery({ page: 1, pageSize: 200 })
+  const usersQuery = useAdminUsersQuery({ page: 1, pageSize: 10 })
+  const causesQuery = useCausesQuery(true)
+  const statsQuery = useAdminStatsQuery()
+  const { data: donationsData } = donationsQuery
+  const { data: usersData } = usersQuery
+  const { data: causesData } = causesQuery
 
   const [chartMode, setChartMode] = useState<'daily' | 'monthly' | 'yearly'>('daily')
   const [searchTerm, setSearchTerm] = useState('')
 
   const currentYear = new Date().getFullYear()
 
-  const causes = causesData ?? []
-  const activeCampaignsCount = causes.length > 0
-    ? causes.filter((c: any) => c.isActive || c.status === 'Active' || !c.status).length
-    : 4
-
-  const recentDonationsApi = donationsData ?? []
-  const totalRaisedLive = recentDonationsApi.reduce((sum: number, d: any) => sum + (d.amount || 0), 0)
-
-  const totalDonations = totalRaisedLive
-
-  const totalVolunteers = usersData?.totalCount && usersData.totalCount > 0
-    ? usersData.totalCount
+  const causes = useMemo(() => causesData ?? [], [causesData])
+  const totalDonations = statsQuery.data?.totalAmountRaised ?? 0
+  const totalMembers = usersData?.totalCount ?? 0
+  const totalGoalAll = causes.reduce((sum, cause) => sum + (cause.fundingGoal ?? 0), 0)
+  const totalRaisedProgress = causes.reduce((sum, cause) => sum + cause.totalRaised, 0)
+  const overallPercentage = totalGoalAll > 0
+    ? Math.min(100, Math.round((totalRaisedProgress / totalGoalAll) * 100))
     : 0
-
-  const totalGoalAll = 140000
-  const totalRaisedProgress = totalRaisedLive
-  const overallPercentage = totalGoalAll > 0 ? Math.min(100, Math.round((totalRaisedProgress / totalGoalAll) * 100)) : 0
 
   // Real-time calculation for Donation Trends
   const successfulDonations = useMemo(() => {
     return (donationsData || []).filter(
-      (d: any) => d.status === 'Completed' || d.status === 'Successful'
+      (d) => d.status === 'Completed' || d.status === 'Successful'
     )
   }, [donationsData])
 
   // Helper to parse date string safely (ensuring UTC if no offset specified)
-  const parseTxnDate = (val: string | Date | undefined): Date => {
-    if (!val) return new Date()
-    if (val instanceof Date) return val
+  const parseTxnDate = (val: string): Date => {
     let str = String(val).trim()
     if (str.includes('T') && !str.endsWith('Z') && !/[+-]\d{2}:\d{2}$/.test(str)) {
       str += 'Z'
     }
-    const d = new Date(str)
-    return isNaN(d.getTime()) ? new Date() : d
+    return new Date(str)
   }
 
   // Helper to get local YYYY-MM-DD date key
@@ -135,7 +76,7 @@ export function AdminDashboardPage() {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const totals = new Array(12).fill(0)
 
-    successfulDonations.forEach((d: any) => {
+    successfulDonations.forEach((d) => {
       if (!d.createdAt) return
       const date = parseTxnDate(d.createdAt)
       if (date.getFullYear() === currentYear) {
@@ -171,7 +112,7 @@ export function AdminDashboardPage() {
     const years = [currentYear - 3, currentYear - 2, currentYear - 1, currentYear]
     const totals = [0, 0, 0, 0]
 
-    successfulDonations.forEach((d: any) => {
+    successfulDonations.forEach((d) => {
       if (!d.createdAt) return
       const date = parseTxnDate(d.createdAt)
       const y = date.getFullYear()
@@ -213,12 +154,12 @@ export function AdminDashboardPage() {
       const dayLabel = `${d.getDate()}/${d.getMonth() + 1}`
 
       const dayTotal = successfulDonations
-        .filter((txn: any) => {
+        .filter((txn) => {
           if (!txn.createdAt) return false
           const parsed = parseTxnDate(txn.createdAt)
           return toLocalDateKey(parsed) === targetDateKey
         })
-        .reduce((sum: number, txn: any) => sum + (Number(txn.amount) || 0), 0)
+        .reduce((sum, txn) => sum + (Number(txn.amount) || 0), 0)
 
       result.push({
         label: i === 0 ? (isVi ? 'Hôm nay' : 'Today') : dayLabel,
@@ -244,135 +185,43 @@ export function AdminDashboardPage() {
       ? monthlyTrends
       : yearlyTrends
 
-  // Real-time calculation for Campaign Lifecycle (fallback to original design baseline data if no DB completion flags)
   const campaignLifecycle = useMemo(() => {
-    let activeCount = 0
-    let completedCount = 0
-    let pendingCount = 0
-
-    causes.forEach((c: any) => {
-      const isCompleted =
-        c.status === 'Completed' ||
-        (c.targetAmount && c.totalRaised && Number(c.totalRaised) >= Number(c.targetAmount))
-      const isPending =
-        c.isActive === false || c.status === 'Pending' || c.status === 'Draft' || c.status === 'Inactive'
-
-      if (isCompleted) {
-        completedCount++
-      } else if (isPending) {
-        pendingCount++
-      } else {
-        activeCount++
-      }
-    })
-
-    // If causes data has differentiated completed/pending statuses, calculate dynamically
-    if (completedCount > 0 || pendingCount > 0) {
-      const total = causes.length || 1
-      const activePercent = Math.round((activeCount / total) * 100)
-      const completedPercent = Math.round((completedCount / total) * 100)
-      const pendingPercent = Math.max(0, 100 - activePercent - completedPercent)
-      return {
-        total,
-        activePercent,
-        completedPercent,
-        pendingPercent,
-      }
+    let active = 0
+    let completed = 0
+    for (const cause of causes) {
+      if (cause.approvalStatus !== 'Approved') continue
+      const goal = cause.fundingGoal ?? 0
+      if (goal > 0 && cause.totalRaised >= goal) completed++
+      else if (cause.isActive && !cause.isArchived) active++
     }
-
-    // Default to the original design baseline data: 12 campaigns (68% Active, 25% Completed, 7% Pending)
-    return {
-      total: 12,
-      activePercent: 68,
-      completedPercent: 25,
-      pendingPercent: 7,
-    }
+    const total = causes.length
+    const share = (count: number) => total ? Math.round(count * 1000 / total) / 10 : 0
+    return { total, active, activePercent: share(active), completedPercent: share(completed),
+      pendingPercent: share(total - active - completed) }
   }, [causes])
 
-  const topCampaigns = useMemo(() => {
-    if (causes.length > 0) {
-      return causes.slice(0, 3).map((c: any) => {
-        const goal = c.id === 1 ? 50000 : c.id === 2 ? 50000 : c.id === 3 ? 40000 : 35000
-        const raised = Number(c.totalRaised) || 0
-        const progress = Math.min(100, Math.round((raised / goal) * 100))
-        const category = c.id === 1 ? 'Education' : c.id === 2 ? 'Nourishment' : c.id === 3 ? 'Opportunity' : c.id === 4 ? 'Clean Water' : 'Healthcare'
-        return {
-          id: c.id,
-          title: c.name,
-          slug: c.slug || `campaign-${c.id}`,
-          imageUrl: c.imageUrl || '/classroom-library.jpg',
-          category,
-          raised,
-          goal,
-          progress,
-        }
-      })
-    }
-    return [
-      {
-        id: 1,
-        title: 'A classroom for every child',
-        slug: 'a-classroom-for-every-child',
-        imageUrl: '/classroom-library.jpg',
-        category: 'Education',
-        raised: 0,
-        goal: 50000,
-        progress: 0,
-      },
-      {
-        id: 2,
-        title: 'Good food, strong futures',
-        slug: 'good-food-strong-futures',
-        imageUrl: 'https://images.unsplash.com/photo-1594708767771-a7502209ff51?auto=format&fit=crop&w=600&q=80',
-        category: 'Nourishment',
-        raised: 0,
-        goal: 50000,
-        progress: 0,
-      },
-      {
-        id: 3,
-        title: 'A place to put down roots',
-        slug: 'a-place-to-put-down-roots',
-        imageUrl: 'https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?auto=format&fit=crop&w=600&q=80',
-        category: 'Opportunity',
-        raised: 0,
-        goal: 40000,
-        progress: 0,
-      },
-    ]
-  }, [causes])
-
-  const displayDonations = recentDonationsApi.length > 0
-    ? recentDonationsApi.slice(0, 5).map((d: any, idx: number) => ({
-        id: String(d.id || idx),
-        donorName: d.donorName || 'Anonymous Supporter',
-        donorEmail: d.donorEmail || 'supporter@community.org',
-        avatar: `https://i.pravatar.cc/80?img=${(idx * 7 + 12) % 70}`,
-        campaign: d.causeName || 'Rooted Together General Fund',
-        amount: d.amount || 50,
-        date: d.createdAt ? parseTxnDate(d.createdAt).toLocaleDateString(isVi ? 'vi-VN' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '24 Oct, 2024',
-        status: d.status === 'Completed' || d.status === 'Successful' ? 'Completed' : d.status === 'Pending' ? 'Processing' : 'Failed',
-      }))
-    : DEFAULT_DONATIONS
-
-  const filteredDonations = displayDonations.filter(
-    (d: any) =>
-      d.donorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.donorEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.campaign.toLowerCase().includes(searchTerm.toLowerCase())
+  const topCampaigns = [...causes].sort((a, b) => b.totalRaised - a.totalRaised).slice(0, 3)
+  const search = searchTerm.trim().toLowerCase()
+  const filteredDonations = (donationsData ?? []).slice(0, 5).filter(donation =>
+    [donation.donorName, donation.donorEmail, donation.causeName]
+      .some(value => value?.toLowerCase().includes(search))
   )
+  const members = usersData?.items.slice(0, 4) ?? []
+  const queries = [causesQuery, donationsQuery, statsQuery, usersQuery]
+  const appearance = isVi
+    ? { loading: 'Đang tải tổng quan…', error: 'Không thể tải tổng quan.', lifecycle: 'Vòng đời chiến dịch',
+        members: 'Thành viên mới', count: 'Tổng thành viên', inactive: 'Chờ duyệt hoặc không hoạt động', funded: 'Đạt mục tiêu',
+        noCampaigns: 'Chưa có chiến dịch', noMembers: 'Chưa có thành viên', noMatch: 'Không tìm thấy giao dịch phù hợp' }
+    : { loading: 'Loading dashboard…', error: 'Unable to load the dashboard.', lifecycle: 'Campaign lifecycle',
+        members: 'New members', count: 'Total members', inactive: 'Pending or inactive', funded: 'Goal reached',
+        noCampaigns: 'No campaigns yet', noMembers: 'No members yet', noMatch: 'No matching donations' }
 
-  const volunteers = usersData?.items?.length
-    ? usersData.items.slice(0, 4).map((u: any, idx: number) => ({
-        id: String(u.id || idx),
-        name: u.fullName || u.email || 'Community Volunteer',
-        email: u.email || 'volunteer@rooted.org',
-        avatar: u.avatarUrl || `https://i.pravatar.cc/80?img=${(idx * 9 + 4) % 70}`,
-        phone: '+1 (555) 012-3456',
-        joinDate: u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '20 Oct, 2024',
-        status: (u.isActive ? 'Active' : 'Pending') as 'Active' | 'Pending' | 'Inactive',
-      }))
-    : DEFAULT_VOLUNTEERS
+  if (queries.some(query => query.isError)) {
+    return <ErrorState message={appearance.error} onRetry={() => {
+      queries.filter(query => query.isError).forEach(query => void query.refetch())
+    }} />
+  }
+  if (queries.some(query => query.isLoading)) return <p role="status">{appearance.loading}</p>
 
   return (
     <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 font-sans">
@@ -387,10 +236,6 @@ export function AdminDashboardPage() {
               <div className="w-12 h-12 rounded-2xl bg-sage text-forest grid place-items-center">
                 <Banknote className="w-6 h-6" />
               </div>
-              <span className="flex items-center gap-1 text-xs font-bold text-forest bg-sage px-2.5 py-1 rounded-full">
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>+12%</span>
-              </span>
             </div>
             <p className="text-ink/50 dark:text-cream/50 text-xs font-bold uppercase tracking-widest">
               {t('dashboard.totalDonations')}
@@ -416,7 +261,7 @@ export function AdminDashboardPage() {
               {t('dashboard.activeCampaigns')}
             </p>
             <h3 className="serif text-3xl font-bold mt-1 text-ink dark:text-cream">
-              {activeCampaignsCount}
+              {campaignLifecycle.active}
             </h3>
           </div>
         </div>
@@ -428,16 +273,12 @@ export function AdminDashboardPage() {
               <div className="w-12 h-12 rounded-2xl bg-sage text-leaf grid place-items-center">
                 <Users2 className="w-6 h-6" />
               </div>
-              <span className="flex items-center gap-1 text-xs font-bold text-forest dark:text-leaf">
-                <Plus className="w-3.5 h-3.5" />
-                <span>8 {t('dashboard.newVolunteersBadge')}</span>
-              </span>
             </div>
             <p className="text-ink/50 dark:text-cream/50 text-xs font-bold uppercase tracking-widest">
-              {t('dashboard.totalVolunteers')}
+              {appearance.count}
             </p>
             <h3 className="serif text-3xl font-bold mt-1 text-ink dark:text-cream">
-              {totalVolunteers}
+              {totalMembers}
             </h3>
           </div>
         </div>
@@ -578,10 +419,10 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Campaign Lifecycle */}
-        <div className="bg-white dark:bg-[#1A231E] rounded-3xl p-8 shadow-sm border border-ink/5 dark:border-white/10 flex flex-col justify-between">
+        <div role="region" aria-label={appearance.lifecycle} className="bg-white dark:bg-[#1A231E] rounded-3xl p-8 shadow-sm border border-ink/5 dark:border-white/10 flex flex-col justify-between">
           <div>
             <h2 className="serif text-xl font-bold text-ink dark:text-cream mb-1">
-              {t('sidebar.campaigns')}
+              {appearance.lifecycle}
             </h2>
             <p className="text-xs text-ink/40 dark:text-cream/40 mb-6">
               {t('dashboard.subtitle')}
@@ -668,7 +509,7 @@ export function AdminDashboardPage() {
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-earth" />
-                <span className="text-ink/80 dark:text-cream/80">{t('status.completed')}</span>
+                <span className="text-ink/80 dark:text-cream/80">{appearance.funded}</span>
               </div>
               <span className="font-bold text-earth">
                 {campaignLifecycle.completedPercent}%
@@ -678,7 +519,7 @@ export function AdminDashboardPage() {
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-gray-400" />
-                <span className="text-ink/80 dark:text-cream/80">{t('status.pending')}</span>
+                <span className="text-ink/80 dark:text-cream/80">{appearance.inactive}</span>
               </div>
               <span className="font-bold text-ink/50 dark:text-cream/50">
                 {campaignLifecycle.pendingPercent}%
@@ -703,47 +544,49 @@ export function AdminDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {topCampaigns.map((camp: any) => (
-            <article
-              key={camp.id}
-              className="group bg-white dark:bg-[#1A231E] rounded-3xl overflow-hidden border border-ink/5 dark:border-white/10 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 shadow-sm"
-            >
-              <div className="h-40 overflow-hidden relative">
-                <img
-                  src={camp.imageUrl}
-                  className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
-                  alt={camp.title}
-                  onError={(e) => {
-                    const target = e.currentTarget as HTMLImageElement
-                    target.src = '/classroom-library.jpg'
-                  }}
-                />
-                <span className="absolute top-4 left-4 px-3 py-1 bg-white/90 dark:bg-ink/90 rounded-full text-[10px] font-bold uppercase tracking-widest text-forest dark:text-leaf shadow-xs">
-                  {camp.category}
-                </span>
-              </div>
-              <div className="p-6">
-                <h3 className="serif text-xl font-bold mb-2 text-ink dark:text-cream line-clamp-1">
-                  <Link to={`/admin/campaigns/${camp.id}`} className="hover:text-forest transition">
-                    {camp.title}
-                  </Link>
-                </h3>
-                <div className="flex justify-between text-xs mb-3">
-                  <span className="text-ink/60 dark:text-cream/60">
-                    {formatCurrency(camp.raised)}{' '}
-                    <span className="text-ink/30 dark:text-cream/30">/ {formatCurrency(camp.goal)}</span>
-                  </span>
-                  <span className="font-bold text-forest dark:text-leaf">{camp.progress}%</span>
-                </div>
-                <div className="h-1.5 bg-sage dark:bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-forest rounded-full transition-all duration-700"
-                    style={{ width: `${camp.progress}%` }}
+          {topCampaigns.length === 0 && <p>{appearance.noCampaigns}</p>}
+          {topCampaigns.map(camp => {
+            const goal = camp.fundingGoal ?? 0
+            const progress = goal > 0 ? Math.min(100, Math.round(camp.totalRaised / goal * 100)) : 0
+            return (
+              <article
+                key={camp.id}
+                className="group bg-white dark:bg-[#1A231E] rounded-3xl overflow-hidden border border-ink/5 dark:border-white/10 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 shadow-sm"
+              >
+                <div className="h-40 overflow-hidden relative">
+                  <img
+                    src={camp.imageUrl || '/classroom-library.jpg'}
+                    className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                    alt={camp.name}
+                    onError={(e) => {
+                      const target = e.currentTarget as HTMLImageElement
+                      target.src = '/classroom-library.jpg'
+                    }}
                   />
                 </div>
-              </div>
-            </article>
-          ))}
+                <div className="p-6">
+                  <h3 className="serif text-xl font-bold mb-2 text-ink dark:text-cream line-clamp-1">
+                    <Link to={`/admin/campaigns/${camp.id}`} className="hover:text-forest transition">
+                      {camp.name}
+                    </Link>
+                  </h3>
+                  <div className="flex justify-between text-xs mb-3">
+                    <span className="text-ink/60 dark:text-cream/60">
+                      {formatCurrency(camp.totalRaised)}{' '}
+                      <span className="text-ink/30 dark:text-cream/30">/ {formatCurrency(goal)}</span>
+                    </span>
+                    <span className="font-bold text-forest dark:text-leaf">{progress}%</span>
+                  </div>
+                  <div className="h-1.5 bg-sage dark:bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-forest rounded-full transition-all duration-700"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+              </article>
+            )
+          })}
         </div>
       </div>
 
@@ -797,26 +640,26 @@ export function AdminDashboardPage() {
               {filteredDonations.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-8 py-8 text-center text-xs text-ink/40 dark:text-cream/40">
-                    {t('donations.empty', 'Chưa có khoản quyên góp nào được ghi nhận')}
+                    {search && donationsData?.length ? appearance.noMatch : t('donations.empty', 'Chưa có khoản quyên góp nào được ghi nhận')}
                   </td>
                 </tr>
               ) : (
-                filteredDonations.map((don: any) => (
+                filteredDonations.map((don) => (
                   <tr key={don.id} className="hover:bg-cream/30 dark:hover:bg-white/5 transition cursor-pointer">
                     <td className="px-8 py-4">
                       <div>
-                        <p className="font-bold text-ink dark:text-cream text-xs">{don.donorName}</p>
-                        <p className="text-[10px] text-ink/40 dark:text-cream/40">{don.donorEmail}</p>
+                        <p className="font-bold text-ink dark:text-cream text-xs">{don.donorName || '—'}</p>
+                        <p className="text-[10px] text-ink/40 dark:text-cream/40">{don.donorEmail || '—'}</p>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-xs font-medium text-ink dark:text-cream">
-                      {don.campaign}
+                      {don.causeName || '—'}
                     </td>
                     <td className="px-6 py-4 font-bold text-forest dark:text-leaf text-xs">
                       {formatCurrency(don.amount)}
                     </td>
                     <td className="px-6 py-4 text-xs text-ink/50 dark:text-cream/50">
-                      {don.date}
+                      {don.createdAt ? parseTxnDate(don.createdAt).toLocaleDateString(i18n.language) : '—'}
                     </td>
                     <td className="px-6 py-4 text-center">
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-sage text-forest">
@@ -845,11 +688,8 @@ export function AdminDashboardPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="serif text-2xl font-bold text-ink dark:text-cream">
-              {t('dashboard.volunteersRoster')}
+              {appearance.members}
             </h2>
-            <p className="text-xs text-ink/40 dark:text-cream/40 mt-1">
-              {t('volunteers.subtitle')}
-            </p>
           </div>
           <Link
             to={ROUTES.ADMIN_USERS}
@@ -860,18 +700,19 @@ export function AdminDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {volunteers.map((vol: any) => (
+          {members.length === 0 && <p>{appearance.noMembers}</p>}
+          {members.map(member => (
             <div
-              key={vol.id}
+              key={member.id}
               className="p-5 rounded-2xl bg-cream/40 dark:bg-white/5 border border-ink/5 dark:border-white/5 flex flex-col items-center text-center hover:bg-cream dark:hover:bg-white/10 transition"
             >
               <div className="w-12 h-12 rounded-2xl bg-forest/10 dark:bg-leaf/20 text-forest dark:text-leaf grid place-items-center font-bold text-base mb-3">
-                {vol.name ? vol.name.charAt(0).toUpperCase() : 'V'}
+                {(member.fullName || member.email || '—').charAt(0).toUpperCase()}
               </div>
-              <p className="font-bold text-sm text-ink dark:text-cream">{vol.name}</p>
-              <p className="text-[10px] text-ink/40 dark:text-cream/40 mb-3">{vol.email}</p>
+              <p className="font-bold text-sm text-ink dark:text-cream">{member.fullName || '—'}</p>
+              <p className="text-[10px] text-ink/40 dark:text-cream/40 mb-3">{member.email || '—'}</p>
               <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-sage text-forest">
-                {getLocalizedStatus(vol.status, t)}
+                {getLocalizedStatus(member.isActive ? 'Active' : 'Inactive', t)}
               </span>
             </div>
           ))}
