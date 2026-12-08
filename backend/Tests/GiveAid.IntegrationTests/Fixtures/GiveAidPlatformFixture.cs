@@ -313,6 +313,9 @@ public sealed partial class GiveAidPlatformFixture : IAsyncLifetime
             ApplyJwtSettings(builder);
             builder.UseSetting("Redis:ConnectionString", RedisConnectionString);
             builder.UseSetting("Redis:RequireDistributed", "true");
+            // The shared test host sends the suite's auth requests from one address.
+            builder.UseSetting("RateLimiting:AuthPermitLimit", "300");
+            builder.UseSetting("RateLimiting:AuthWindowMinutes", "1");
             builder.UseSetting("RateLimiting:TrackingPermitLimit", "100");
             builder.UseSetting("RateLimiting:TrackingWindowMinutes", "1");
             builder.UseSetting("RateLimiting:EmailActionPermitLimit", "100");
