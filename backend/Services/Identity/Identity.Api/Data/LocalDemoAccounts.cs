@@ -12,7 +12,7 @@ internal static class LocalDemoAccounts
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
         var sql = new SqlConnectionStringBuilder(db.Database.GetConnectionString());
-        if (sql.DataSource is not ("localhost" or "localhost,1433") || sql.InitialCatalog != "IdentityDb")
+        if (sql.DataSource is not ("localhost" or "localhost,1433" or "127.0.0.1,1433" or "127.0.0.1,15433") || sql.InitialCatalog != "IdentityDb")
             return;
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

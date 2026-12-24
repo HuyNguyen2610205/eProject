@@ -52,6 +52,8 @@ pwsh -NoProfile -File ./start.ps1
 
 The [launcher](start.ps1) installs missing frontend dependencies, creates a local `.env` if needed, starts infrastructure, initialises the databases and applies migrations. It then builds the solution, starts the five .NET processes and launches Vite. The first run may take several minutes while Docker downloads images.
 
+If another checkout already owns the default Give-AID containers, the launcher assigns this copy its own Docker volumes and SQL Server. Use [the second login page](http://localhost:15173/login) and [its Mailpit inbox](http://localhost:18025/) in a separate browser profile to avoid sharing localhost cookies. Keep the generated `.env` for restarts. Run `stop.ps1` from the same folder before using the isolated demo or browser tests on these ports.
+
 Review the health messages before starting the demo. Keep `.env` private. The [environment example](.env.example) documents configuration names.
 
 | Local endpoint | Purpose |
