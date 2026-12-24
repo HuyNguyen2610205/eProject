@@ -46,7 +46,13 @@ Thumbs.db
 # =========================
 # Superdesign
 # =========================
-.superdesign/tmp/
+.superdesign/
+.taste-skill/
+.unslop-anything/
+.cloud-attachments/
+.freebuff/
+.codex/
+/tmp/
 
 *.log
 logs/
