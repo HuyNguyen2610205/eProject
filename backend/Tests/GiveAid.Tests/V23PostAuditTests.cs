@@ -76,10 +76,10 @@ public sealed class TrackingTokenRotationSecurityTests
         var notifMock = new Mock<DonationINotificationClient>();
         notifMock
             .Setup(n => n.SendTrackingLinkRotatedEmailAsync(
-                "alice@example.com", "Alice", "GD-20261201-000123", 75m, "Clean Water",
+                "alice@example.com", "Alice", "GD-20261201-000123", 75m, 0m, 75m, "Clean Water",
                 It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => capturedRotatedToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => capturedRotatedToken = tok)
             .ReturnsAsync(true);
 
         var svc = new DonationService(db, notifMock.Object, NullLogger<DonationService>.Instance);
@@ -135,7 +135,7 @@ public sealed class TrackingTokenRotationSecurityTests
         var notifMock = new Mock<DonationINotificationClient>();
         notifMock
             .Setup(n => n.SendTrackingLinkRotatedEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -212,7 +212,7 @@ public sealed class DonationFingerprintV2Tests
         var notifMock = new Mock<DonationINotificationClient>();
         notifMock.Setup(n => n.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 

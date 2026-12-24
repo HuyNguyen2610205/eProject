@@ -40,13 +40,13 @@ public class DonationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<decimal>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => capturedTrackingToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => capturedTrackingToken = tok)
             .ReturnsAsync(true);
         var service = new DonationService(db, notificationMock.Object, NullLogger<DonationService>.Instance);
 
@@ -85,7 +85,7 @@ public class DonationServiceTests
                 "donor@example.com",
                 "Nguyen Van A",
                 result.Data.TransactionCode,
-                50m,
+                50m, 0m, 50m,
                 "Clean Water",
                 capturedTrackingToken,
                 saved.Id,
@@ -126,7 +126,7 @@ public class DonationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<decimal>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<Guid?>(),
@@ -172,17 +172,17 @@ public class DonationServiceTests
         var notificationMock = new Mock<INotificationClient>();
         notificationMock
             .Setup(n => n.SendDonationThankYouEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => capturedToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => capturedToken = tok)
             .ReturnsAsync(true);
         notificationMock
             .Setup(n => n.SendTrackingLinkRotatedEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => rotatedToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => rotatedToken = tok)
             .ReturnsAsync(true);
         var service = new DonationService(db, notificationMock.Object, NullLogger<DonationService>.Instance);
         var ownerId = Guid.NewGuid();

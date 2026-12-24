@@ -105,11 +105,14 @@ public class CampaignDraftArchivePhase2Tests
             DonorEmail = "donor@example.com",
             Amount = 50m,
             TotalCharged = 50m,
+            Status = "Successful",
             TransactionCode = "TXN-ARCHIVE-1"
         });
         await db.SaveChangesAsync();
 
         var causeService = new CauseService(db, NullLogger<CauseService>.Instance);
+        Assert.False((await causeService.ArchiveCampaignAsync(200)).Success);
+        Assert.True((await causeService.ChangeStatusAsync(200, "complete", null, "ACTIVE")).Success);
         var archived = await causeService.ArchiveCampaignAsync(200);
 
         Assert.True(archived.Success);
@@ -117,6 +120,9 @@ public class CampaignDraftArchivePhase2Tests
         var archivedEntity = await db.Causes.FindAsync(200);
         Assert.NotNull(archivedEntity);
         Assert.True(archivedEntity!.IsArchived);
+        Assert.False(archivedEntity.IsActive);
+        Assert.False((await causeService.ToggleCauseStatusAsync(200)).Success);
+        Assert.True((await causeService.ArchiveCampaignAsync(200)).Success);
         Assert.False(archivedEntity.IsActive);
 
         // Hidden from public list & detail
@@ -126,6 +132,11 @@ public class CampaignDraftArchivePhase2Tests
 
         // Existing donation row is preserved
         Assert.Single(db.Donations);
+        var adminList = await causeService.GetAllCausesAsync(includeInactive: true);
+        var adminCampaign = Assert.Single(adminList.Data!);
+        Assert.True(adminCampaign.IsArchived);
+        Assert.Equal(50m, adminCampaign.TotalRaised);
+        Assert.Equal(1, adminCampaign.TotalDonationsCount);
 
         // Further edits are blocked
         var editArchived = await causeService.UpdateCauseAsync(200, new UpdateCauseRequest
@@ -152,6 +163,54 @@ public class CampaignDraftArchivePhase2Tests
         }, Guid.NewGuid(), "user:new");
         Assert.False(donateRes.Success);
         Assert.Single(db.Donations);
+    }
+
+    [Fact]
+    public async Task OnlyDraftWithoutAnyDonationCanBeDeleted()
+    {
+        await using var db = CreateInMemoryDb();
+        db.Causes.AddRange(
+            new Cause { Id = 501, Name = "Empty draft", Slug = "empty-draft", ApprovalStatus = "Draft", IsActive = false },
+            new Cause { Id = 502, Name = "Historical draft", Slug = "historical-draft", ApprovalStatus = "Draft", IsActive = false });
+        db.Donations.Add(new Donation.Api.Data.Entities.Donation
+        {
+            Id = Guid.NewGuid(), CauseId = 502, DonorEmail = "history@example.com", DonorName = "Historical donor",
+            TransactionCode = "FAILED-DRAFT-502", Status = "Failed", Amount = 10m, TotalCharged = 10m
+        });
+        await db.SaveChangesAsync();
+        var service = new CauseService(db, NullLogger<CauseService>.Instance);
+        var actor = Guid.NewGuid();
+        Assert.False((await service.ChangeStatusAsync(502, "delete", actor, "DRAFT")).Success);
+        Assert.True((await service.ChangeStatusAsync(501, "delete", actor, "DRAFT")).Success);
+        Assert.Null(await db.Causes.FindAsync(501));
+        Assert.NotNull(await db.Causes.FindAsync(502));
+        Assert.Single(db.Donations);
+        var history = Assert.Single(await service.GetStatusHistoryAsync(501));
+        Assert.Equal("delete", history.Action);
+        Assert.Equal(actor, history.ActorUserId);
+    }
+
+    [Fact]
+    public async Task ArchivedPendingCampaignCannotBeApprovedOrRejected()
+    {
+        await using var db = CreateInMemoryDb();
+        var cause = new Cause
+        {
+            Id = 201,
+            Name = "Pending Campaign",
+            Slug = "pending-campaign-201",
+            ApprovalStatus = "PendingApproval",
+            IsArchived = true,
+            IsActive = false
+        };
+        db.Causes.Add(cause);
+        await db.SaveChangesAsync();
+        var service = new CauseService(db, NullLogger<CauseService>.Instance);
+
+        Assert.False((await service.ApproveCampaignAsync(cause.Id)).Success);
+        Assert.False((await service.RejectCampaignAsync(cause.Id)).Success);
+        Assert.False(cause.IsActive);
+        Assert.Equal("PendingApproval", cause.ApprovalStatus);
     }
 
     [Fact]

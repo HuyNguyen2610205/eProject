@@ -17,7 +17,8 @@ function campaign(id: number, fields: Partial<Cause> = {}): Cause {
 
 function mockDashboard(causes: Cause[]) {
   const load = vi.spyOn(donationService, 'getAllCauses').mockResolvedValue(ok(causes))
-  vi.spyOn(donationService, 'getAllDonations').mockResolvedValue(ok([]))
+  vi.spyOn(donationService, 'getDailyDonationTotals').mockResolvedValue([])
+  vi.spyOn(donationService, 'getAllDonations').mockResolvedValue({ ...ok([]), hasNextPage: false })
   vi.spyOn(donationService, 'getAdminStats').mockResolvedValue(ok({
     totalAmountRaised: 0, totalDonationsCount: 0, successfulDonationsCount: 0,
     pendingDonationsCount: 0, failedDonationsCount: 0, causesStats: [],
@@ -72,4 +73,17 @@ it('shows an error and retries the failed endpoint before showing totals', async
   fireEvent.click(within(alert).getByRole('button', { name: 'Try Again' }))
   expect(await screen.findByRole('region', { name: /campaign lifecycle/i })).toBeTruthy()
   expect(load).toHaveBeenCalledTimes(2)
+})
+
+it('uses calendar-day totals for each trend interval even when the recent transaction list is empty', async () => {
+  mockDashboard([])
+  const today = new Date()
+  const day = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+  vi.mocked(donationService.getDailyDonationTotals).mockResolvedValue([{ day, amount: 675 }])
+  renderDashboard()
+  expect(await screen.findByText('$675', { exact: true })).toBeTruthy()
+  for (const interval of ['Monthly', 'Yearly']) {
+    fireEvent.click(screen.getByRole('button', { name: interval }))
+    expect(screen.getByText('$675', { exact: true })).toBeTruthy()
+  }
 })

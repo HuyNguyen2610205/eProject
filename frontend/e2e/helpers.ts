@@ -1,11 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { APIRequestContext, expect, Page } from '@playwright/test'
 
 export const MAILPIT_URL = process.env.E2E_MAILPIT_URL || 'http://127.0.0.1:8025'
 export const E2E_TEST_RUN_ID =
-  process.env.E2E_TEST_RUN_ID || `run${Date.now()}${Math.floor(Math.random() * 1000)}`
+  process.env.E2E_TEST_RUN_ID || `run${randomUUID().slice(0, 12)}`
 
 export function scopedEmail(prefix: string): string {
-  return `${prefix}.${E2E_TEST_RUN_ID}.${Math.floor(Math.random() * 10000)}@example.com`
+  return `${prefix}.${E2E_TEST_RUN_ID}.${randomUUID().slice(0, 8)}@example.com`
 }
 
 interface MailpitAddress {
@@ -105,7 +106,7 @@ export async function registerAndVerifyUserViaMailpit(
   const targetUrl = new URL(verifyHref)
 
   await page.goto(`${targetUrl.pathname}${targetUrl.search}`)
-  await expect(page.locator('text=/xác thực thành công|verified|thành công/i').first()).toBeVisible()
+  await expect(page.getByText(/^(xác thực thành công|verification successful)!?$/i)).toBeVisible()
 }
 
 export async function loginViaUi(page: Page, email: string, password: string): Promise<void> {

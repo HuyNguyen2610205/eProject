@@ -1,10 +1,11 @@
+import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AdminDonationsPage } from '@/pages/admin/AdminDonationsPage'
 import { donationService } from '@/services/donationService'
 import { DonorSummary } from '@/types/donation'
-import * as csv from '@/utils/adminCsv'
+import * as csv from '@/components/admin/adminCsv'
 import i18n from '@/i18n'
 
 afterEach(() => {
@@ -29,16 +30,21 @@ it('keeps donor filters separate from the ledger and exports all matching donors
       causeName: 'Campaign', frequency: page === 1 ? 'MonthlyPledge' : 'OneTime', createdAt: donor.lastGiftAt }],
   }))
   vi.spyOn(donationService, 'getAdminStats').mockResolvedValue({ success: true, message: '', errors: null, data: {
-    totalAmountRaised: 0, totalDonationsCount: 0, successfulDonationsCount: 0,
-    pendingDonationsCount: 0, failedDonationsCount: 0, causesStats: [],
+    totalAmountRaised: 1234.5, totalDonationsCount: 23, successfulDonationsCount: 19,
+    pendingDonationsCount: 3, failedDonationsCount: 1, causesStats: [],
   } })
-  const ledger = vi.spyOn(donationService, 'getAllDonations').mockResolvedValue({ success: true, message: '', errors: null, data: [] })
+  const ledger = vi.spyOn(donationService, 'getAllDonations').mockResolvedValue({ success: true, message: '', errors: null, data: [], hasNextPage: false })
   const download = vi.spyOn(csv, 'downloadAdminCsv').mockImplementation(() => {})
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><AdminDonationsPage /></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter><AdminDonationsPage /></MemoryRouter></QueryClientProvider>)
 
   fireEvent.change(await screen.findByLabelText('Lần quyên góp gần nhất'), { target: { value: '30' } })
   await screen.findByRole('cell', { name: '$340.50' })
+  expect(screen.getByText('Tổng tiền quyên góp')).toBeTruthy()
+  expect(screen.getByText('Lượt quyên góp')).toBeTruthy()
+  expect(screen.getByText('$1,234.50')).toBeTruthy()
+  expect(screen.getByText('23')).toBeTruthy()
+  expect(screen.getByText('Hiển thị 1–15 trong 101 nhà hảo tâm')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: donor.name }))
   const history = screen.getByRole('region', { name: 'Các khoản quyên góp thành công' })
   expect(await within(history).findByText('Cam kết hằng tháng')).toBeTruthy()

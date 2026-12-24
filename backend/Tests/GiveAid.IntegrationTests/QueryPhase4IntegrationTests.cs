@@ -2,6 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Content.Api.Data;
+using Content.Api.Data.Entities;
+using Content.Api.DTOs;
+using Content.Api.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using GiveAid.Shared;
 using GiveAid.IntegrationTests.Fixtures;
 using Identity.Api.Data.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -12,6 +18,37 @@ namespace GiveAid.IntegrationTests;
 [Collection("GiveAidIntegration")]
 public class QueryPhase4IntegrationTests(GiveAidPlatformFixture fixture)
 {
+    [Fact]
+    public async Task FlowAudit_StaleReopenCannotDuplicateHistory()
+    {
+        // Verify rollback of child history rows using real SQL transactions.
+        await using var first = fixture.ContentFactory.Services.CreateAsyncScope();
+        await using var second = fixture.ContentFactory.Services.CreateAsyncScope();
+        var db = first.ServiceProvider.GetRequiredService<ContentDbContext>();
+        var stale = second.ServiceProvider.GetRequiredService<ContentDbContext>();
+        var query = new Query
+        {
+            FullName = "An", Email = "an@example.test", Subject = "Receipt", Message = "Where is my receipt?",
+            Status = "Resolved", ResolvedAt = DateTime.UtcNow
+        };
+        db.Queries.Add(query);
+        await db.SaveChangesAsync();
+        try
+        {
+            await stale.Queries.SingleAsync(q => q.Id == query.Id);
+            var winner = first.ServiceProvider.GetRequiredService<IQueryService>();
+            var loser = second.ServiceProvider.GetRequiredService<IQueryService>();
+            Assert.True((await winner.ReopenQueryAsync(query.Id, Guid.NewGuid())).Success);
+            Assert.False((await loser.ReopenQueryAsync(query.Id, Guid.NewGuid())).Success);
+            Assert.Equal(1, await db.QueryStatusHistories.CountAsync(h => h.QueryId == query.Id && h.FromStatus == "Resolved"));
+        }
+        finally
+        {
+            await db.QueryStatusHistories.Where(h => h.QueryId == query.Id).ExecuteDeleteAsync();
+            await db.Queries.Where(q => q.Id == query.Id).ExecuteDeleteAsync();
+        }
+    }
+
     private async Task<(string Token, string Email)> CreateUserAndLoginAsync(HttpClient client, string role)
     {
         var email = $"q4-{role.ToLowerInvariant()}-{Guid.NewGuid():N}@example.com";
@@ -38,6 +75,39 @@ public class QueryPhase4IntegrationTests(GiveAidPlatformFixture fixture)
         var token = JsonDocument.Parse(await loginRes.Content.ReadAsStringAsync())
             .RootElement.GetProperty("data").GetProperty("accessToken").GetString()!;
         return (token, email);
+    }
+
+    [Fact]
+    public async Task AdminInboxSearchesOlderTicketsAndPagesTheMatchingSet()
+    {
+        var marker = Guid.NewGuid().ToString("N");
+        await using var scope = fixture.ContentFactory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ContentDbContext>();
+        var now = DateTime.UtcNow;
+        db.Queries.AddRange(Enumerable.Range(0, 24).Select(i => new Query
+        {
+            FullName = "Inbox test", Email = "inbox@example.com", Subject = $"{marker}-{i:D2}",
+            Message = "Question", Status = i == 0 ? "Resolved" : "Open", CreatedAt = now.AddMinutes(i)
+        }));
+        await db.SaveChangesAsync();
+
+        using var client = fixture.CreateGatewayClient();
+        var (token, _) = await CreateUserAndLoginAsync(client, "Admin");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        async Task<QueryInboxPage> Read(string parameters) =>
+            (await client.GetFromJsonAsync<ApiResponse<QueryInboxPage>>("/api/content/queries/admin/inbox?" + parameters))!.Data!;
+
+        var first = await Read("search=" + marker);
+        Assert.Equal(24, first.TotalCount);
+        Assert.Equal(20, first.Items.Count);
+        Assert.True(first.PendingCount >= 23);
+        var second = await Read("page=2&search=" + marker);
+        Assert.Equal(4, second.Items.Count);
+        Assert.Empty(first.Items.Select(q => q.Id).Intersect(second.Items.Select(q => q.Id)));
+        var oldest = await Read("status=resolved&search=" + marker + "-00");
+        Assert.Equal(marker + "-00", Assert.Single(oldest.Items).Subject);
+        Assert.Equal(first.PendingCount, oldest.PendingCount);
+        Assert.Empty((await Read("status=answered&search=" + marker)).Items);
     }
 
     [Fact]

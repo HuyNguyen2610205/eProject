@@ -109,6 +109,36 @@ public class ProgrammeAndNgoPhase3Tests
         Assert.Empty(afterToggle.Data!);
     }
 
+    [Theory]
+    [InlineData("Active")]
+    [InlineData("Ongoing")]
+    public async Task ProgrammeStatus_RoundTripsLegacyAndCurrentValues(string status)
+    {
+        await using var db = CreateInMemoryDb();
+        db.Ngos.Add(new Ngo { Id = 1, Name = "Partner", IsActive = true });
+        foreach (var value in new[] { "Active", "Ongoing", "Upcoming" })
+            db.Programmes.Add(new Programme { NgoId = 1, Title = value, Status = value,
+                StartDate = TodayUtc(), EndDate = TodayUtc().AddDays(2) });
+        await db.SaveChangesAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new ProgrammeService(db, NullLogger<ProgrammeService>.Instance, cache, Mock.Of<INotificationClient>());
+        foreach (var admin in new[] { false, true })
+        {
+            var rows = (await service.GetAllProgrammesAsync(status: status, includeHidden: admin)).Data!;
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, row => Assert.Equal("Ongoing", row.Status));
+        }
+        var legacy = await db.Programmes.SingleAsync(p => p.Title == "Active");
+        Assert.Equal("Ongoing", (await service.GetProgrammeByIdAsync(legacy.Id)).Data!.Status);
+        var saved = await service.UpdateProgrammeAsync(legacy.Id, new UpdateProgrammeRequest
+        {
+            Title = "Renamed", NgoId = 1, StartDate = legacy.StartDate, EndDate = legacy.EndDate, Status = status
+        });
+        Assert.True(saved.Success);
+        Assert.Equal("Ongoing", legacy.Status);
+        Assert.Equal("Renamed", legacy.Title);
+    }
+
     [Fact]
     public async Task ProgrammeService_PublicVisibility_HidesArchivedAndInactiveNgo()
     {
@@ -250,6 +280,9 @@ public class ProgrammeAndNgoPhase3Tests
         var expired = await service.RegisterProgrammeAsync(3, new RegisterProgrammeRequest { FullName = "Bob" }, userId, "bob@example.com");
         Assert.False(expired.Success);
 
+        async Task<int> CountRegistrations() =>
+            (await service.GetAllProgrammesAsync()).Data!.Single(p => p.Id == 1).RegistrationsCount;
+        Assert.Equal(0, await CountRegistrations());
         var ok = await service.RegisterProgrammeAsync(1, new RegisterProgrammeRequest { FullName = "Bob", Email = "spoof@evil.com" }, userId, "bob@example.com");
         Assert.True(ok.Success);
         Assert.Equal("Pending", ok.Data!.Status);
@@ -257,6 +290,32 @@ public class ProgrammeAndNgoPhase3Tests
 
         var dup = await service.RegisterProgrammeAsync(1, new RegisterProgrammeRequest { FullName = "Bob" }, userId, "bob@example.com");
         Assert.False(dup.Success);
+        Assert.Equal(1, await CountRegistrations());
+    }
+
+    [Fact]
+    public async Task FlowAudit_StaleVolunteerReviewCannotOverwriteCommittedDecision()
+    {
+        var options = new DbContextOptionsBuilder<ContentDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var first = new ContentDbContext(options);
+        await using var second = new ContentDbContext(options);
+        first.Ngos.Add(new Ngo { Id = 1, Name = "Host", IsActive = true });
+        first.Programmes.Add(new Programme { Id = 1, NgoId = 1, Title = "Aid", EndDate = TodayUtc() });
+        first.ProgrammeRegistrations.Add(new ProgrammeRegistration
+        {
+            Id = 1, ProgrammeId = 1, UserId = Guid.NewGuid(), FullName = "An", Email = "an@example.test"
+        });
+        await first.SaveChangesAsync();
+        await second.ProgrammeRegistrations.SingleAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        ProgrammeService Service(ContentDbContext db) => new(db, NullLogger<ProgrammeService>.Instance, cache);
+        var reviewer = Guid.NewGuid();
+        Assert.True((await Service(first).ReviewRegistrationAsync(1, true, reviewer)).Success);
+        Assert.False((await Service(second).ReviewRegistrationAsync(1, false, Guid.NewGuid())).Success);
+        var saved = await second.ProgrammeRegistrations.AsNoTracking().SingleAsync();
+        Assert.Equal("Approved", saved.Status);
+        Assert.Equal(reviewer, saved.ReviewedBy);
     }
 
     [Fact]
@@ -270,7 +329,8 @@ public class ProgrammeAndNgoPhase3Tests
             NgoId = 1,
             Title = "Community Aid",
             Status = "Ongoing",
-            StartDate = TodayUtc()
+            StartDate = TodayUtc(),
+            EndDate = TodayUtc()
         });
         var reg1 = new ProgrammeRegistration
         {

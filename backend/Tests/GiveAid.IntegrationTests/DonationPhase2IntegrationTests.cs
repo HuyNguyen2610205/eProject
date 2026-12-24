@@ -17,7 +17,7 @@ namespace GiveAid.IntegrationTests;
 public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
 {
     [Fact]
-    public async Task DonationFeePledgeAnonymousAndFailedState_PersistedAndProjectedConsistently()
+    public async Task LegacyFeeFlag_PledgeAnonymousAndFailedState_PersistedAndProjectedConsistently()
     {
         await fixture.ClearMailpitAsync();
 
@@ -85,7 +85,7 @@ public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
         badMethodReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
         Assert.Equal(HttpStatusCode.BadRequest, (await gatewayClient.SendAsync(badMethodReq)).StatusCode);
 
-        // 2. Quyên góp thành công với CoverProcessingFee = true, IsAnonymous = true, Frequency = MonthlyPledge
+        // 2. Client cũ gửi CoverProcessingFee = true nhưng không bị cộng phí.
         using var okReq = new HttpRequestMessage(HttpMethod.Post, "/api/donations")
         {
             Content = JsonContent.Create(new
@@ -111,8 +111,8 @@ public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
         var okData = JsonDocument.Parse(await okRes.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
         var txCode = okData.GetProperty("transactionCode").GetString()!;
         Assert.Equal(100.00m, okData.GetProperty("amount").GetDecimal());
-        Assert.Equal(3.00m, okData.GetProperty("processingFee").GetDecimal());
-        Assert.Equal(103.00m, okData.GetProperty("totalCharged").GetDecimal());
+        Assert.Equal(0m, okData.GetProperty("processingFee").GetDecimal());
+        Assert.Equal(100m, okData.GetProperty("totalCharged").GetDecimal());
         Assert.True(okData.GetProperty("isAnonymous").GetBoolean());
         Assert.Equal("MonthlyPledge", okData.GetProperty("frequency").GetString());
         Assert.Equal("Successful", okData.GetProperty("status").GetString());
@@ -126,7 +126,8 @@ public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
             m => m.To.Any(t => string.Equals(t.Address, donorEmail, StringComparison.OrdinalIgnoreCase)));
         var mailDetail = await fixture.GetMailpitMessageDetailAsync(mailMsg.ID);
         Assert.NotNull(mailDetail);
-        var match = Regex.Match(mailDetail!.HTML, @"token=([^&""'\s<]+)");
+        Assert.DoesNotContain("Phí xử lý giả lập", mailDetail!.HTML);
+        var match = Regex.Match(mailDetail.HTML, @"token=([^&""'\s<]+)");
         Assert.True(match.Success);
         var trackingToken = Uri.UnescapeDataString(match.Groups[1].Value);
 
@@ -134,8 +135,8 @@ public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
         Assert.Equal(HttpStatusCode.OK, trackRes.StatusCode);
         var trackData = JsonDocument.Parse(await trackRes.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
         Assert.Equal("Anonymous Supporter", trackData.GetProperty("donorDisplayName").GetString());
-        Assert.Equal(3.00m, trackData.GetProperty("processingFee").GetDecimal());
-        Assert.Equal(103.00m, trackData.GetProperty("totalCharged").GetDecimal());
+        Assert.Equal(0m, trackData.GetProperty("processingFee").GetDecimal());
+        Assert.Equal(100m, trackData.GetProperty("totalCharged").GetDecimal());
         Assert.Equal("MonthlyPledge", trackData.GetProperty("frequency").GetString());
 
         // 3. Giao dịch Failed trả 402 PaymentRequired, FailedAt != null, CompletedAt == null, và không cộng TotalRaised
@@ -168,10 +169,25 @@ public class DonationPhase2IntegrationTests(GiveAidPlatformFixture fixture)
         Assert.Equal(JsonValueKind.Null, failData.GetProperty("completedAt").ValueKind);
         Assert.NotEqual(JsonValueKind.Null, failData.GetProperty("failedAt").ValueKind);
 
-        // Cause TotalRaised chỉ là 100.00m (không cộng $3 fee, không cộng $200 failed)
+        // Cause TotalRaised chỉ cộng giao dịch thành công.
         var causeDetail = await gatewayClient.GetAsync($"/api/donations/campaigns/{causeId}");
         Assert.Equal(HttpStatusCode.OK, causeDetail.StatusCode);
         var causeData = JsonDocument.Parse(await causeDetail.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
         Assert.Equal(100.00m, causeData.GetProperty("totalRaised").GetDecimal());
+
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+        var ids = new HashSet<Guid>();
+        foreach (var page in new[] { 1, 2 })
+        {
+            var history = await gatewayClient.GetFromJsonAsync<JsonElement>(
+                $"/api/donations/my-history?page={page}&pageSize=1");
+            var item = Assert.Single(history.GetProperty("data").EnumerateArray());
+            Assert.True(ids.Add(item.GetProperty("id").GetGuid()));
+            var summary = history.GetProperty("summary");
+            Assert.Equal(2, summary.GetProperty("totalCount").GetInt32());
+            Assert.Equal(1, summary.GetProperty("receiptCount").GetInt32());
+            Assert.Equal(1, summary.GetProperty("campaignCount").GetInt32());
+            Assert.Equal(100m, summary.GetProperty("totalAmount").GetDecimal());
+        }
     }
 }

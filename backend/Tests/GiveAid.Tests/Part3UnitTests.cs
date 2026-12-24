@@ -377,10 +377,10 @@ public class DonationTrackingSecurityTests
         var notifMock = new Mock<Donation.Api.Services.Interfaces.INotificationClient>();
         notifMock
             .Setup(n => n.SendDonationThankYouEmailAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(),
                 It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => capturedToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => capturedToken = tok)
             .ReturnsAsync(true);
 
         var service = new DonationService(

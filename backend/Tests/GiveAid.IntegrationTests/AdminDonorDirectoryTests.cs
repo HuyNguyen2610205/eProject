@@ -107,6 +107,29 @@ public class AdminDonorDirectoryTests(GiveAidPlatformFixture fixture)
         Assert.DoesNotContain(last90.Items, row => row.Email == $"outside90-{key}@example.com");
     }
 
+    [Fact]
+    public async Task TrendsSumEverySuccessfulGiftOnItsLocalCalendarDay()
+    {
+        await using var scope = fixture.DonationFactory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DonationDbContext>();
+        var causeId = await db.Causes.Select(cause => cause.Id).FirstAsync();
+        var utcEvening = new DateTime(2024, 4, 18, 18, 0, 0, DateTimeKind.Utc);
+        Donation.Api.Data.Entities.Donation Gift(DateTime created, string status) => new()
+        {
+            TransactionCode = Guid.NewGuid().ToString("N"), CauseId = causeId,
+            DonorName = "Trend test", DonorEmail = "trend@example.com", Amount = 3, Status = status, CreatedAt = created
+        };
+        db.Donations.AddRange(Enumerable.Range(0, 225).Select(_ => Gift(utcEvening, "Successful")));
+        db.Donations.Add(Gift(utcEvening, "Failed"));
+        db.Donations.Add(Gift(utcEvening.AddHours(-2), "Completed"));
+        await db.SaveChangesAsync();
+
+        var service = scope.ServiceProvider.GetRequiredService<Donation.Api.Services.Interfaces.IDonationService>();
+        var totals = await service.GetDailyTotalsAsync("SE Asia Standard Time", utcEvening.Date, default);
+        Assert.Equal(675m, totals.Single(row => row.Day == new DateOnly(2024, 4, 19)).Amount);
+        Assert.Equal(3m, totals.Single(row => row.Day == new DateOnly(2024, 4, 18)).Amount);
+    }
+
     private sealed class FixedClock(DateTime now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(now);

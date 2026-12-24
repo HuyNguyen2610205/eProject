@@ -145,7 +145,7 @@ public class DonationIdempotencyTests
         var notifMock = new Mock<DonationINotificationClient>();
         notifMock.Setup(x => x.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -207,7 +207,7 @@ public class DonationIdempotencyTests
         Assert.Equal(1, await db.Donations.CountAsync());
         notifMock.Verify(x => x.SendDonationThankYouEmailAsync(
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+            It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
             It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -218,7 +218,7 @@ public class DonationIdempotencyTests
         var notifMock = new Mock<DonationINotificationClient>();
         notifMock.Setup(x => x.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 

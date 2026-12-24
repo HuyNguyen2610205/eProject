@@ -1,15 +1,17 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using GiveAid.Shared;
+using Identity.Api.Data;
 using Identity.Api.Data.Entities;
 using Identity.Api.Services.Implementations;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace GiveAid.Tests;
 
 public class TokenServiceTests
 {
-    private static TokenService CreateService()
+    private static TokenService CreateService(AppIdentityDbContext db)
     {
         var opts = Options.Create(new JwtOptions
         {
@@ -19,13 +21,18 @@ public class TokenServiceTests
             AccessTokenExpirationMinutes = 30,
             RefreshTokenExpirationDays = 7
         });
-        return new TokenService(opts);
+        return new TokenService(opts, db);
     }
+
+    private static AppIdentityDbContext CreateDb() => new(
+        new DbContextOptionsBuilder<AppIdentityDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     [Fact]
     public async Task GenerateAccessTokenAsync_IncludesUserRolesAndPermissions()
     {
-        var service = CreateService();
+        await using var db = CreateDb();
+        var service = CreateService(db);
         var user = new ApplicationUser
         {
             Id = Guid.NewGuid(),
@@ -53,7 +60,8 @@ public class TokenServiceTests
     [Fact]
     public void GenerateRefreshToken_CreatesUniqueCryptographicToken()
     {
-        var service = CreateService();
+        using var db = CreateDb();
+        var service = CreateService(db);
         var userId = Guid.NewGuid();
 
         var first = service.GenerateRefreshToken(userId, "jti-1", "127.0.0.1");

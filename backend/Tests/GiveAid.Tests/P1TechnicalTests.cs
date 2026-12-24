@@ -347,6 +347,17 @@ public class P1TechnicalTests
             && CardValidationHelper.IsValidExpiryDate(expiry, fixedUtc)
             && CardValidationHelper.IsValidCvv(cvv);
         Assert.Equal(expectedValid, actual);
+        if (expectedValid)
+        {
+            var nextYear = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Assert.True(CardValidationHelper.IsValidExpiryDate(expiry, nextYear.AddTicks(-1)));
+            Assert.False(CardValidationHelper.IsValidExpiryDate(expiry, nextYear));
+
+            var march = new DateTime(2028, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+            Assert.True(CardValidationHelper.IsValidExpiryDate("02/28", march.AddMilliseconds(-1)));
+            Assert.True(CardValidationHelper.IsValidExpiryDate("02/28", march.AddTicks(-1)));
+            Assert.False(CardValidationHelper.IsValidExpiryDate("02/28", march));
+        }
     }
 
     [Fact]

@@ -41,7 +41,7 @@ public class DonationPhase2Tests
     }
 
     [Fact]
-    public async Task ProcessDonationAsync_CoverProcessingFee_ComputesDecimalFee_AndExcludesFeeFromTotalRaised()
+    public async Task ProcessDonationAsync_LegacyFeeFlag_DoesNotIncreaseTotalCharged()
     {
         await using var db = CreateInMemoryDb();
         db.Causes.Add(new Cause { Id = 1, Name = "Clean Water", Slug = "clean-water", IsActive = true, ApprovalStatus = "Approved" });
@@ -50,7 +50,7 @@ public class DonationPhase2Tests
         var notifMock = new Mock<INotificationClient>();
         notifMock.Setup(n => n.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -64,13 +64,15 @@ public class DonationPhase2Tests
 
         Assert.True(result.Success);
         Assert.NotNull(result.Data);
-        // 33.33 * 0.03 = 0.9999 -> rounded away from zero to 1.00
         Assert.Equal(33.33m, result.Data!.Amount);
         Assert.Equal(33.33m, result.Data.DonationAmount);
-        Assert.Equal(1.00m, result.Data.ProcessingFee);
-        Assert.Equal(34.33m, result.Data.TotalCharged);
+        Assert.Equal(0m, result.Data.ProcessingFee);
+        Assert.Equal(33.33m, result.Data.TotalCharged);
         Assert.NotNull(result.Data.CompletedAt);
         Assert.Null(result.Data.FailedAt);
+        var saved = await db.Donations.SingleAsync();
+        Assert.Equal(0m, saved.ProcessingFee);
+        Assert.Equal(33.33m, saved.TotalCharged);
 
         var causeRes = await causeService.GetCauseByIdOrSlugAsync("clean-water");
         Assert.True(causeRes.Success);
@@ -87,7 +89,7 @@ public class DonationPhase2Tests
         var notifMock = new Mock<INotificationClient>();
         notifMock.Setup(n => n.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -114,10 +116,10 @@ public class DonationPhase2Tests
         var notifMock = new Mock<INotificationClient>();
         notifMock.Setup(n => n.SendDonationThankYouEmailAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>(),
                 It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, string, decimal, string, string?, Guid?, CancellationToken>(
-                (_, _, _, _, _, tok, _, _) => capturedToken = tok)
+            .Callback<string, string, string, decimal, decimal, decimal, string, string?, Guid?, CancellationToken>(
+                (_, _, _, _, _, _, _, tok, _, _) => capturedToken = tok)
             .ReturnsAsync(true);
 
         var ownerId = Guid.NewGuid();

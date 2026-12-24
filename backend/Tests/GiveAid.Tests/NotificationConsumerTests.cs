@@ -16,8 +16,11 @@ namespace GiveAid.Tests;
 
 public class NotificationConsumerTests
 {
-    [Fact]
-    public async Task DonationCompletedConsumer_ConsumesEvent_AndCallsEmailSender()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(38)]
+    public async Task DonationCompletedConsumer_RendersRecordedReceiptAmounts(int? feeInCents)
     {
         var emailSenderMock = new Mock<IEmailSender>();
         emailSenderMock
@@ -45,14 +48,17 @@ public class NotificationConsumerTests
         await harness.Start();
 
         var msgId = Guid.NewGuid();
+        var fee = feeInCents / 100m;
         var evt = new DonationCompletedEvent(
             Guid.NewGuid(),
             "GD-20261126-0001",
             protector.Protect("Tran Thi B", msgId, nameof(DonationCompletedEvent), 1),
             protector.Protect("donor@test.com", msgId, nameof(DonationCompletedEvent), 1),
-            100m,
+            12.50m,
             "Emergency Relief",
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            ProcessingFee: fee,
+            TotalCharged: 12.50m + fee);
 
         await harness.Bus.Publish(evt, ctx => { ctx.MessageId = msgId; });
 
@@ -63,9 +69,26 @@ public class NotificationConsumerTests
                 It.Is<EmailSendRequest>(r =>
                     r.ToEmail == "donor@test.com" &&
                     r.Subject.Contains("GD-20261126-0001") &&
-                    r.Body.Contains("Emergency Relief")),
+                    r.Body.Contains("Emergency Relief") &&
+                    r.Body.Contains("$12.50 USD")),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+
+        var receipt = (EmailSendRequest)Assert.Single(emailSenderMock.Invocations).Arguments[0];
+        if (feeInCents is null)
+        {
+            Assert.DoesNotContain("Tổng thanh toán:", receipt.Body);
+        }
+        else if (feeInCents == 0)
+        {
+            Assert.DoesNotContain("Phí xử lý giả lập", receipt.Body);
+            Assert.Matches(@"Tổng thanh toán:</td>\s*<td[^>]*>\$12\.50 USD", receipt.Body);
+        }
+        else
+        {
+            Assert.Matches(@"Phí xử lý giả lập \(3%\):</td>\s*<td[^>]*>\$0\.38 USD", receipt.Body);
+            Assert.Matches(@"Tổng thanh toán:</td>\s*<td[^>]*>\$12\.88 USD", receipt.Body);
+        }
     }
 
     [Fact]
