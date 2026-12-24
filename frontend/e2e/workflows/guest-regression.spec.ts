@@ -35,6 +35,8 @@ test('Guest resumes the selected programme and only a remembered session gets an
   await page.locator('#password').fill(password)
   await page.locator('form input[type=checkbox]').uncheck()
   await page.locator('form button[type=submit]').click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/profile')
   await expect(page.locator('#prof-email')).toHaveValue(email)
   await page.reload()
   await expect(page.locator('#prof-email')).toHaveValue(email)

@@ -8,6 +8,8 @@ test('Regular member keeps their session on a profile outage and can join during
   const password = 'MemberCheck#2026'
   await registerAndVerifyUserViaMailpit(page, request, 'Member Test', email, password)
   await loginViaUi(page, email, password)
+  await expect(page).toHaveURL('/')
+  await page.goto('/profile')
   await expect(page.locator('#prof-email')).toHaveValue(email)
   const profile = '**/api/auth/profile'
   await page.route(profile, route => route.fulfill({ status: 503, json: { success: false } }), { times: 1 })
