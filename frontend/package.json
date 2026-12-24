@@ -20,11 +20,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@capacitor/android": "^9.1.0",
-    "@capacitor/core": "^9.1.0",
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
     "@hookform/resolvers": "^3.10.0",
     "@tanstack/react-query": "^5.106.1",
-    "axios": "^1.20.0",
+    "axios": "1.23.0",
     "clsx": "^2.1.1",
     "i18next": "^26.6.0",
     "i18next-browser-languagedetector": "^8.2.4",
@@ -33,13 +33,13 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.90.0",
     "react-i18next": "^17.1.10",
-    "react-router-dom": "^7.18.4",
+    "react-router-dom": "7.18.8",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.1.0",
+    "@capacitor/cli": "9.2.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query-devtools": "^5.107.1",
@@ -49,12 +49,12 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "@vitest/coverage-v8": "3.2.7",
-    "jsdom": "^26.1.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
     "oxlint": "^1.88.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
-    "vitest": "^3.2.4"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   }
 }
