@@ -128,7 +128,7 @@ Cài đặt đồng bộ ở Backend ([CardValidationHelper.cs](../backend/Servi
 
 ## 8. GUI Standards Document (Chuẩn giao diện người dùng)
 
-Hệ thống thiết kế tuân thủ tài liệu chuẩn [DESIGN.md](../DESIGN.md) theo chủ đề **Neoclassical Botanical (*Rooted Together*)**:
+Hệ thống thiết kế sử dụng chủ đề **Neoclassical Botanical (*Rooted Together*)**:
 - **Bảng màu cốt lõi:** Forest Green (`#2D7B56` / `#1E3F2F`), Leaf Green (`#4A9B6F`), Earth Tan (`#D4A574` / `#C5A059`), Background Cream (`#F5F3F0` / `#FAF7F2`), Ink Text (`#18352A`), Sage (`#E3EEE7`), hỗ trợ Dark Mode (`#151D18`, `#1A231E`, `#28352D`).
 - **Typography:** Tiêu đề dùng *Playfair Display* (serif, weight 500–700); văn bản & điều khiển dùng *DM Sans* (sans-serif, weight 400–600).
 - **Layout & Spacing:** Max-width `1280px` (`max-w-7xl`), bo góc mềm `rounded-2xl` / `rounded-3xl`, khoảng cách lưới `gap-6` đến `gap-16`, hỗ trợ song ngữ **Tiếng Việt / Tiếng Anh** (`react-i18next`).
