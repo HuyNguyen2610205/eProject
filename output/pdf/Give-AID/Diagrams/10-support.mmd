@@ -1,0 +1,20 @@
+sequenceDiagram
+actor U as Member
+participant C as Content API
+participant S as ContentDb
+actor A as Administrator
+participant N as Notification
+U->>C: Submit question
+C->>S: Open question and initial history
+A->>C: Reply and resolve
+C->>S: Compare status, save reply and event
+S-->>N: Deliver event through broker
+N-->>U: Send email
+A->>C: Reopen with reason
+C->>S: Resolved to InProgress
+alt Another reviewer already reopened
+S-->>C: Reject stale write
+C-->>A: Refresh ticket
+else Current version
+C-->>A: Updated timeline
+end

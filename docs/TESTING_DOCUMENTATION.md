@@ -1,5 +1,7 @@
 # Tài liệu Kiểm thử (Testing Documentation) — Give-AID NGO Platform
 
+**Automation 4 role (18/12/2026):** chạy `npm --prefix frontend run e2e:isolated` để dựng dữ liệu/tài khoản riêng và chạy full E2E. Hướng dẫn hiện hành: [runbook](AUTOMATION_TEST_RUNBOOK.md), [ma trận bao phủ](AUTOMATION_COVERAGE.md), [kế hoạch](AUTOMATION_TEST_PLAN.md). Các kết quả bên dưới thuộc các đợt lịch sử, không thay thế báo cáo của lượt chạy mới.
+
 **Phiên bản hệ thống:** v2.5 (Hoàn thiện Luồng Nghiệp vụ v1.0: Giai đoạn 1–5, `BW-01` → `BW-18`)  
 **Thời điểm chạy kiểm thử gần nhất:** 08/12/2026
 
@@ -35,6 +37,85 @@ Commit bàn giao `dc63593` trên `develop` đạt **193/193 test** và **5/5 job
 | Gitleaks | Đạt | Log job Secret Scan |
 
 AC-20 đạt ở cả 9 luồng demo trên DB riêng, 149–1.250 ms với một mẫu mỗi luồng. [Demo, số đo và RAM/OOM](COMPLETION_PLAN.md)
+
+### Nghiệm thu giai đoạn 4 trên Web và Android ngày 09/12/2026
+
+Lượt `p412090849342e26` chạy trên code `b52d3ae` cùng các thay đổi Capacitor và giao diện từ giai đoạn 2–3 trong workspace. Chromium và Android WebView trên emulator API 37 dùng chung YARP Gateway, bốn cơ sở dữ liệu SQL Server riêng và các container Redis, RabbitMQ, Mailpit dành cho kiểm thử. Các ca ghi dữ liệu dùng tài khoản giả lập và tài khoản quản trị riêng. Thanh toán dùng thẻ thử của hệ thống mô phỏng.
+
+| Bộ kiểm thử | Kết quả | Phạm vi |
+| --- | --- | --- |
+| Backend unit | 106/106 đạt | Toàn bộ `GiveAid.Tests`. |
+| Backend integration | 29/29 đạt | Toàn bộ `GiveAid.IntegrationTests` với Testcontainers. |
+| Frontend unit | 56/56 đạt | Toàn bộ Vitest. |
+| Web E2E | 10/10 đạt | Toàn bộ Playwright Chromium, gồm các ca yêu cầu Admin. |
+| Android E2E | 8/8 đạt | App Capacitor debug trên emulator, kết nối với API thật và đối chiếu với Chromium. |
+
+| Luồng Android | Bằng chứng |
+| --- | --- |
+| Khách xem chiến dịch | Gateway trả `200` và dữ liệu chiến dịch hiển thị trong app. |
+| Tài khoản | Đăng ký trong app, lấy liên kết xác minh từ Mailpit và đăng nhập thành công trên cả app lẫn web. |
+| Quyên góp giả lập | App nhận mã giao dịch với `200`. Gửi lại cùng khóa và dữ liệu trả cùng mã. Đổi số tiền với khóa cũ trả `409 IDEMPOTENCY_KEY_CONFLICT`. Web hiển thị đúng một giao dịch. |
+| Tra cứu công khai | Liên kết từ email hiển thị giao dịch cho khách. Token sai bị từ chối. Kết quả công khai không chứa email, số điện thoại hoặc ghi chú của người quyên góp. |
+| Đăng ký chương trình | App tạo đăng ký với `200`, lần đăng ký trùng trả `400`, web hiển thị cùng chương trình. |
+| Hỗ trợ và phân quyền | App gửi yêu cầu hỗ trợ. API quản trị trả `403` cho người dùng thường, và tuyến quản trị trên app từ chối tài khoản này. |
+| Duyệt và phản hồi | Admin trên web duyệt đăng ký, Mailpit nhận email và hồ sơ Android hiển thị `Approved`. API gửi phản hồi hỗ trợ trả `200`. |
+| Quản trị trên Android | Tài khoản Admin của môi trường thử mở được trang quản trị trong Android WebView. |
+
+Đối soát SQL sau lượt Android ghi nhận **1 khoản quyên góp, 1 đăng ký `Approved`, 1 yêu cầu hỗ trợ `Resolved` và 1 phản hồi** cho tài khoản kiểm thử. Ca đặt lại mật khẩu, CRUD chiến dịch và quản trị nội dung thuộc lượt web. Kiểm thử Android dùng bản debug và emulator API 37. SMTP được xác minh bằng Mailpit cục bộ.
+
+### Nghiệm thu APK Android giai đoạn 5 ngày 09/12/2026
+
+Bản **Rooted Together Trial** `1.0-trial` (`org.rootedtogether.app.trial`) được build với R8, ký v2 và cài thành công trên emulator API 37. Android không cấp endpoint WebView DevTools cho tiến trình Trial. APK dùng giao diện đóng gói và gọi backend qua proxy HTTPS cục bộ.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Tải dữ liệu | API danh sách chiến dịch trả `200` và dữ liệu hiện trong app. |
+| Đăng nhập và hồ sơ | API đăng nhập và hồ sơ trả `200` trên APK đã cài. Cookie phiên qua HTTPS dùng `HttpOnly`, `Secure` và `SameSite=Lax`. |
+| Khởi động lại | Sau khi dừng hẳn tiến trình app, refresh trả `200` và mở được hồ sơ. WebView ghi cookie xuống bộ nhớ bền vững sau đăng nhập, làm mới phiên và đăng xuất. |
+| Đăng xuất | Logout trả `200`. Lần khởi động lạnh tiếp theo trả `401` khi thử làm mới phiên. |
+| Cấu hình phát hành | Gradle từ chối hostname localhost cho `release`. Đã kiểm tra asset và manifest release với hostname mẫu, cùng các thiết lập TLS tách riêng khỏi Trial. |
+| Hồi quy | 56/56 Vitest và 2/2 Playwright về xác thực web đạt. Android debug unit test và lint khi build Trial chạy thành công. |
+
+Nghiệm thu sử dụng backend Development và Mailpit. Việc nghiệm thu bản phân phối với tên miền thật, khóa ký phát hành và điện thoại vật lý thuộc đợt triển khai riêng. [Hướng dẫn chạy backend, build và cài APK](DEPLOYMENT_GUIDE.md#35-cài-apk-android-trial-và-nối-backend-cục-bộ)
+
+### Kiểm thử hồi quy toàn bộ bộ test ngày 09/12/2026
+
+| Bộ kiểm thử | Kết quả |
+| --- | --- |
+| Backend unit và integration | 106/106 unit và 29/29 integration đạt. |
+| Frontend | Build và lint đạt, 56/56 Vitest đạt. |
+| Web E2E | 9/10 đạt trong lượt chạy liền. Ca danh sách đối tác nhận `429` trong lượt chạy và đạt khi chạy riêng, nên cả 10 ca đều có kết quả đạt. |
+| Android debug | 1/1 unit, 1/1 instrumentation, 9/9 luồng nghiệp vụ và 24/24 kiểm tra mở màn hình đạt trên emulator API 37. |
+| APK Trial đã ký | Đăng nhập, hồ sơ, khôi phục phiên sau khi tắt tiến trình và đăng xuất đạt. Sáu màn hình công khai và nút Back được kiểm tra trực tiếp trên APK. |
+
+Các luồng nghiệp vụ chạy với Gateway, SQL Server và Mailpit, gồm xác thực tài khoản, quyên góp giả lập và chống trùng, tra cứu công khai, chương trình tình nguyện, hỗ trợ và cấp quyền nhà từ thiện. Sau khi Admin phê duyệt nhà từ thiện, phiên cũ bị thu hồi và lần đăng nhập mới mở được khu vực tương ứng. Đối soát SQL của tài khoản Android ghi nhận đúng một khoản quyên góp, một đăng ký chương trình đã duyệt, một yêu cầu hỗ trợ đã giải quyết với một phản hồi, và một hồ sơ nhà từ thiện được duyệt.
+
+Đã cập nhật ca instrumentation theo package Android thực tế và sửa ca đặt lại mật khẩu để chờ phản hồi API và màn hình xác nhận trước khi đăng nhập lại. Ca About CMS từng hết thời gian chờ email xác minh và đạt khi chạy lại. Kiểm thử này dùng emulator, hệ thống thanh toán mô phỏng và SMTP cục bộ.
+
+### Kiểm thử hiển thị thanh toán ngày 09/12/2026
+
+Kiểm tra trang `/donate` trên Chrome mobile 320 và 390 px, Chrome desktop 1280 px (VI/EN) và WebView Android debug 411 px trên emulator API 37. Các giao dịch dùng thẻ mô phỏng và cơ sở dữ liệu riêng. Các phản hồi `409`, `429`, `503`, mất mạng và chuỗi lỗi không có dấu cách được mô phỏng có kiểm soát. Ca từ chối `402`, giới hạn số tiền `400` và biên nhận thành công `200` chạy qua backend thật.
+
+| Phát hiện | Kết quả quan sát |
+| --- | --- |
+| Sai số tiền thập phân | Nhập `12.50` hiển thị `1250` trên web mobile và Android. Bắt request trên web xác nhận payload có `amount: 1250`. Request này được chặn trong test trước khi tới backend. |
+| Lỗi nằm ngoài vùng nhìn | Ngay sau khi bấm gửi, lỗi số thẻ sai, thẻ hết hạn, CVV ngắn, vượt hạn mức, thẻ bị từ chối, mất mạng và các lỗi API thử nghiệm nằm phía trên viewport. Banner lỗi ở bước nhập thẻ chưa có `role="alert"` hoặc `aria-live`. Ca số tiền bằng 0 có alert cạnh trường nhập và nằm trong vùng nhìn. |
+| Chuỗi dài làm tràn bố cục | Với phản hồi thử nghiệm chứa chuỗi dài không có dấu cách, trang rộng thêm khoảng 3.095 px trên web 320 px và 3.003 px trên Android. Test không thể bấm nút gửi lại cho tới khi mở lại biểu mẫu. |
+| Trộn ngôn ngữ | Giao diện EN vẫn hiển thị nội dung tiếng Việt do backend trả về cho thẻ bị từ chối và số tiền vượt giới hạn. |
+
+Kiểm tra thêm cho thấy trường tên chủ thẻ bắt buộc chặn gửi, HTTP `429` hiển thị đúng thời gian chờ 37 giây, và lỗi mất mạng giữ nguyên khóa chống trùng khi gửi lại. Trong ca phản hồi chậm, nút hiện trạng thái đang xử lý và bấm đúp chỉ phát một request thành công. Biên nhận tối thiểu có phí trả đúng $1.00 + $0.03 = $1.03. Đối soát SQL tìm thấy bốn giao dịch thử thành công và không có tài khoản thử nào bị ghi trùng giao dịch thành công.
+
+#### Kiểm thử hồi quy sau khi sửa
+
+| Hạng mục | Kết quả trên web và Android |
+| --- | --- |
+| Nhập số tiền | `12.50` và `12,50` đều hiển thị `$12.50` ở bước xác nhận. API và biên nhận xác nhận đúng `12.50 USD` khi gửi `12.50`. Các giá trị `0`, `0.99`, `12.345` và `1,250` bị chặn trước bước thanh toán. |
+| Hiển thị lỗi | Cảnh báo ở cạnh nút thanh toán, tự nhận tiêu điểm và nằm trong vùng nhìn sau khi gửi. Vùng cảnh báo có `role="alert"`. |
+| Lỗi dài | Chuỗi thử nghiệm 385 ký tự liền dòng xuống dòng trong khung. Chiều ngang trang tăng 0 px ở cả Chrome 320 px và WebView 411 px. Nút gửi vẫn bấm được. |
+| Ngôn ngữ | Phản hồi `400` khi vượt hạn mức và `402` khi thẻ bị từ chối hiển thị đúng tiếng Anh ở chế độ EN trên Chrome và Android. |
+| Gửi lại | Lỗi mất mạng giữ nguyên khóa chống trùng. Chậm phản hồi làm nút hiển thị trạng thái đang xử lý. Bấm đúp chỉ tạo một yêu cầu thanh toán thành công. Biên nhận web cho khoản `$1.00` có phí trả đúng `$1.03`. |
+
+Đạt 28/28 kiểm tra trên Chrome và 23/23 trên Android WebView. Ca Playwright cho quyên góp, biên nhận và tra cứu đã xác minh số tiền trong request lẫn phản hồi API. Các phản hồi `409`, `429`, `503`, mất mạng và lỗi chuỗi dài được mô phỏng. APK Trial đã được ký, cài trên emulator và nhận `200` từ API danh mục quyên góp qua HTTPS. Kết quả chi tiết và ảnh nằm trong thư mục cục bộ `.logs/payment-fix-qa/`.
 
 ### Lịch sử kiểm thử 04/12/2026
 

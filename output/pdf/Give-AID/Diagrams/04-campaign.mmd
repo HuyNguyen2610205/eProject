@@ -1,0 +1,11 @@
+stateDiagram-v2
+direction TB
+[*] --> DRAFT
+DRAFT --> ACTIVE: publish or approve
+ACTIVE --> PAUSED: pause
+PAUSED --> ACTIVE: resume
+ACTIVE --> COMPLETED: complete
+PAUSED --> COMPLETED: complete
+COMPLETED --> ARCHIVED: archive
+ARCHIVED --> COMPLETED: restore with history
+ARCHIVED --> DRAFT: legacy restore

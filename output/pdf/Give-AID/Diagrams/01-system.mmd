@@ -1,0 +1,13 @@
+flowchart TB
+web["React 19 · Browser"] -->|HTTP /api| g["YARP gateway"]
+g --> i["Identity"]
+g --> d["Donation"]
+g --> c["Content"]
+g -. limits .-> r[("Redis")]
+i --> a[("IdentityDb")]
+d --> b[("DonationDb")]
+c --> e[("ContentDb")]
+i & d & c -->|Outbox| q["RabbitMQ"]
+q --> n["Notification"]
+n --> f[("NotificationDb")]
+n --> m["Mailpit · SMTP"]

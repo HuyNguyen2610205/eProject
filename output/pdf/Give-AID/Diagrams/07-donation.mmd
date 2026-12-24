@@ -1,0 +1,27 @@
+erDiagram
+Causes ||--o{ Donations : receives
+Causes {
+ int Id PK
+ string Slug
+ decimal FundingGoal
+ string ApprovalStatus
+ string LifecycleStatus
+ bool IsVisible
+}
+Donations {
+ guid Id PK
+ int CauseId FK
+ string TransactionCode
+ decimal Amount
+ decimal TotalCharged
+ string Frequency
+ string Status
+}
+CampaignStatusHistory {
+ bigint Id PK
+ int CampaignId
+ string Action
+ string PreviousStatus
+ string NewStatus
+ datetime ChangedAt
+}

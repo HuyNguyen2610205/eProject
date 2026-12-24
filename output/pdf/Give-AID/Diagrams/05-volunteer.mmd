@@ -1,0 +1,15 @@
+flowchart TB
+A([Select a programme]) --> B{Signed in?}
+B -->|No| C[Sign in and return]
+C --> D
+B -->|Yes| D{Eligible?}
+D -->|No| E[Decline registration]
+D -->|Yes| F{Duplicate?}
+F -->|Yes| G[Keep existing record]
+F -->|No| H[Pending application]
+H --> I{Review}
+I -->|Decline| J[Rejected]
+I -->|Approve| K{Eligible?}
+K -->|No| L[Keep pending]
+K -->|Yes| M[Approved]
+J & M --> N[Commit decision and event]

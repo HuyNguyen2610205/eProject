@@ -1,0 +1,11 @@
+erDiagram
+direction LR
+AspNetUsers ||--o{ AspNetUserRoles : holds
+AspNetRoles ||--o{ AspNetUserRoles : grants
+AspNetUsers ||--o{ UserPermissions : overrides
+Permissions ||--o{ UserPermissions : assigns
+Permissions ||--o{ RolePermissions : assigns
+AspNetRoles ||--o{ RolePermissions : includes
+AspNetUsers ||--o{ RefreshTokens : opens
+AspNetUsers ||--o{ PhilanthropistRequests : submits
+AspNetUsers ||--o{ AuditLogs : target

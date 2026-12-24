@@ -145,6 +145,65 @@ Nếu build hoặc Testcontainers thường chạy cùng stack và WSL cạn RAM
 
 ---
 
+### 3.5. Cài APK Android Trial và nối backend cục bộ
+
+Bản Trial dùng mã ứng dụng `org.rootedtogether.app.trial` và có thể cài cùng bản debug. Giao diện React nằm trong APK. App gọi API qua `https://localhost/api/...` trên thiết bị. ADB chuyển tiếp cổng 443 đến proxy TLS trên máy phát triển, nơi chuyển `/api` đến YARP Gateway. Bản Trial tin chứng chỉ kiểm thử đã đóng gói dành riêng cho `localhost`.
+
+**Khởi động backend.** Mở Docker Desktop và chạy các lệnh sau tại thư mục gốc repo.
+
+```powershell
+$env:Cors__AllowedOrigins__0 = 'http://localhost:5173'
+$env:Cors__AllowedOrigins__1 = 'http://127.0.0.1:5173'
+$env:Cors__AllowedOrigins__2 = 'https://localhost'
+.\start.ps1
+```
+
+Đợi năm dịch vụ báo `Healthy`. Mailpit tại `http://localhost:8025` nhận thư xác minh. Có thể xác minh tài khoản qua web tại `http://localhost:5173` trước khi đăng nhập trên Android.
+
+**Build APK Trial.** Dùng PowerShell 7.4 trở lên, Node.js và SDK/JDK của Android Studio. Chạy từ thư mục gốc.
+
+```powershell
+npm --prefix frontend ci
+pwsh -File .\deployment\android\Build-TrialApk.ps1
+```
+
+APK nằm tại `frontend/android/app/build/outputs/apk/trial/app-trial.apk`. Script tạo chứng chỉ và khóa ký cục bộ trong `%LOCALAPPDATA%\RootedTogether\android-trial` ở lần đầu. Giữ thư mục này để chạy proxy và ký các bản cập nhật có thể cài đè. Khi dùng máy Windows khác, build APK Trial trên máy đó để chứng chỉ trong APK khớp với proxy.
+
+**Chạy proxy và cài app.** Giữ lệnh sau chạy trong terminal thứ hai tại thư mục gốc.
+
+```powershell
+node .\deployment\android\trial-https-proxy.mjs
+```
+
+Mở emulator Android Studio hoặc kết nối điện thoại Android 8.0 trở lên qua USB với USB debugging đã bật. Chạy các lệnh sau trong terminal khác. Nếu có nhiều thiết bị, thêm `-s <serial>` sau `$adbPath` trong các lệnh `reverse` và `install`.
+
+```powershell
+$adbPath = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+& $adbPath devices
+& $adbPath reverse tcp:443 tcp:5443
+& $adbPath install -r .\frontend\android\app\build\outputs\apk\trial\app-trial.apk
+```
+
+Mở **Rooted Together Trial**. Kiểm tra danh sách chiến dịch, đăng nhập, mở Hồ sơ, rồi đóng và mở lại app để kiểm tra khôi phục phiên. Thiết lập lại `adb reverse` nếu emulator khởi động lại hoặc kết nối USB bị ngắt.
+
+### 3.6. Build APK release cho môi trường HTTPS
+
+Cấu hình DNS và chứng chỉ TLS được Android tin cậy cho hostname, ví dụ `app.example.org`. Reverse proxy của hostname này phục vụ frontend web tại `/` và chuyển nguyên đường dẫn `/api/*` tới YARP Gateway. Trong Staging/Production, đặt `FRONTEND_BASE_URL` thành origin HTTPS đó và thêm cùng origin vào `Cors:AllowedOrigins` của Gateway và Identity. Các liên kết trong email mở frontend web. APK dùng giao diện đóng gói và gửi API tới cùng hostname trên cổng 443.
+
+Nạp `ROOTED_ANDROID_SIGNING_STORE`, `ROOTED_ANDROID_SIGNING_STORE_PASSWORD`, `ROOTED_ANDROID_SIGNING_ALIAS` và `ROOTED_ANDROID_SIGNING_KEY_PASSWORD` vào terminal từ kho bí mật. `ROOTED_ANDROID_SIGNING_STORE` nhận đường dẫn tuyệt đối tới keystore phát hành.
+
+```powershell
+Set-Location frontend
+$env:ROOTED_ANDROID_RELEASE_HOST = 'app.example.org'
+$env:VITE_API_BASE_URL = '/api'
+$env:VITE_MAILPIT_URL = ' '
+npm run build
+npx cap sync android
+.\android\gradlew.bat -p android :app:assembleRelease
+```
+
+Thay `app.example.org` bằng hostname thật. Gradle từ chối build release khi thiếu cấu hình ký hoặc khi asset Capacitor còn dùng localhost. APK đã ký nằm tại `frontend/android/app/build/outputs/apk/release/app-release.apk`. Bản này dùng mã ứng dụng `org.rootedtogether.app`. Nếu thiết bị đang cài debug cùng mã ứng dụng, Android yêu cầu chữ ký khớp để cài đè. Bản Trial có mã riêng.
+
 ## 4. Triển khai Môi trường Staging / Production
 
 ### 4.1. Nguyên tắc bắt buộc cho Production
@@ -267,3 +326,11 @@ Tất cả 5 endpoints phải trả về HTTP `200 OK` (`Healthy`).
 | **SMTP Failure ngoài Development** | Bị chặn do tắt SSL/STARTTLS ở môi trường non-Development | Bật `SMTP_ENABLE_SSL=true` (port `465`) hoặc `SMTP_ENABLE_STARTTLS=true` (port `587`) với chứng chỉ CA hợp lệ. |
 | **Lỗi Cookie Refresh / `403 CSRF`** | Truy cập qua IP khác origin `Cors:AllowedOrigins`, hoặc gọi endpoint `/refresh-token` thiếu header `X-CSRF-Token` | Dùng đúng origin đã whitelist (`http://localhost:5173` ở Dev); kiểm tra `withCredentials: true` và `GET /api/auth/csrf-token`. |
 | **`429 TooManyRequests` khi test hàng loạt từ cùng 1 IP** | Vượt ngưỡng `RateLimiting:AuthPermitLimit` (`20/phút` mặc định Production) hoặc `EmailActionPermitLimit` | Kiểm tra cấu hình `RateLimiting` trong `ApiGateway/appsettings.Development.json` (tăng chỉ cho môi trường Dev/Test qua `start.ps1`). |
+
+### Cập nhật dữ liệu chiến dịch ngày 13/12/2026
+
+Áp dụng [migration các trường chiến dịch](../database/migrations/20261213_Add_Campaign_Editor_Fields.sql) vào DonationDb trước khi chạy Donation.Api. Script có thể chạy lại và giữ nguyên mô tả cũ. Biểu mẫu dùng giá trị mặc định cho các trường chưa có dữ liệu.
+
+Khi nâng cấp hệ thống trạng thái, áp dụng [migration vòng đời chiến dịch](../database/migrations/20261214_Campaign_Lifecycle.sql) trước khi mở lại kết nối ghi tới Donation API. Xem [cách triển khai và quay lui](CAMPAIGN_LIFECYCLE.md).
+
+API chiến dịch hỗ trợ thêm `category`, `shortDescription`, `metaTitle`, `notifyEmail` và `notifyFacebook`. Lưu các tùy chọn này không tự gửi thông báo. Sổ giao dịch admin trả thêm `hasNextPage`. Đường dẫn `GET /api/donations/admin/receipts/{id}` yêu cầu quyền Admin. Khi cập nhật hồ sơ, bỏ qua `avatarUrl` để giữ ảnh hoặc gửi `null` để xóa.

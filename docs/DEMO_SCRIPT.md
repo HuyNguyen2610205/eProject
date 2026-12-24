@@ -58,10 +58,10 @@ Xác nhận các điểm sau đã sẵn sàng:
 2. Mở nhanh DevTools (`Application -> Storage`): chỉ ra `localStorage` & `sessionStorage` **không chứa Access Token hay Refresh Token**; kiểm tra tab `Cookies` thấy cookie `giveaid_refresh_token` có cờ **`HttpOnly`**.
 3. Nhấn **F5 tải lại trang `/profile`** -> phiên vẫn giữ nguyên nhờ luồng silent refresh qua HttpOnly Cookie + header `X-CSRF-Token`.
 
-### Bước 3: Xem Chiến dịch & Quyên góp Mock USD (Processing Fee 3% & Monthly Pledge) (~2 phút)
+### Bước 3: Xem Chiến dịch & Quyên góp Mock USD (Monthly Pledge) (~2 phút)
 1. Điều hướng sang `/campaigns`, chọn một chiến dịch đã duyệt (`Approved` & `Active`) xem chi tiết (`/campaigns/:idOrSlug`).
 2. Vào `/donate`, chọn mức quyên góp USD (ví dụ `$50`), chọn **Cam kết hằng tháng (`Monthly Pledge`)** hoặc **Một lần (`One-time`)**, điền thông tin giả lập (`0909000111`, ghi chú riêng tư `DemoNotePrivate-01`).
-3. Bật checkbox **Hỗ trợ phí xử lý 3% (`Cover Processing Fee`)** -> Frontend hiển thị tổng dự kiến `$51.50`, Backend tự tính `ProcessingFee = $1.50` và `TotalCharged = $51.50` (không tin số phí client gửi).
+3. Kiểm tra tổng thanh toán hiển thị `$50.00`, bằng đúng số tiền quyên góp đã chọn.
 4. **Thử nhập thẻ lỗi:** số thẻ `4242 4242 4242 4243`, hết hạn `01/20`, CVV `12` -> Hệ thống từ chối ngay, không ghi nhận giao dịch.
 5. **Nhập thẻ Luhn hợp lệ (Mock Payment):** `4242 4242 4242 4242`, `12/29`, `888` -> Xác nhận quyên góp -> Màn hình hiển thị biên lai mã **`#GD-YYYYMMDD-NNNNNN`** cùng thông tin `Monthly Pledge` (chỉ cam kết, không tự động thu tiền).
 6. Nhấn mạnh: DB chỉ lưu 4 số cuối (`4242`), tuyệt đối không lưu full số thẻ hoặc CVV.
@@ -75,7 +75,7 @@ Xác nhận các điểm sau đã sẵn sàng:
 ### Bước 5: Hồ sơ Cá nhân & Đăng ký Tình nguyện viên (`[Authorize]`) (~1.5 phút)
 1. Trên trình duyệt đang đăng nhập User (đã xác thực email), vào `/programmes`, nhấn *Tham gia ngay* ở một chương trình đang mở (Email tự động điền theo tài khoản và khóa chỉnh sửa; nếu chưa đăng nhập sẽ điều hướng sang `/login`).
 2. Vào `/profile`:
-   - Tab *Lịch sử quyên góp*: thấy giao dịch `GD-...`, badge `Monthly Pledge` (nếu chọn cam kết hằng tháng) và `TotalCharged` + phí 3%.
+   - Tab *Lịch sử quyên góp*: thấy giao dịch `GD-...`, badge `Monthly Pledge` (nếu chọn cam kết hằng tháng) và tổng thanh toán `$50.00`.
    - Tab *Sự kiện tham gia*: thấy chương trình vừa đăng ký ở trạng thái **`Pending`** (thử đăng ký trùng lặp cùng chương trình sẽ bị chặn bởi Unique Index `(ProgrammeId, UserId)`).
 3. Thử truy cập trực tiếp URL `/admin` bằng tài khoản User thường -> Guard chặn và điều hướng ra khỏi khu vực quản trị.
 
