@@ -431,7 +431,7 @@ public class DonationService : IDonationService
                 Failed = g.Count(d => d.Status == "Failed"),
                 Pending = g.Count(d => d.Status == "Pending")
             })
-            .FirstOrDefaultAsync();
+            .SingleOrDefaultAsync();
 
         var summary = new DonationSummaryResponse
         {

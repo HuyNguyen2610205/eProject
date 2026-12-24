@@ -358,7 +358,7 @@ for ($i = 0; $i -lt 30; $i++) {
     if (Test-LocalPort -Port $rmqPort) {
         $prevPref = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
-        docker exec $rabbitName rabbitmq-diagnostics -q ping *> $null
+        docker exec --user rabbitmq $rabbitName rabbitmq-diagnostics -q ping *> $null
         $pingOk = ($LASTEXITCODE -eq 0)
         $ErrorActionPreference = $prevPref
         if ($pingOk) { $rmqReady = $true; break }
@@ -373,16 +373,16 @@ if (-not $rmqReady) {
 # Đồng bộ user ứng dụng RabbitMQ (trường hợp volume cũ từng tạo guest/guest)
 $prevPref = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-$rmqUsersOut = docker exec $rabbitName rabbitmqctl list_users -q 2>$null
+$rmqUsersOut = docker exec --user rabbitmq $rabbitName rabbitmqctl list_users -q 2>$null
 if ($rmqUsersOut -match "(?m)^$([regex]::Escape($rmqUser))\s") {
-    docker exec $rabbitName rabbitmqctl change_password $rmqUser $rmqPass *> $null
+    docker exec --user rabbitmq $rabbitName rabbitmqctl change_password $rmqUser $rmqPass *> $null
 } else {
-    docker exec $rabbitName rabbitmqctl add_user $rmqUser $rmqPass *> $null
+    docker exec --user rabbitmq $rabbitName rabbitmqctl add_user $rmqUser $rmqPass *> $null
 }
-docker exec $rabbitName rabbitmqctl set_user_tags $rmqUser administrator *> $null
-docker exec $rabbitName rabbitmqctl set_permissions -p $rmqVhost $rmqUser ".*" ".*" ".*" *> $null
+docker exec --user rabbitmq $rabbitName rabbitmqctl set_user_tags $rmqUser administrator *> $null
+docker exec --user rabbitmq $rabbitName rabbitmqctl set_permissions -p $rmqVhost $rmqUser ".*" ".*" ".*" *> $null
 if ($rmqUser -ne "guest" -and ($rmqUsersOut -match "(?m)^guest\s")) {
-    docker exec $rabbitName rabbitmqctl delete_user guest *> $null
+    docker exec --user rabbitmq $rabbitName rabbitmqctl delete_user guest *> $null
 }
 $ErrorActionPreference = $prevPref
 Write-Host "   + RabbitMQ đã sẵn sàng trên cổng $rmqPort (user: $rmqUser)." -ForegroundColor Green
@@ -494,10 +494,10 @@ if ($useDockerSql) {
             }
         }
     }
-    $env:ConnectionStrings__DefaultConnection_Identity = "Server=127.0.0.1,$sqlPort;Database=IdentityDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
-    $env:ConnectionStrings__DefaultConnection_Donation = "Server=127.0.0.1,$sqlPort;Database=DonationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
-    $env:ConnectionStrings__DefaultConnection_Content = "Server=127.0.0.1,$sqlPort;Database=ContentDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
-    $env:ConnectionStrings__DefaultConnection_Notification = "Server=127.0.0.1,$sqlPort;Database=NotificationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    $env:ConnectionStrings__DefaultConnection_Identity = "Server=127.0.0.1,$sqlPort;Database=IdentityDb;User Id=sa;Password=$saPass;TrustServerCertificate=True"
+    $env:ConnectionStrings__DefaultConnection_Donation = "Server=127.0.0.1,$sqlPort;Database=DonationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True"
+    $env:ConnectionStrings__DefaultConnection_Content = "Server=127.0.0.1,$sqlPort;Database=ContentDb;User Id=sa;Password=$saPass;TrustServerCertificate=True"
+    $env:ConnectionStrings__DefaultConnection_Notification = "Server=127.0.0.1,$sqlPort;Database=NotificationDb;User Id=sa;Password=$saPass;TrustServerCertificate=True"
 } elseif (Get-Command sqlcmd -ErrorAction SilentlyContinue) {
     foreach ($db in $dbScripts) {
         $exists = sqlcmd -S localhost -E -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID('$($db.Name)') IS NULL THEN 0 ELSE 1 END"
@@ -558,6 +558,7 @@ foreach ($svc in $services) {
         Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue
     }
     $childEnv = if ($svc.Name -eq "Identity.Api") { $demoEnv.Clone() } else { @{} }
+    $childEnv["RabbitMq__WaitUntilStarted"] = "true"
     if ($secondary) {
         $childEnv["ServiceUrls__NotificationService"] = "http://localhost:15121"
         if ($svc.Name -eq "ApiGateway") {

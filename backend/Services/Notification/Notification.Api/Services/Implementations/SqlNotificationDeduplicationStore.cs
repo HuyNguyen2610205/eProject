@@ -493,7 +493,7 @@ public sealed class SqlNotificationDeduplicationStore(
         {
             return await dbContext.Database
                 .SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]")
-                .FirstAsync(cancellationToken);
+                .SingleAsync(cancellationToken);
         }
 
         return DateTime.UtcNow;

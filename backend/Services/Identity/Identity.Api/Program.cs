@@ -224,7 +224,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() || !string.IsNullOrEmpty(app.Configuration["HTTPS_PORT"]) ||
+    app.Configuration["urls"]?.Contains("https://", StringComparison.OrdinalIgnoreCase) == true)
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 // Tích hợp đọc Header nội bộ từ ApiGateway (Mô hình phòng thủ theo chiều sâu)

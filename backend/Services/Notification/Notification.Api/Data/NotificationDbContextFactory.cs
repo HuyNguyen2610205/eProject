@@ -12,7 +12,7 @@ public sealed class NotificationDbContextFactory : IDesignTimeDbContextFactory<N
     {
         var optionsBuilder = new DbContextOptionsBuilder<NotificationDbContext>();
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-            ?? "Server=localhost;Database=NotificationDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
+            ?? "Server=localhost;Database=NotificationDb;Trusted_Connection=True;TrustServerCertificate=True";
 
         optionsBuilder.UseSqlServer(connectionString);
         return new NotificationDbContext(optionsBuilder.Options);

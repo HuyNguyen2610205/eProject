@@ -136,6 +136,16 @@ public static class MessagingExtensions
 
         services.AddGiveAidOutboxEncryption(configuration);
 
+        // The local launcher checks /health as soon as the HTTP listener opens.
+        if (configuration.GetValue<bool>("RabbitMq:WaitUntilStarted"))
+        {
+            services.Configure<MassTransitHostOptions>(host =>
+            {
+                host.WaitUntilStarted = true;
+                host.StartTimeout = TimeSpan.FromSeconds(60);
+            });
+        }
+
         services.AddMassTransit(x =>
         {
             configureBus?.Invoke(x);

@@ -16,7 +16,8 @@ export const apiClient = axios.create({
 })
 
 let refreshPromise: Promise<ApiResponse<AuthResponseData>> | null = null
-let csrfFetchPromise: Promise<string | null> | null = null
+type CsrfState = { csrfToken?: string; hasRefreshCookie?: boolean }
+let csrfFetchPromise: Promise<CsrfState | null> | null = null
 
 // Single-flight refresh token helper: chống trùng lặp khi React StrictMode mount 2 lần hoặc nhiều request gặp 401 đồng thời
 export async function refreshSessionToken(
@@ -28,7 +29,13 @@ export async function refreshSessionToken(
   }
 
   const runRefresh = async (): Promise<ApiResponse<AuthResponseData>> => {
-    const csrfToken = await ensureCsrfToken()
+    const existing = tokenStorage.getCsrfToken()
+    const state = existing ? null : await fetchCsrfState()
+    // The server can check the HttpOnly cookie without exposing it to JavaScript.
+    if (!hasExplicitTokens && state?.hasRefreshCookie === false) {
+      throw new Error('No refresh session')
+    }
+    const csrfToken = existing ?? state?.csrfToken
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (csrfToken) {
       headers['X-CSRF-Token'] = csrfToken
@@ -72,12 +79,16 @@ export async function ensureCsrfToken(forceRefresh = false): Promise<string | nu
     return existing
   }
 
+  return (await fetchCsrfState())?.csrfToken ?? null
+}
+
+function fetchCsrfState(): Promise<CsrfState | null> {
   if (csrfFetchPromise) {
     return csrfFetchPromise
   }
 
   csrfFetchPromise = axios
-    .get<ApiResponse<{ csrfToken?: string }>>(`${API_BASE_URL}/auth/csrf-token`, {
+    .get<ApiResponse<CsrfState>>(`${API_BASE_URL}/auth/csrf-token`, {
       withCredentials: true,
     })
     .then((res) => {
@@ -85,7 +96,7 @@ export async function ensureCsrfToken(forceRefresh = false): Promise<string | nu
       if (token) {
         tokenStorage.setCsrfToken(token)
       }
-      return token
+      return res.data?.data ?? null
     })
     .catch(() => null)
     .finally(() => {

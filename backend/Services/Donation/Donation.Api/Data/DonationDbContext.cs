@@ -88,6 +88,10 @@ public class DonationDbContext : DbContext
         modelBuilder.Entity<DonationStatistic>(entity =>
         {
             entity.ToView("vw_DonationStatistics");
+            // SQL Server widens SUM(decimal(18,2)) to decimal(38,2).
+            entity.Property(x => x.TotalAmountRaised).HasPrecision(38, 2);
+            entity.Property(x => x.MinDonationAmount).HasPrecision(18, 2);
+            entity.Property(x => x.MaxDonationAmount).HasPrecision(18, 2);
         });
 
         // MassTransit Transactional Outbox tables

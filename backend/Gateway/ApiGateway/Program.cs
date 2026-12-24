@@ -235,7 +235,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("Frontend");
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() || !string.IsNullOrEmpty(app.Configuration["HTTPS_PORT"]) ||
+    app.Configuration["urls"]?.Contains("https://", StringComparison.OrdinalIgnoreCase) == true)
+{
+    app.UseHttpsRedirection();
+}
 
 // Kích hoạt Middleware Xác thực & Phân quyền
 app.UseAuthentication();

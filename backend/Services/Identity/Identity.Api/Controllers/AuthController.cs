@@ -36,7 +36,9 @@ public class AuthController : ControllerBase
     {
         var token = _csrfTokenService.GenerateToken();
         Response.Cookies.Append(_csrfTokenService.CsrfCookieName, token, _csrfTokenService.BuildCsrfCookieOptions(HttpContext));
-        return Ok(ApiResponse<object>.Ok(new { csrfToken = token }, "CSRF token đã được khởi tạo."));
+        Response.Headers.CacheControl = "no-store";
+        var hasRefreshCookie = !string.IsNullOrWhiteSpace(Request.Cookies[_csrfTokenService.RefreshCookieName]);
+        return Ok(ApiResponse<object>.Ok(new { csrfToken = token, hasRefreshCookie }, "CSRF token đã được khởi tạo."));
     }
 
     [HttpPost("register")]

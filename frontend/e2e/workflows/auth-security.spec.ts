@@ -16,6 +16,10 @@ test.describe('Authentication, Verification, Cookie Rotation & Password Reset E2
     const password = 'StrongPass#2026'
 
     // 1. Register -> does NOT issue JWT or write tokens to browser storage
+    const refreshRequests: string[] = []
+    page.on('request', req => {
+      if (new URL(req.url()).pathname.endsWith('/auth/refresh-token')) refreshRequests.push(req.method())
+    })
     await page.goto('/register')
     await page.locator('#fullName').fill('E2E Auth Tester')
     await page.locator('#reg-email').fill(email)
@@ -45,6 +49,8 @@ test.describe('Authentication, Verification, Cookie Rotation & Password Reset E2
     await page.goto(`${verifyUrl.pathname}${verifyUrl.search}`)
     await expect(page.locator('text=/xác thực thành công|verified|thành công/i').first()).toBeVisible()
 
+    expect(refreshRequests).toHaveLength(0)
+
     // 5. Login succeeds after email verification
     await loginViaUi(page, email, password)
     await expectNoTokensInBrowserStorage(page)
@@ -57,6 +63,8 @@ test.describe('Authentication, Verification, Cookie Rotation & Password Reset E2
     await expect(page).toHaveURL(/\/profile/)
     await expect(page.locator(`text=${email}`).first()).toBeVisible()
     await expectNoTokensInBrowserStorage(page)
+
+    expect(refreshRequests).toContain('POST')
 
     // 7. Logout revokes session & clears HttpOnly cookie
     const userMenuTrigger = page.locator('header button[aria-expanded]').first()

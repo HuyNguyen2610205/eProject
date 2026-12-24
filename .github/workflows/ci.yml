@@ -202,6 +202,7 @@ jobs:
 
           docker run -d --name giveaid-ci-mailpit \
             -p 1025:1025 -p 8025:8025 \
+            -e MP_ALLOWED_HOSTS=localhost,127.0.0.1 \
             axllent/mailpit:latest
 
           docker run -d --name giveaid-ci-redis \
@@ -216,7 +217,7 @@ jobs:
             mcr.microsoft.com/mssql/server:2022-latest
 
           for i in $(seq 1 40); do
-            if docker exec giveaid-ci-rabbitmq rabbitmq-diagnostics -q ping >/dev/null 2>&1; then break; fi
+            if docker exec --user rabbitmq giveaid-ci-rabbitmq rabbitmq-diagnostics -q ping >/dev/null 2>&1; then break; fi
             sleep 2
           done
 
@@ -310,7 +311,7 @@ jobs:
                   "OutboxEncryption": outbox_cfg,
                   "RabbitMq": rmq,
                   "ConnectionStrings": {
-                      "DefaultConnection": f"Server=localhost,1433;Database={db};User Id=sa;Password={sa};TrustServerCertificate=True;MultipleActiveResultSets=true"
+                      "DefaultConnection": f"Server=localhost,1433;Database={db};User Id=sa;Password={sa};TrustServerCertificate=True"
                   },
               }
               if svc in ("Identity", "Donation"):
@@ -332,7 +333,7 @@ jobs:
               "RabbitMq": rmq,
               "SmtpOptions": smtp,
               "ConnectionStrings": {
-                  "DefaultConnection": f"Server=localhost,1433;Database=NotificationDb;User Id=sa;Password={sa};TrustServerCertificate=True;MultipleActiveResultSets=true"
+                  "DefaultConnection": f"Server=localhost,1433;Database=NotificationDb;User Id=sa;Password={sa};TrustServerCertificate=True"
               },
           })
           PY

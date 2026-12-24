@@ -17,7 +17,7 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./deployment/rabbitmq/30-memory.conf:/etc/rabbitmq/conf.d/30-memory.conf:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -32,6 +32,7 @@ services:
       - "127.0.0.1:${GIVEAID_MAIL_UI_PORT:-8025}:8025"
       - "127.0.0.1:${GIVEAID_SMTP_PORT:-1025}:1025"
     environment:
+      MP_ALLOWED_HOSTS: "localhost,127.0.0.1"
       MP_MAX_MESSAGES: "5000"
       MP_DATABASE: "/data/mailpit.db"
     volumes:

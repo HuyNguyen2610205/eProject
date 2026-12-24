@@ -62,7 +62,7 @@ try {
     @{name='sql';args=@('--memory','3g','-p','127.0.0.1:15433:1433','-e','ACCEPT_EULA=Y','-e','MSSQL_MEMORY_LIMIT_MB=2048','-e',"MSSQL_SA_PASSWORD=$password",'mcr.microsoft.com/mssql/server:2022-latest')},
     @{name='rabbit';args=@('-p','127.0.0.1:15673:5672','-e','RABBITMQ_DEFAULT_USER=e2e','-e',"RABBITMQ_DEFAULT_PASS=$password",'rabbitmq:3.13-management-alpine')},
     @{name='redis';args=@('-p','127.0.0.1:16379:6379','redis:7-alpine')},
-    @{name='mail';args=@('-p','127.0.0.1:18025:8025','-p','127.0.0.1:11025:1025','axllent/mailpit:latest')}
+    @{name='mail';args=@('-p','127.0.0.1:18025:8025','-p','127.0.0.1:11025:1025','-e','MP_ALLOWED_HOSTS=localhost,127.0.0.1','axllent/mailpit:latest')}
   )) {
     $name = "$run-$($item.name)"
     Docker-Checked (@('run','-d','--name',$name) + $item.args) | Out-Null
@@ -123,7 +123,7 @@ try {
     $name=$svc.name
     $folder=if($name -eq 'ApiGateway'){"backend/Gateway/ApiGateway"}else{"backend/Services/$name/$name.Api"}
     $assembly=if($name -eq 'ApiGateway'){'ApiGateway'}else{"$name.Api"}
-    $envs.ConnectionStrings__DefaultConnection="Server=127.0.0.1,15433;Database=${name}Db;User Id=sa;Password=$password;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    $envs.ConnectionStrings__DefaultConnection="Server=127.0.0.1,15433;Database=${name}Db;User Id=sa;Password=$password;TrustServerCertificate=True"
     if($name -eq 'ApiGateway') {
       foreach($entry in @(@('identity',15131),@('donation',15141),@('content',15151),@('notification',15121))) {
         $envs["ReverseProxy__Clusters__$($entry[0])-cluster__Destinations__$($entry[0])-api__Address"]="http://localhost:$($entry[1])"
