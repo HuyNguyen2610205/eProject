@@ -1,0 +1,97 @@
+apply plugin: 'com.android.application'
+
+def signingStore = providers.environmentVariable('ROOTED_ANDROID_SIGNING_STORE').orNull
+def signingStorePassword = providers.environmentVariable('ROOTED_ANDROID_SIGNING_STORE_PASSWORD').orNull
+def signingAlias = providers.environmentVariable('ROOTED_ANDROID_SIGNING_ALIAS').orNull
+def signingKeyPassword = providers.environmentVariable('ROOTED_ANDROID_SIGNING_KEY_PASSWORD').orNull
+def distributionSigningReady = [signingStore, signingStorePassword, signingAlias, signingKeyPassword].every { it }
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+android {
+    namespace = "org.rootedtogether.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "org.rootedtogether.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (distributionSigningReady) {
+            distribution {
+                storeFile file(signingStore)
+                storePassword signingStorePassword
+                keyAlias signingAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (distributionSigningReady) {
+                signingConfig signingConfigs.distribution
+            }
+        }
+        trial {
+            initWith release
+            applicationIdSuffix '.trial'
+            versionNameSuffix '-trial'
+            matchingFallbacks = ['release']
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild' || task.name == 'preTrialBuild') {
+        task.doFirst {
+            if (!distributionSigningReady || !file(signingStore).isFile()) {
+                throw new GradleException('Set the four ROOTED_ANDROID_SIGNING_* variables before building release or trial.')
+            }
+            if (task.name == 'preReleaseBuild') {
+                def asset = file('src/main/assets/capacitor.config.json')
+                def server = asset.isFile() ? new groovy.json.JsonSlurper().parse(asset).server : null
+                def host = server?.hostname
+                if (server?.url || server?.androidScheme != 'https' ||
+                    !(host instanceof String) || !(host ==~ /(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}/)) {
+                    throw new GradleException('Set ROOTED_ANDROID_RELEASE_HOST to the HTTPS DNS hostname and run cap sync android before assembleRelease.')
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

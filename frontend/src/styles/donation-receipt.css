@@ -1,0 +1,29 @@
+.donation-receipt dl > div:first-child dd {
+  font-family: 'Courier New', monospace;
+  font-variant-ligatures: none;
+}
+
+@media print {
+  body:has(> .donation-receipt) {
+    min-height: 0;
+    overflow: visible !important;
+    background: white;
+  }
+
+  body:has(> .donation-receipt) > :not(.donation-receipt) {
+    display: none !important;
+  }
+
+  .donation-receipt {
+    display: block;
+    position: static;
+    overflow: visible;
+    padding: 12mm 5mm;
+    background: white;
+  }
+
+  .donation-receipt > div {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

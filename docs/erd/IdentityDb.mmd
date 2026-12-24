@@ -1,0 +1,168 @@
+erDiagram
+    AspNetUsers {
+        uniqueidentifier Id PK
+        nvarchar UserName "UNIQUE WHERE NormalizedUserName IS NOT NULL"
+        nvarchar Email "EmailIndex"
+        bit EmailConfirmed "Required true to Login"
+        nvarchar PasswordHash "Identity PBKDF2"
+        nvarchar FullName "nvarchar(150)"
+        nvarchar Occupation "nvarchar(200)"
+        nvarchar AvatarUrl "nvarchar(500)"
+        bit IsActive "Soft-ban toggle"
+        bit LockoutEnabled
+        datetimeoffset LockoutEnd
+        int AccessFailedCount "Max 5 failures / 5 min"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+
+    AspNetRoles {
+        uniqueidentifier Id PK
+        nvarchar Name "Admin | User | Philanthropist"
+        nvarchar NormalizedName "UNIQUE"
+        nvarchar Description "nvarchar(500)"
+        nvarchar ConcurrencyStamp
+    }
+
+    AspNetUserRoles {
+        uniqueidentifier UserId PK,FK
+        uniqueidentifier RoleId PK,FK
+    }
+
+    AspNetUserClaims {
+        int Id PK
+        uniqueidentifier UserId FK
+        nvarchar ClaimType
+        nvarchar ClaimValue
+    }
+
+    AspNetUserLogins {
+        nvarchar LoginProvider PK
+        nvarchar ProviderKey PK
+        nvarchar ProviderDisplayName
+        uniqueidentifier UserId FK
+    }
+
+    AspNetUserTokens {
+        uniqueidentifier UserId PK,FK
+        nvarchar LoginProvider PK
+        nvarchar Name PK
+        nvarchar Value
+    }
+
+    AspNetRoleClaims {
+        int Id PK
+        uniqueidentifier RoleId FK
+        nvarchar ClaimType
+        nvarchar ClaimValue
+    }
+
+    Permissions {
+        uniqueidentifier Id PK
+        nvarchar Code UK "UNIQUE nvarchar(100)"
+        nvarchar Name "nvarchar(200)"
+        nvarchar GroupName "nvarchar(100)"
+        nvarchar Description "nvarchar(500)"
+        datetime2 CreatedAt "DEFAULT SYSUTCDATETIME()"
+    }
+
+    RolePermissions {
+        uniqueidentifier RoleId PK,FK
+        uniqueidentifier PermissionId PK,FK
+        datetime2 CreatedAt "DEFAULT SYSUTCDATETIME()"
+    }
+
+    UserPermissions {
+        uniqueidentifier UserId PK,FK
+        uniqueidentifier PermissionId PK,FK
+        bit IsGranted
+        datetime2 CreatedAt "DEFAULT SYSUTCDATETIME()"
+    }
+
+    RefreshTokens {
+        uniqueidentifier Id PK
+        uniqueidentifier UserId FK
+        nvarchar Token UK "UNIQUE nvarchar(256)"
+        nvarchar JwtId "nvarchar(128)"
+        bit IsUsed "Rotation tracking"
+        bit IsRevoked "Reuse revocation"
+        datetime2 ExpiryDate
+        datetime2 CreatedAt
+        nvarchar CreatedByIp "nvarchar(50)"
+        datetime2 RevokedAt
+        nvarchar ReplacedByToken "nvarchar(256)"
+    }
+
+    AuditLogs {
+        uniqueidentifier Id PK
+        uniqueidentifier ActorId
+        nvarchar ActorEmail "nvarchar(256)"
+        uniqueidentifier TargetUserId FK
+        nvarchar Action "nvarchar(100)"
+        nvarchar OldValue "nvarchar(1000)"
+        nvarchar NewValue "nvarchar(1000)"
+        nvarchar IpAddress "nvarchar(50)"
+        datetime2 CreatedAt
+    }
+
+    PhilanthropistRequests {
+        uniqueidentifier Id PK
+        uniqueidentifier UserId FK
+        nvarchar OrganizationName "nvarchar(200)"
+        nvarchar TaxIdOrIdentityNumber "nvarchar(100)"
+        nvarchar Bio "nvarchar(2000)"
+        nvarchar WebsiteOrSocialUrl "nvarchar(500)"
+        nvarchar Status "nvarchar(50)"
+        nvarchar AdminNotes "nvarchar(1000)"
+        uniqueidentifier ReviewedBy
+        datetime2 ReviewedAt
+        datetime2 CreatedAt
+    }
+
+    InboxState {
+        bigint Id PK
+        uniqueidentifier MessageId "UNIQUE (MessageId, ConsumerId)"
+        uniqueidentifier ConsumerId
+        uniqueidentifier LockId
+        datetime2 Received
+        int ReceiveCount
+        datetime2 Consumed
+        datetime2 Delivered
+    }
+
+    OutboxState {
+        uniqueidentifier OutboxId PK
+        uniqueidentifier LockId
+        datetime2 Created
+        datetime2 Delivered
+        bigint LastSequenceNumber
+    }
+
+    OutboxMessage {
+        bigint SequenceNumber PK
+        uniqueidentifier OutboxId FK
+        uniqueidentifier InboxMessageId FK
+        uniqueidentifier InboxConsumerId FK
+        uniqueidentifier MessageId
+        nvarchar ContentType
+        nvarchar MessageType
+        nvarchar Body
+        datetime2 SentTime
+        datetime2 EnqueueTime
+    }
+
+    AspNetUsers ||--o{ AspNetUserRoles : "has"
+    AspNetRoles ||--o{ AspNetUserRoles : "assigned"
+    AspNetUsers ||--o{ AspNetUserClaims : "has"
+    AspNetUsers ||--o{ AspNetUserLogins : "has"
+    AspNetUsers ||--o{ AspNetUserTokens : "has"
+    AspNetRoles ||--o{ AspNetRoleClaims : "has"
+    AspNetRoles ||--o{ RolePermissions : "grants"
+    Permissions ||--o{ RolePermissions : "mapped"
+    AspNetUsers ||--o{ UserPermissions : "overrides"
+    Permissions ||--o{ UserPermissions : "overridden"
+    AspNetUsers ||--o{ RefreshTokens : "owns"
+    AspNetUsers ||--o{ AuditLogs : "target_of"
+    AspNetUsers ||--o{ PhilanthropistRequests : "submits"
+    OutboxState ||--o{ OutboxMessage : "batches"
+    InboxState ||--o{ OutboxMessage : "tracks"

@@ -1,0 +1,27 @@
+{
+  "general": {
+    "title": "Đã xảy ra lỗi hệ thống",
+    "message": "Không thể xử lý yêu cầu lúc này. Vui lòng thử lại hoặc quay lại trang chủ.",
+    "unexpectedTitle": "Đã xảy ra sự cố ngoài ý muốn",
+    "unexpectedMessage": "Hệ thống gặp sự cố trong quá trình kết xuất giao diện. Bạn có thể tải lại trang hoặc quay lại trang chủ.",
+    "reload": "Tải lại trang",
+    "backHome": "Về trang chủ",
+    "loading": "Đang tải giao diện...",
+    "loadingDefault": "Đang tải...",
+    "retry": "Thử lại"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Không tìm thấy trang",
+    "description": "Đường dẫn bạn yêu cầu không tồn tại trong hệ thống Rooted Together.",
+    "backHome": "Quay lại trang chính"
+  },
+  "empty": {
+    "title": "Chưa có dữ liệu",
+    "description": "Hiện tại khu vực này chưa có mục nào để hiển thị."
+  },
+  "errorState": {
+    "title": "Không thể tải nội dung",
+    "message": "Đã xảy ra lỗi trong quá trình xử lý yêu cầu. Vui lòng thử lại sau."
+  }
+}

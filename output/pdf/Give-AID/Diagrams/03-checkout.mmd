@@ -1,0 +1,23 @@
+sequenceDiagram
+autonumber
+actor M as Member
+participant W as Web
+participant D as Donation API
+participant S as SQL Server
+participant N as Notification
+M->>W: Confirm gift
+W->>D: POST via gateway with intent key
+D->>S: Look up scoped key
+alt Prior matching request
+S-->>D: Existing donation
+D-->>W: Replay receipt
+else Different payload for same key
+D-->>W: 409 Conflict
+else New intent
+D->>S: Lock and check campaign
+D->>S: Persist result and eligible event
+S-->>D: Commit
+D-->>W: Return receipt or failure
+S-->>N: Outbox relay via RabbitMQ
+N-->>M: Receipt email on success
+end

@@ -1,0 +1,19 @@
+erDiagram
+InboxState |o--o{ OutboxMessage : links
+OutboxState |o--o{ OutboxMessage : batches
+OutboxMessage {
+ bigint SequenceNumber PK
+ guid MessageId
+ guid OutboxId FK
+ string MessageType
+}
+ProcessedMessages {
+ guid Id PK
+ string ConsumerName
+ guid MessageId
+ string Status
+ int AttemptCount
+ guid LeaseId
+ datetime LockedUntilUtc
+ datetime ProcessedAtUtc
+}

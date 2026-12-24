@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/Gateway/">
+    <Project Path="Gateway/ApiGateway/ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/GiveAid.Shared/GiveAid.Shared.csproj" />
+  </Folder>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Content/">
+    <Project Path="Services/Content/Content.Api/Content.Api.csproj" />
+  </Folder>
+  <Folder Name="/Services/Donation/">
+    <Project Path="Services/Donation/Donation.Api/Donation.Api.csproj" />
+  </Folder>
+  <Folder Name="/Services/Identity/">
+    <Project Path="Services/Identity/Identity.Api/Identity.Api.csproj" />
+  </Folder>
+  <Folder Name="/Services/Notification/">
+    <Project Path="Services/Notification/Notification.Api/Notification.Api.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/GiveAid.IntegrationTests/GiveAid.IntegrationTests.csproj" />
+    <Project Path="Tests/GiveAid.Tests/GiveAid.Tests.csproj" />
+  </Folder>
+</Solution>

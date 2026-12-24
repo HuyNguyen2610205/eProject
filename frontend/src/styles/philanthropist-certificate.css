@@ -1,0 +1,39 @@
+@media print {
+  /* The certificate is a direct child of body, separate from the app and toasts. */
+  body:has(> .philanthropist-certificate) {
+    min-height: 0;
+    overflow: visible !important;
+    background: white;
+  }
+
+  body:has(> .philanthropist-certificate) > :not(.philanthropist-certificate) {
+    display: none !important;
+  }
+
+  .philanthropist-certificate {
+    position: static;
+    display: flex;
+    min-height: 96vh;
+    overflow: visible;
+    padding: 6mm;
+    background: none;
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  .philanthropist-certificate [role='dialog'] {
+    break-inside: avoid;
+    padding: 12mm 8mm;
+    border-color: #b78a34;
+    background: white;
+    box-shadow: none;
+  }
+
+  .philanthropist-certificate [role='dialog'] * {
+    color: #18392b;
+  }
+
+  .philanthropist-certificate h2 {
+    text-wrap: balance;
+  }
+}
