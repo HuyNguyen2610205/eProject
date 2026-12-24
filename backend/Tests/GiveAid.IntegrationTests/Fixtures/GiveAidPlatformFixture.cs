@@ -315,7 +315,7 @@ public sealed partial class GiveAidPlatformFixture : IAsyncLifetime
             builder.UseSetting("Redis:RequireDistributed", "true");
             // All test users share one TestServer IP. Dedicated limiter tests override these settings.
             builder.UseSetting("RateLimiting:GeneralPermitLimit", "2000");
-            builder.UseSetting("RateLimiting:AuthPermitLimit", "300");
+            builder.UseSetting("RateLimiting:AuthPermitLimit", "1000");
             builder.UseSetting("RateLimiting:AuthWindowMinutes", "1");
             builder.UseSetting("RateLimiting:TrackingPermitLimit", "100");
             builder.UseSetting("RateLimiting:TrackingWindowMinutes", "1");
