@@ -179,13 +179,20 @@ public sealed class V24ClosureTests
         Assert.DoesNotContain(tuple.Logger.Messages, m => m.Contains(rotatedAttemptPass, StringComparison.Ordinal));
     }
 
+    private static void ConfigureHeartbeatLease(Mock<INotificationDeduplicationStore> store)
+    {
+        // Allow CI scheduling delays between the first heartbeat (1 s) and the safety cutoff (2 s).
+        // These cases exercise renewal outcomes, so the first renewal must actually run.
+        store.SetupGet(s => s.LeaseDuration).Returns(TimeSpan.FromSeconds(3));
+        store.SetupGet(s => s.LeaseSafetyMargin).Returns(TimeSpan.FromSeconds(1));
+    }
+
     [Fact]
     public async Task Heartbeat_OnLeaseLost_CancelsActionImmediately_AndNeverCommitsSuccessOrFailure()
     {
         var store = new Mock<INotificationDeduplicationStore>();
         var leaseId = Guid.NewGuid();
-        store.SetupGet(s => s.LeaseDuration).Returns(TimeSpan.FromMilliseconds(180));
-        store.SetupGet(s => s.LeaseSafetyMargin).Returns(TimeSpan.FromMilliseconds(60));
+        ConfigureHeartbeatLease(store);
         store.SetupGet(s => s.RenewalMaxTransientRetries).Returns(3);
         store.SetupGet(s => s.RenewalBackoffBase).Returns(TimeSpan.FromMilliseconds(5));
         store.SetupGet(s => s.MaxDeliveryAttempts).Returns(4);
@@ -234,8 +241,7 @@ public sealed class V24ClosureTests
         var renewCalls = 0;
         var recoveredSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        store.SetupGet(s => s.LeaseDuration).Returns(TimeSpan.FromMilliseconds(360));
-        store.SetupGet(s => s.LeaseSafetyMargin).Returns(TimeSpan.FromMilliseconds(90));
+        ConfigureHeartbeatLease(store);
         store.SetupGet(s => s.RenewalMaxTransientRetries).Returns(3);
         store.SetupGet(s => s.RenewalBackoffBase).Returns(TimeSpan.FromMilliseconds(10));
         store.SetupGet(s => s.MaxDeliveryAttempts).Returns(4);
@@ -282,8 +288,7 @@ public sealed class V24ClosureTests
         var leaseId = Guid.NewGuid();
         var renewCalls = 0;
 
-        store.SetupGet(s => s.LeaseDuration).Returns(TimeSpan.FromMilliseconds(210));
-        store.SetupGet(s => s.LeaseSafetyMargin).Returns(TimeSpan.FromMilliseconds(70));
+        ConfigureHeartbeatLease(store);
         store.SetupGet(s => s.RenewalMaxTransientRetries).Returns(2);
         store.SetupGet(s => s.RenewalBackoffBase).Returns(TimeSpan.FromMilliseconds(8));
         store.SetupGet(s => s.MaxDeliveryAttempts).Returns(4);
@@ -332,8 +337,7 @@ public sealed class V24ClosureTests
         var leaseId = Guid.NewGuid();
         var renewCalls = 0;
 
-        store.SetupGet(s => s.LeaseDuration).Returns(TimeSpan.FromMilliseconds(240));
-        store.SetupGet(s => s.LeaseSafetyMargin).Returns(TimeSpan.FromMilliseconds(80));
+        ConfigureHeartbeatLease(store);
         store.SetupGet(s => s.RenewalMaxTransientRetries).Returns(3);
         store.SetupGet(s => s.RenewalBackoffBase).Returns(TimeSpan.FromMilliseconds(15));
         store.SetupGet(s => s.MaxDeliveryAttempts).Returns(4);
