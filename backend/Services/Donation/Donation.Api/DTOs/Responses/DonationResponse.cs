@@ -1,5 +1,18 @@
 namespace Donation.Api.DTOs.Responses;
 
+public sealed class DonationHistoryResponse : ApiResponse<List<DonationResponse>>
+{
+    public required DonationHistorySummary Summary { get; init; }
+}
+
+public sealed class DonationHistorySummary
+{
+    public int TotalCount { get; init; }
+    public int ReceiptCount { get; init; }
+    public decimal TotalAmount { get; init; }
+    public int CampaignCount { get; init; }
+}
+
 public class DonationResponse
 {
     public Guid Id { get; set; }
@@ -43,6 +56,8 @@ public class TrackingTokenRotateResponse
     public bool RequestAccepted { get; set; }
     public bool TrackingLinkRequested { get; set; }
 }
+
+public record DonationDayTotal(DateOnly Day, decimal Amount);
 
 public class DonationSummaryResponse
 {

@@ -15,8 +15,9 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import axios from 'axios'
-import { useAdminQueriesQuery, useReplyQueryMutation, useReopenQueryMutation } from '@/hooks/queries'
-import { QueryResponse } from '@/types/content'
+import { useAdminQueriesQuery, useReplyQueryMutation, useReopenQueryMutation } from '@/pages/admin/useAdminQuery'
+import { QueryInboxStatus, QueryResponse } from '@/types/content'
+import { AdminPagination } from '@/components/admin/AdminPagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -65,114 +66,15 @@ function statusBadge(status: string, t: (key: string) => string): { label: strin
   }
 }
 
-const DEFAULT_QUERIES: QueryResponse[] = [
-  {
-    id: 1,
-    fullName: 'Nguyễn Thu Trang',
-    email: 'trang.nguyen@vinacapital.com',
-    phone: '0912.345.678',
-    subject: 'Thủ tục xuất chứng từ thuế cho khoản tài trợ doanh nghiệp 2026',
-    message:
-      'Kính gửi Ban Quản Trị Rooted Together, công ty chúng tôi vừa hoàn tất chuyển khoản ủng hộ 150.000.000 VNĐ cho Chiến dịch Phòng Học Vùng Cao. Xin vui lòng hướng dẫn cách nhận biên lai khấu trừ thuế thu nhập doanh nghiệp hợp lệ.',
-    status: 'Resolved',
-    createdAt: '2026-11-05T08:30:00Z',
-    resolvedAt: '2026-11-06T14:20:00Z',
-    replies: [
-      {
-        id: 1,
-        queryId: 1,
-        responderUserId: '00000000-0000-0000-0000-000000000001',
-        replyMessage:
-          'Chào chị Trang, Rooted Together đã tiếp nhận thành công khoản đóng góp. Bộ phận Tài chính đã phát hành Biên lai thu tiền tài trợ và Thư xác nhận theo đúng mẫu Thông tư 78/Bộ Tài chính gửi tới email doanh nghiệp của chị.',
-        createdAt: '2026-11-06T14:20:00Z',
-      },
-    ],
-  },
-  {
-    id: 2,
-    fullName: 'Lê Minh Tuấn',
-    email: 'tuanlm@fpt.edu.vn',
-    phone: '0988.765.432',
-    subject: 'Đăng ký tình nguyện viên CNTT cho điểm trường Hà Giang',
-    message:
-      'Em là sinh viên năm cuối khoa CNTT, có kinh nghiệm lắp đặt mạng LAN và máy tính. Em muốn đăng ký tham gia đoàn công tác hỗ trợ lắp đặt thiết bị số vào tháng 12 tới.',
-    status: 'InProgress',
-    createdAt: '2026-11-07T10:15:00Z',
-    resolvedAt: null,
-    replies: [
-      {
-        id: 2,
-        queryId: 2,
-        responderUserId: '00000000-0000-0000-0000-000000000001',
-        replyMessage:
-          'Chào Tuấn, điều phối viên nhân sự phụ trách nhóm Tình nguyện viên kỹ thuật sẽ gửi link phỏng vấn trực tuyến qua Google Meet và tài liệu tập huấn nội bộ trước ngày 15/11 nhé.',
-        createdAt: '2026-11-08T09:00:00Z',
-      },
-    ],
-  },
-  {
-    id: 3,
-    fullName: 'Trần Bảo Ngọc',
-    email: 'baongoc.artisan@gmail.com',
-    phone: '0903.111.222',
-    subject: 'Tài trợ 500 cuốn sách tham khảo song ngữ cho thư viện',
-    message:
-      'Nhóm tác giả chúng tôi có 500 cuốn sách khoa học thường thức song ngữ Việt - Anh muốn gửi tặng các thư viện trường học trong dự án. Xin cho biết địa chỉ tập kết quà.',
-    status: 'Open',
-    createdAt: '2026-11-09T08:00:00Z',
-    resolvedAt: null,
-    replies: [],
-  },
-  {
-    id: 4,
-    fullName: 'Hoàng Văn Hưng',
-    email: 'hung.hoang@vietcombank.com.vn',
-    phone: '0945.888.999',
-    subject: 'Tiến độ giải ngân đợt 2 cho chương trình mổ tim bệnh nhi',
-    message:
-      'Vietcombank chi nhánh Ba Đình muốn kiểm tra báo cáo tài chính và danh sách 15 bệnh nhi tiếp theo được chỉ định phẫu thuật tim trong tháng 11/2026.',
-    status: 'Resolved',
-    createdAt: '2026-11-02T11:00:00Z',
-    resolvedAt: '2026-11-03T16:00:00Z',
-    replies: [
-      {
-        id: 3,
-        queryId: 4,
-        responderUserId: '00000000-0000-0000-0000-000000000001',
-        replyMessage:
-          'Kính gửi Vietcombank, toàn bộ hồ sơ bệnh án, chứng từ thanh toán viện phí của 15 bệnh nhi đợt 1 và dự toán đợt 2 đã được cập nhật đầy đủ trong Cổng Minh Bạch (Transparency Portal).',
-        createdAt: '2026-11-03T16:00:00Z',
-      },
-    ],
-  },
-  {
-    id: 5,
-    fullName: 'Bác sĩ Nguyễn Văn Cường',
-    email: 'dr.cuong@bachmai.hospital',
-    phone: '0913.555.777',
-    subject: 'Đề xuất phối hợp khám sàng lọc bệnh học đường',
-    message:
-      'Đoàn bác sĩ Bệnh viện Bạch Mai mong muốn kết hợp cùng Rooted Together thực hiện khám mắt và nha học đường cho các em học sinh tiểu học huyện Mèo Vạc trong tháng 12.',
-    status: 'Open',
-    createdAt: '2026-11-09T03:30:00Z',
-    resolvedAt: null,
-    replies: [],
-  },
-]
-
 export function AdminQueriesPage() {
   const { t } = useTranslation(['admin', 'common'])
-  const { data: queries = [], isLoading, error: queryErr, refetch: fetchQueries } =
-    useAdminQueriesQuery()
-  const replyMutation = useReplyQueryMutation()
-  const reopenMutation = useReopenQueryMutation()
-
-  const displayQueries = queries.length > 0 ? queries : DEFAULT_QUERIES
-
-  const loadError = queryErr ? t('queries.messages.loadError') : null
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'answered' | 'resolved'>('all')
+  const [statusFilter, setStatusFilter] = useState<QueryInboxStatus | 'all'>('all')
+  const [page, setPage] = useState(1)
+  const inbox = useAdminQueriesQuery({ page, search: search || undefined, status: statusFilter === 'all' ? undefined : statusFilter })
+  const replyMutation = useReplyQueryMutation()
+  const reopenMutation = useReopenQueryMutation()
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [replyMessage, setReplyMessage] = useState('')
   const [markAsResolved, setMarkAsResolved] = useState(false)
@@ -238,23 +140,14 @@ export function AdminQueriesPage() {
     )
   }
 
-  const filtered = displayQueries.filter((q) => {
-    const matchesSearch =
-      !search ||
-      q.email.toLowerCase().includes(search.toLowerCase()) ||
-      q.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      q.subject.toLowerCase().includes(search.toLowerCase()) ||
-      q.message.toLowerCase().includes(search.toLowerCase())
-    const matchesStatus =
-      statusFilter === 'all' || normalizeStatus(q.status) === statusFilter
-    return matchesSearch && matchesStatus
-  })
+  function filterByStatus(status: QueryInboxStatus | 'all') {
+    setStatusFilter(status)
+    setPage(1)
+    setExpandedId(null)
+  }
 
-  // Metrics
-  const totalCount = displayQueries.length
-  const pendingCount = displayQueries.filter((q) => normalizeStatus(q.status) === 'pending').length
-  const answeredCount = displayQueries.filter((q) => normalizeStatus(q.status) === 'answered').length
-  const resolvedCount = displayQueries.filter((q) => normalizeStatus(q.status) === 'resolved').length
+  const { pendingCount = 0, answeredCount = 0, resolvedCount = 0, items = [] } = inbox.data ?? {}
+  const totalCount = pendingCount + answeredCount + resolvedCount
 
   return (
     <div className="mx-auto max-w-7xl font-sans text-stone-800 dark:text-stone-100 p-4 sm:p-6 lg:p-8">
@@ -294,12 +187,15 @@ export function AdminQueriesPage() {
           onSubmit={(e) => {
             e.preventDefault()
             setSearch(searchInput.trim())
+            setPage(1)
+            setExpandedId(null)
           }}
           className="relative w-full sm:w-80"
           role="search"
         >
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
           <Input
+            aria-label={t('queries.searchPlaceholder')}
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
@@ -311,7 +207,7 @@ export function AdminQueriesPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setStatusFilter('all')}
+            onClick={() => filterByStatus('all')}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
               statusFilter === 'all'
                 ? 'bg-[#1E3F2F] text-white shadow-xs'
@@ -322,7 +218,7 @@ export function AdminQueriesPage() {
           </button>
           <button
             type="button"
-            onClick={() => setStatusFilter('pending')}
+            onClick={() => filterByStatus('pending')}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
               statusFilter === 'pending'
                 ? 'bg-amber-600 text-white shadow-xs'
@@ -333,7 +229,7 @@ export function AdminQueriesPage() {
           </button>
           <button
             type="button"
-            onClick={() => setStatusFilter('answered')}
+            onClick={() => filterByStatus('answered')}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
               statusFilter === 'answered'
                 ? 'bg-blue-600 text-white shadow-xs'
@@ -344,7 +240,7 @@ export function AdminQueriesPage() {
           </button>
           <button
             type="button"
-            onClick={() => setStatusFilter('resolved')}
+            onClick={() => filterByStatus('resolved')}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
               statusFilter === 'resolved'
                 ? 'bg-emerald-700 text-white shadow-xs'
@@ -358,16 +254,16 @@ export function AdminQueriesPage() {
 
       {/* Query List */}
       <div className="mt-6 space-y-3">
-        {isLoading ? (
+        {inbox.isLoading ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2D9C8] bg-white py-20 text-stone-500 dark:border-[#28352D] dark:bg-[#1A231E]">
             <Loader2 className="h-6 w-6 animate-spin text-[#1E3F2F] dark:text-[#C5A059]" />
             <p className="text-sm font-medium">{t('queries.loading')}</p>
           </div>
-        ) : loadError ? (
+        ) : inbox.isError ? (
           <div className="rounded-2xl border border-[#E2D9C8] bg-white p-6 dark:border-[#28352D] dark:bg-[#1A231E]">
-            <ErrorState message={loadError} onRetry={() => void fetchQueries()} />
+            <ErrorState message={t('queries.messages.loadError')} onRetry={() => void inbox.refetch()} />
           </div>
-        ) : filtered.length === 0 ? (
+        ) : items.length === 0 ? (
           <div className="rounded-2xl border border-[#E2D9C8] bg-white p-12 text-center dark:border-[#28352D] dark:bg-[#1A231E]">
             <EmptyState
               icon={HelpCircle}
@@ -380,7 +276,7 @@ export function AdminQueriesPage() {
             />
           </div>
         ) : (
-          filtered.map((q) => {
+          items.map((q) => {
             const badge = statusBadge(q.status, t)
             const isExpanded = expandedId === q.id
             return (
@@ -528,6 +424,10 @@ export function AdminQueriesPage() {
           })
         )}
       </div>
+      {inbox.data && !inbox.isError && (
+        <AdminPagination page={inbox.data.page} totalPages={inbox.data.totalPages} totalCount={inbox.data.totalCount}
+          onPageChange={(nextPage) => { setPage(nextPage); setExpandedId(null) }} />
+      )}
     </div>
   )
 }

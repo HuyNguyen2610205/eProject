@@ -25,7 +25,7 @@ export function HeroSection() {
       <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#dfeae1] via-[#dfeae1]/85 via-50% to-transparent z-10 pointer-events-none" />
 
       {/* 2b. Left Vignette */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#dfeae1]/95 via-[#dfeae1]/80 to-transparent md:bg-gradient-to-r md:from-[#dfeae1] md:from-20% md:via-[#dfeae1]/85 md:via-38% md:to-transparent md:to-60% z-10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#dfeae1]/95 via-[#dfeae1]/80 to-transparent md:bg-gradient-to-r md:from-[#dfeae1] md:from-20% md:via-[#dfeae1]/95 md:via-80% md:to-transparent md:to-100% lg:via-[#dfeae1]/85 lg:via-38% lg:to-60% z-10 pointer-events-none" />
 
       {/* 2c. Ambient Mist Tint */}
       <div className="absolute inset-0 bg-[#dfeae1]/10 z-10 pointer-events-none" />
@@ -34,7 +34,7 @@ export function HeroSection() {
       <div className="relative z-20 max-w-7xl mx-auto px-6 lg:px-10 pt-36 pb-24 grid lg:grid-cols-2 items-center min-h-[680px] lg:min-h-[740px]">
         <div className="max-w-xl rise">
           {/* Heading */}
-          <h1 className="serif text-5xl md:text-7xl leading-[1.02] tracking-tight text-ink dark:text-cream">
+          <h1 className="serif text-5xl md:text-7xl leading-[1.02] tracking-tight text-ink dark:text-cream dark:md:max-lg:text-ink">
             {t('hero.titlePart1', { defaultValue: 'Together, we grow a ' })}
             <em className="text-forest not-italic">
               {t('hero.titleHighlight', { defaultValue: 'better tomorrow.' })}
@@ -42,7 +42,7 @@ export function HeroSection() {
           </h1>
 
           {/* Subtitle */}
-          <p className="mt-6 text-lg leading-8 text-ink/70 dark:text-cream/80 max-w-md font-normal">
+          <p className="mt-6 text-lg leading-8 text-ink/70 dark:text-cream/80 md:max-lg:text-ink/90 dark:md:max-lg:text-ink/90 max-w-md font-normal">
             {t('hero.subtitle', {
               defaultValue:
                 'We partner with local communities to create brighter futures through education, nourishment, and opportunity.',
@@ -70,8 +70,8 @@ export function HeroSection() {
           </div>
 
           {/* Social Proof */}
-          <div className="mt-10 flex items-center gap-3 text-sm text-ink/65 dark:text-cream/70">
-            <div className="flex -space-x-2">
+          <div className="mt-10 flex w-fit items-center gap-3 rounded-2xl bg-cream/95 px-4 py-3 text-sm font-medium text-ink shadow-sm dark:bg-ink/95 dark:text-cream">
+            <div className="flex shrink-0 -space-x-2">
               <img
                 className="w-8 h-8 rounded-full border-2 border-cream object-cover"
                 src="https://i.pravatar.cc/80?img=47"

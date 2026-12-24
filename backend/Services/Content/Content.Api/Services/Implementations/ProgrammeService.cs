@@ -60,7 +60,11 @@ public class ProgrammeService : IProgrammeService
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            query = query.Where(p => p.Status == status.Trim());
+            if (!ProgrammeStatuses.TryNormalize(status, out var filter))
+                return ApiResponse<List<ProgrammeResponse>>.Ok([]);
+            query = filter == "Ongoing"
+                ? query.Where(p => p.Status == "Active" || p.Status == "Ongoing")
+                : query.Where(p => p.Status == filter);
         }
 
         if (!string.IsNullOrWhiteSpace(category))
@@ -94,7 +98,7 @@ public class ProgrammeService : IProgrammeService
                 StartDate = p.StartDate,
                 EndDate = p.EndDate,
                 ImageUrl = p.ImageUrl,
-                Status = p.Status,
+                Status = p.Status == "Active" ? "Ongoing" : p.Status,
                 IsFeatured = p.IsFeatured,
                 RegistrationsCount = p.Registrations.Count,
                 CreatedAt = p.CreatedAt,
@@ -135,7 +139,7 @@ public class ProgrammeService : IProgrammeService
                 StartDate = p.StartDate,
                 EndDate = p.EndDate,
                 ImageUrl = p.ImageUrl,
-                Status = p.Status,
+                Status = p.Status == "Active" ? "Ongoing" : p.Status,
                 IsFeatured = p.IsFeatured,
                 RegistrationsCount = p.Registrations.Count,
                 CreatedAt = p.CreatedAt,
@@ -153,10 +157,8 @@ public class ProgrammeService : IProgrammeService
 
     public async Task<ApiResponse<ProgrammeResponse>> CreateProgrammeAsync(CreateProgrammeRequest request)
     {
-        if (request.EndDate < request.StartDate)
-        {
-            return ApiResponse<ProgrammeResponse>.Fail("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
-        }
+        if (ProgrammeDates.Validate(request.StartDate, request.EndDate)?.ErrorMessage is string dateError)
+            return ApiResponse<ProgrammeResponse>.Fail(dateError);
 
         if (!ProgrammeStatuses.TryNormalize(request.Status, out var normalizedStatus))
         {
@@ -194,10 +196,8 @@ public class ProgrammeService : IProgrammeService
 
     public async Task<ApiResponse<ProgrammeResponse>> UpdateProgrammeAsync(int id, UpdateProgrammeRequest request)
     {
-        if (request.EndDate < request.StartDate)
-        {
-            return ApiResponse<ProgrammeResponse>.Fail("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
-        }
+        if (ProgrammeDates.Validate(request.StartDate, request.EndDate)?.ErrorMessage is string dateError)
+            return ApiResponse<ProgrammeResponse>.Fail(dateError);
 
         if (!ProgrammeStatuses.TryNormalize(request.Status, out var normalizedStatus))
         {
@@ -265,6 +265,27 @@ public class ProgrammeService : IProgrammeService
         return ApiResponse<bool>.Ok(true, "Xóa chương trình thành công.");
     }
 
+    private static string? RegistrationBlockReason(Programme? programme)
+    {
+        if (programme == null || programme.Ngo == null || !programme.Ngo.IsActive)
+        {
+            return "Chương trình không tồn tại hoặc tổ chức chủ trì đã tạm ngừng hoạt động.";
+        }
+
+        if (!ProgrammeStatuses.TryNormalize(programme.Status, out var status) || status is not ("Upcoming" or "Ongoing"))
+        {
+            return "Chương trình này đã kết thúc, bị hủy hoặc đã lưu trữ, không còn nhận đăng ký.";
+        }
+
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (todayUtc > programme.EndDate)
+        {
+            return "Chương trình đã hết hạn đăng ký.";
+        }
+
+        return null;
+    }
+
     public async Task<ApiResponse<ProgrammeRegistrationResponse>> RegisterProgrammeAsync(
         int programmeId,
         RegisterProgrammeRequest request,
@@ -276,27 +297,15 @@ public class ProgrammeService : IProgrammeService
             return ApiResponse<ProgrammeRegistrationResponse>.Fail("Vui lòng đăng nhập bằng tài khoản đã xác thực email.");
         }
 
-        var programme = await _dbContext.Programmes
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead) : null;
+        var programme = await _dbContext.Programmes.AsNoTracking()
             .Include(p => p.Ngo)
             .FirstOrDefaultAsync(p => p.Id == programmeId);
-        if (programme == null || programme.Ngo == null || !programme.Ngo.IsActive)
-        {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình không tồn tại hoặc tổ chức chủ trì đã tạm ngừng hoạt động.");
-        }
-
-        if (programme.Status == "Completed" || programme.Status == "Cancelled" || programme.Status == "Archived")
-        {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình này đã kết thúc, bị hủy hoặc đã lưu trữ, không còn nhận đăng ký.");
-        }
-
-        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (todayUtc > programme.EndDate)
-        {
-            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Chương trình đã hết hạn đăng ký.");
-        }
+        if (RegistrationBlockReason(programme) is { } reason)
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail(reason);
 
         var cleanEmail = userEmail.Trim().ToLowerInvariant();
-
         // Chống đăng ký trùng lặp theo (ProgrammeId, UserId)
         var alreadyRegisteredUser = await _dbContext.ProgrammeRegistrations
             .AnyAsync(r => r.ProgrammeId == programmeId && r.UserId == userId);
@@ -322,6 +331,7 @@ public class ProgrammeService : IProgrammeService
         try
         {
             await _dbContext.SaveChangesAsync();
+            if (transaction != null) await transaction.CommitAsync();
         }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
         {
@@ -329,10 +339,11 @@ public class ProgrammeService : IProgrammeService
             return ApiResponse<ProgrammeRegistrationResponse>.Fail("Bạn đã đăng ký tham gia chương trình này trước đó.");
         }
 
+        _cache.Remove(ProgrammesCacheKey);
         _logger.LogInformation("Đăng ký chương trình thành công: UserId {UserId} cho Programme ID: {ProgrammeId}", userId, programmeId);
 
         return ApiResponse<ProgrammeRegistrationResponse>.Ok(
-            MapRegistration(registration, programme.Title),
+            MapRegistration(registration, programme!.Title),
             "Đăng ký tham gia chương trình thành công! Đơn của bạn đang chờ Quản trị viên xét duyệt.");
     }
 
@@ -356,6 +367,16 @@ public class ProgrammeService : IProgrammeService
             return ApiResponse<ProgrammeRegistrationResponse>.Fail("Đơn đăng ký này đã được xử lý trước đó.");
         }
 
+        // Hold parent read locks until approval commits. Declining remains possible after closure.
+        await using var transaction = approved && _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead) : null;
+        if (approved)
+        {
+            var programme = await _dbContext.Programmes.AsNoTracking().Include(p => p.Ngo)
+                .SingleOrDefaultAsync(p => p.Id == registration.ProgrammeId);
+            if (RegistrationBlockReason(programme) is { } reason)
+                return ApiResponse<ProgrammeRegistrationResponse>.Fail(reason);
+        }
         var nextStatus = approved ? "Approved" : "Rejected";
         var cleanReason = approved || string.IsNullOrWhiteSpace(rejectionReason) ? null : rejectionReason.Trim();
 
@@ -374,7 +395,17 @@ public class ProgrammeService : IProgrammeService
                 cleanReason);
         }
 
-        await _dbContext.SaveChangesAsync();
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+            if (transaction != null) await transaction.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Discard the losing decision and its pending outbox message together.
+            _dbContext.ChangeTracker.Clear();
+            return ApiResponse<ProgrammeRegistrationResponse>.Fail("Đơn đăng ký này đã được xử lý trước đó.");
+        }
 
         _logger.LogInformation(
             "Admin {AdminId} đã {Action} đơn đăng ký tình nguyện #{RegistrationId} (ProgrammeId={ProgrammeId}).",
@@ -406,7 +437,7 @@ public class ProgrammeService : IProgrammeService
                 Phone = r.Phone,
                 Motivation = r.Motivation,
                 Status = r.Status,
-                RegisteredAt = r.RegisteredAt,
+                RegisteredAt = DateTime.SpecifyKind(r.RegisteredAt, DateTimeKind.Utc),
                 ReviewedBy = r.ReviewedBy,
                 ReviewedAt = r.ReviewedAt,
                 RejectionReason = r.RejectionReason
@@ -434,7 +465,7 @@ public class ProgrammeService : IProgrammeService
                 Phone = r.Phone,
                 Motivation = r.Motivation,
                 Status = r.Status,
-                RegisteredAt = r.RegisteredAt,
+                RegisteredAt = DateTime.SpecifyKind(r.RegisteredAt, DateTimeKind.Utc),
                 ReviewedBy = r.ReviewedBy,
                 ReviewedAt = r.ReviewedAt,
                 RejectionReason = r.RejectionReason
@@ -455,7 +486,7 @@ public class ProgrammeService : IProgrammeService
         Phone = r.Phone,
         Motivation = r.Motivation,
         Status = r.Status,
-        RegisteredAt = r.RegisteredAt,
+        RegisteredAt = DateTime.SpecifyKind(r.RegisteredAt, DateTimeKind.Utc),
         ReviewedBy = r.ReviewedBy,
         ReviewedAt = r.ReviewedAt,
         RejectionReason = r.RejectionReason

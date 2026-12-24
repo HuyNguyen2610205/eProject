@@ -1,18 +1,39 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { donationStatusLabel } from '@/i18n/statusTranslation'
 import axios from 'axios'
+import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { Search, ShieldCheck, CheckCircle2, AlertCircle, Loader2, ArrowLeft } from 'lucide-react'
 import { donationService } from '@/services/donationService'
 import { PublicDonationTrackResponse } from '@/types/donation'
 import { ROUTES } from '@/routes/route-paths'
 import { useNoReferrerMeta } from '@/hooks/useNoReferrerMeta'
 import { formatCurrency, formatDate } from '@/utils/format'
-import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
+type Lookup =
+  | { kind: 'idle' | 'pending' | 'missing' | 'invalid' | 'service' }
+  | { kind: 'found'; data: PublicDonationTrackResponse }
+  | { kind: 'limited'; vi: string; en: string }
+
+async function lookupDonation(code: string, token: string, signal?: AbortSignal): Promise<Lookup> {
+  try {
+    const response = await donationService.trackDonation(code, token || undefined, signal)
+    return response.success && response.data
+      ? { kind: 'found', data: response.data }
+      : { kind: 'invalid' }
+  } catch (err: unknown) {
+    const vi = getRateLimitErrorMessage(err, true)
+    const en = getRateLimitErrorMessage(err, false)
+    if (vi && en) return { kind: 'limited', vi, en }
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined
+    return { kind: !status || status >= 500 ? 'service' : 'invalid' }
+  }
+}
+
 export function DonationTrackPage() {
-  const { i18n } = useTranslation('common')
+  const { i18n, t } = useTranslation('common')
   const isVi = i18n.language?.startsWith('vi')
   const [searchParams] = useSearchParams()
 
@@ -23,108 +44,44 @@ export function DonationTrackPage() {
 
   const [code, setCode] = useState(initialParams.code)
   const [token, setToken] = useState(initialParams.token)
-  const [isLoading, setIsLoading] = useState(Boolean(initialParams.code))
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [result, setResult] = useState<PublicDonationTrackResponse | null>(null)
+  const [lookup, setLookup] = useState<Lookup>({ kind: initialParams.code ? 'pending' : 'idle' })
+  const isLoading = lookup.kind === 'pending'
+  const result = lookup.kind === 'found' ? lookup.data : null
+  const errorMessage = {
+    idle: null,
+    pending: null,
+    found: null,
+    limited: lookup.kind === 'limited' ? lookup[isVi ? 'vi' : 'en'] : null,
+    missing: isVi ? 'Vui lòng nhập mã giao dịch.' : 'Please enter a transaction code.',
+    invalid: isVi ? 'Không tìm thấy giao dịch hoặc liên kết tra cứu không hợp lệ.' : 'Transaction not found or tracking token is invalid.',
+    service: isVi ? 'Dịch vụ tra cứu tạm thời không khả dụng. Vui lòng thử lại.' : 'Tracking is temporarily unavailable. Please try again.',
+  }[lookup.kind]
 
   useNoReferrerMeta()
 
-  const applyLookupResponse = useCallback(
-    (response: Awaited<ReturnType<typeof donationService.trackDonation>>) => {
-      if (response.success && response.data) {
-        setResult(response.data)
-      } else {
-        setResult(null)
-        setErrorMessage(
-          response.message ||
-            (isVi
-              ? 'Không tìm thấy giao dịch hoặc liên kết tra cứu không hợp lệ.'
-              : 'Transaction not found or tracking token is invalid.')
-        )
-      }
-    },
-    [isVi]
-  )
-
-  const applyLookupError = useCallback(
-    (err: unknown) => {
-      setResult(null)
-      const rateLimitMessage = getRateLimitErrorMessage(err, isVi)
-      if (rateLimitMessage) {
-        setErrorMessage(rateLimitMessage)
-        return
-      }
-      if (axios.isAxiosError(err)) {
-        const data = err.response?.data as { message?: string } | undefined
-        setErrorMessage(
-          data?.message ||
-            (isVi
-              ? 'Không thể tra cứu giao dịch hoặc mã bảo mật không đúng.'
-              : 'Unable to verify tracking token or transaction code.')
-        )
-      } else {
-        setErrorMessage(isVi ? 'Đã xảy ra lỗi khi tra cứu.' : 'An error occurred while tracking.')
-      }
-    },
-    [isVi]
-  )
-
-  const executeLookup = useCallback(
-    async (lookupCode: string, lookupToken: string) => {
-      const cleanCode = lookupCode.trim()
-      const cleanToken = lookupToken.trim()
-
-      if (!cleanCode) {
-        setErrorMessage(isVi ? 'Vui lòng nhập mã giao dịch.' : 'Please enter a transaction code.')
-        setResult(null)
-        return
-      }
-
-      setIsLoading(true)
-      setErrorMessage(null)
-
-      try {
-        const response = await donationService.trackDonation(cleanCode, cleanToken || undefined)
-        applyLookupResponse(response)
-      } catch (err) {
-        applyLookupError(err)
-      } finally {
-        setIsLoading(false)
-      }
-    },
-    [isVi, applyLookupResponse, applyLookupError]
-  )
-
+  // Only the link supplied at mount starts an automatic lookup. Language changes
+  // translate the current result instead of submitting the old token again.
   useEffect(() => {
     if (window.location.search) {
-      window.history.replaceState({}, document.title, window.location.pathname)
+      window.history.replaceState(window.history.state, document.title, window.location.pathname)
     }
-
-    if (!initialParams.code) {
-      return
-    }
-
-    let isMounted = true
-    donationService
-      .trackDonation(initialParams.code, initialParams.token || undefined)
-      .then((res) => {
-        if (isMounted) applyLookupResponse(res)
-      })
-      .catch((err: unknown) => {
-        if (isMounted) applyLookupError(err)
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false)
-      })
-
-    return () => {
-      isMounted = false
-    }
-  }, [initialParams.code, initialParams.token, applyLookupResponse, applyLookupError])
+    if (!initialParams.code) return
+    const controller = new AbortController()
+    void lookupDonation(initialParams.code, initialParams.token, controller.signal).then(response => {
+      if (!controller.signal.aborted) setLookup(response)
+    })
+    return () => controller.abort()
+  }, [initialParams])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    void executeLookup(code, token)
+    if (isLoading) return
+    if (!code.trim()) {
+      setLookup({ kind: 'missing' })
+      return
+    }
+    setLookup({ kind: 'pending' })
+    void lookupDonation(code.trim(), token.trim()).then(setLookup)
   }
 
   return (
@@ -165,7 +122,11 @@ export function DonationTrackPage() {
                 id="track-code"
                 type="text"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                disabled={isLoading}
+                onChange={(e) => {
+                  setCode(e.target.value)
+                  setLookup({ kind: 'idle' })
+                }}
                 placeholder="GD-20261130-123456"
                 className="w-full rounded-xl border border-[#E3EEE7] dark:border-[#2C3830] bg-[#F7FAF8] dark:bg-[#141A16] px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#2D7B56]/40"
                 required
@@ -180,7 +141,11 @@ export function DonationTrackPage() {
                 id="track-token"
                 type="text"
                 value={token}
-                onChange={(e) => setToken(e.target.value)}
+                disabled={isLoading}
+                onChange={(e) => {
+                  setToken(e.target.value)
+                  setLookup({ kind: 'idle' })
+                }}
                 placeholder={isVi ? 'Dán mã tra cứu trong email' : 'Paste tracking token from email'}
                 className="w-full rounded-xl border border-[#E3EEE7] dark:border-[#2C3830] bg-[#F7FAF8] dark:bg-[#141A16] px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#2D7B56]/40"
               />
@@ -234,7 +199,7 @@ export function DonationTrackPage() {
                   <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">
                     {isVi ? 'Trạng thái' : 'Status'}
                   </dt>
-                  <dd className="font-bold text-sm text-[#2D7B56] dark:text-[#4A9B6F] mt-0.5">{result.status}</dd>
+                  <dd className="font-bold text-sm mt-0.5">{donationStatusLabel(result.status, t)}</dd>
                 </div>
                 <div>
                   <dt className="text-[#171D18]/60 dark:text-[#A1B0A4]">

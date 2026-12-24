@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/context/useAuth'
 import { Campaign, Donation } from '@/types/charity'
-import { useCausesQuery } from '@/hooks/queries'
+import { useCausesQuery } from '@/campaigns/useCausesQuery'
 import { queryKeys } from '@/constants/queryKeys'
-import { mapCauseToCampaignViewModel } from '@/utils/campaignAdapter'
+import { mapCauseToCampaignViewModel } from '@/campaigns/campaignAdapter'
 
 interface DonationModalContextType {
   isDonationModalOpen: boolean
   selectedCampaignId?: string
   initialAmount: number
   campaigns: Campaign[]
+  distinctDonors?: number
   isLoadingCampaigns: boolean
   isCampaignsError: boolean
   donations: Donation[]
@@ -25,13 +27,22 @@ export const DonationModalContext = createContext<DonationModalContextType | und
 
 export function DonationModalProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient()
-  const { data: causesData, isLoading: isLoadingCampaigns, isError: isCampaignsError } = useCausesQuery(false)
+  const { data: causesData, distinctDonors, isLoading: isLoadingCampaigns, isError: isCampaignsError } = useCausesQuery(false)
 
   const [isDonationModalOpen, setIsDonationModalOpen] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | undefined>(undefined)
   const [initialAmount, setInitialAmount] = useState<number>(50)
   const [localOverrides, setLocalOverrides] = useState<Record<string, Partial<Campaign>>>({})
-  const [donations, setDonations] = useState<Donation[]>([])
+  const { user } = useAuth()
+  // These local confirmations feed the campaign story and must end with the session.
+  const recentKey = useMemo(() => ['donations', 'session', user?.userId] as const, [user?.userId])
+  const { data: donations = [] } = useQuery<Donation[]>({
+    queryKey: recentKey,
+    queryFn: skipToken,
+    initialData: [],
+    meta: { accountScoped: true },
+    gcTime: 0,
+  })
 
   // BIZ-F01: Nguồn dữ liệu chính duy nhất từ Backend API (/api/donations/campaigns)
   const campaigns = useMemo(() => {
@@ -60,14 +71,14 @@ export function DonationModalProvider({ children }: { children: React.ReactNode 
 
   const addDonation = useCallback(
     (newDonation: Donation) => {
-      setDonations((prev) => [newDonation, ...prev])
+      queryClient.setQueryData<Donation[]>(recentKey, (prev = []) => [newDonation, ...prev])
 
       // Invalidate query cache để backend trả về số tiền và lượt quyên góp mới nhất
       void queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })
       void queryClient.invalidateQueries({ queryKey: queryKeys.donations.stats })
       void queryClient.invalidateQueries({ queryKey: ['donations'] })
     },
-    [queryClient]
+    [queryClient, recentKey]
   )
 
   const toggleCampaignStatus = useCallback((campaignId: string) => {
@@ -97,6 +108,7 @@ export function DonationModalProvider({ children }: { children: React.ReactNode 
         selectedCampaignId,
         initialAmount,
         campaigns,
+        distinctDonors,
         isLoadingCampaigns,
         isCampaignsError,
         donations,

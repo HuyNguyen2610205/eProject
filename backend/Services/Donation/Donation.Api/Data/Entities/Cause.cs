@@ -20,6 +20,20 @@ public class Cause
     [MaxLength(1000)]
     public string? Description { get; set; }
 
+    [MaxLength(80)]
+    public string? Category { get; set; }
+
+    [MaxLength(160)]
+    public string? ShortDescription { get; set; }
+
+    [MaxLength(200)]
+    public string? MetaTitle { get; set; }
+
+    public bool? NotifyEmail { get; set; }
+
+    public bool? NotifyFacebook { get; set; }
+
+
     [MaxLength(500)]
     public string? IconUrl { get; set; }
 
@@ -29,6 +43,8 @@ public class Cause
     public bool IsActive { get; set; } = true;
 
     public bool IsArchived { get; set; } = false;
+    public string? LifecycleStatus { get; set; }
+    public bool? IsVisible { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]
     public decimal FundingGoal { get; set; } = 50000m;

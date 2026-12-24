@@ -1,12 +1,31 @@
+export type CampaignStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'ARCHIVED'
+export type CampaignStatusAction = 'publish' | 'pause' | 'resume' | 'complete' | 'archive' | 'restore' | 'delete' | 'approve' | 'reject'
+
+export interface CampaignStatusHistoryItem {
+  id: number
+  previousStatus: CampaignStatus | null
+  newStatus: CampaignStatus | null
+  action: string
+  actorUserId: string | null
+  changedAt: string
+}
+
 export interface Cause {
   id: number
   name: string
   slug: string
   description?: string | null
+  category?: string | null
+  shortDescription?: string | null
+  metaTitle?: string | null
+  notifyEmail?: boolean | null
+  notifyFacebook?: boolean | null
   iconUrl?: string | null
   imageUrl?: string | null
   isActive: boolean
   isArchived?: boolean
+  status?: CampaignStatus
+  isVisible?: boolean
   fundingGoal?: number
   startDate?: string | null
   endDate?: string | null
@@ -15,6 +34,7 @@ export interface Cause {
   displayOrder: number
   totalRaised: number
   totalDonationsCount: number
+  distinctDonors?: number
   createdAt: string
   updatedAt?: string | null
 }
@@ -25,7 +45,6 @@ export interface DonateRequest {
   donorEmail: string
   donorPhone?: string
   amount: number
-  coverProcessingFee?: boolean
   isAnonymous?: boolean
   frequency?: 'OneTime' | 'MonthlyPledge'
   paymentMethod?: 'MockCard'
@@ -36,6 +55,13 @@ export interface DonateRequest {
   expiryDate: string
   cvv: string
   simulateFailure?: boolean
+}
+
+export interface DonationHistorySummary {
+  totalCount: number
+  receiptCount: number
+  campaignCount: number
+  totalAmount: number
 }
 
 export interface DonationResponse {

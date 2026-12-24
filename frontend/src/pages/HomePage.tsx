@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { useCausesQuery } from '@/hooks/queries'
+import { useCausesQuery } from '@/campaigns/useCausesQuery'
 import {
   HeroSection,
   AboutSection,
@@ -16,7 +16,7 @@ export function HomePage() {
   const { t } = useTranslation(['home', 'common'])
 
   // Live State from React Query
-  const { data: causes = [], isLoading: isLoadingCauses } = useCausesQuery(false)
+  const causes = useCausesQuery(false)
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('')
@@ -41,7 +41,11 @@ export function HomePage() {
         <AboutSection />
 
         {/* 3. Causes Section — Where your support goes / Make an impact today */}
-        <CausesSection causes={causes} isLoading={isLoadingCauses} />
+        <CausesSection
+          isLoading={causes.isLoading}
+          isError={causes.isError}
+          onRetry={() => void causes.refetch()}
+        />
 
         {/* 4. Impact Statistics — Full-width Forest Green Stat Highlights */}
         <ImpactStatistics />

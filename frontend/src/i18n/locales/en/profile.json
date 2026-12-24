@@ -1,6 +1,6 @@
 {
-  "title": "Philanthropist Profile",
-  "subtitle": "Manage your patronage credentials and account security settings.",
+  "title": "My Profile",
+  "subtitle": "Manage your personal information and account security.",
   "loading": "Loading account profile information...",
   "cardFallbackName": "Rooted Together Member",
   "notUpdated": "Not updated",
@@ -31,7 +31,11 @@
     "editProfile": "Edit Profile",
     "supportTitle": "Need Profile Assistance?",
     "supportDesc": "Rooted Together coordinators are always available to assist with your donation records and certificates.",
-    "contactSupport": "Contact Support"
+    "contactSupport": "Contact Support",
+    "admin": "Administrator",
+    "philanthropist": "Philanthropist",
+    "openHub": "View impact and certificate",
+    "apply": "Apply to become a philanthropist"
   },
   "personalInfo": {
     "title": "Personal Information",
@@ -48,6 +52,7 @@
     "save": "Save Profile Information",
     "saving": "Saving...",
     "success": "Profile updated successfully!",
+    "failed": "Could not save your profile. Please check the details and try again.",
     "nameRequired": "Please enter your full name.",
     "invalidPhone": "Phone number is invalid (8–15 digits)."
   },
@@ -64,7 +69,8 @@
     "submit": "Update Password",
     "submitting": "Updating...",
     "successTitle": "Success",
-    "successMessage": "Password changed successfully!",
+    "successMessage": "Password changed successfully. Please sign in again.",
+    "failed": "Could not change your password. Please check your current password and try again.",
     "currentRequired": "Please enter your current password.",
     "newRequired": "Please enter your new password.",
     "tooShort": "New password must be at least 8 characters.",
@@ -80,8 +86,8 @@
   "donations": {
     "totalAmount": "Total Contributions",
     "transparencyNote": "100% Transparent Allocation",
-    "count": "Total Donations",
-    "countSubtitle": "Across humanitarian causes",
+    "count": "Total transactions",
+    "countSubtitle": "Includes all transaction statuses",
     "receipts": "Issued Receipts",
     "downloadStatement": "Download E-Statement",
     "downloadStatementComingSoon": "E-Statement PDF (Coming Soon)",
@@ -98,7 +104,16 @@
     "emptyTitle": "No donation records found yet",
     "emptyDesc": "Every contribution is preserved with a unique transaction code for transparency and tracking.",
     "donateNow": "Donate Now",
-    "receiptDownloaded": "Electronic certificate issued for transaction {{code}}."
+    "pledge": "Monthly Pledge",
+    "fee": "Fee",
+    "loading": "Loading your donations…",
+    "loadError": "Your donation history and totals are unavailable. Please try again.",
+    "noReceipt": "No receipt available",
+    "totalRecords": "{{count}} transactions in total",
+    "pagination": "Donation history pages",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next"
   },
   "events": {
     "confirmed": "Confirmed Attendance",
@@ -109,6 +124,19 @@
     "exploreMore": "Explore More Field Programmes",
     "emptyTitle": "No registered events yet",
     "emptyDesc": "Humanitarian initiatives and volunteer programmes you join will be displayed here.",
-    "viewProgrammes": "View Programmes"
+    "viewProgrammes": "View Programmes",
+    "loading": "Loading your events…",
+    "loadError": "Could not load your registered events.",
+    "reason": "Reason for rejection"
+  },
+  "refreshed": "Profile refreshed.",
+  "serviceUnavailable": "Unable to reach the service. Please try again later.",
+  "refreshError": "Some profile information could not be refreshed. Please try again.",
+  "receipt": {
+    "title": "Donation receipt",
+    "method": "Payment method",
+    "mock": "Simulated card payment",
+    "frequency": "Frequency",
+    "print": "Print or save PDF"
   }
 }

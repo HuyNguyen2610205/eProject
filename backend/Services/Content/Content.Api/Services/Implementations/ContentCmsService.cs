@@ -2,6 +2,7 @@ using Content.Api.Data;
 using Content.Api.Data.Entities;
 using Content.Api.DTOs;
 using Content.Api.Services.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Content.Api.Services.Implementations;
@@ -242,6 +243,18 @@ public class ContentCmsService : IContentCmsService
 
     public async Task<ApiResponse<GalleryResponse>> CreateGalleryItemAsync(CreateGalleryRequest request)
     {
+        const string missingProgramme = "Chương trình đã chọn không còn tồn tại. Vui lòng chọn lại chương trình.";
+        string? programmeTitle = null;
+        if (request.ProgrammeId is int programmeId)
+        {
+            programmeTitle = await _dbContext.Programmes
+                .Where(p => p.Id == programmeId)
+                .Select(p => p.Title)
+                .FirstOrDefaultAsync();
+            if (programmeTitle == null)
+                return ApiResponse<GalleryResponse>.Fail(missingProgramme);
+        }
+
         var gallery = new Gallery
         {
             ProgrammeId = request.ProgrammeId,
@@ -253,15 +266,16 @@ public class ContentCmsService : IContentCmsService
         };
 
         _dbContext.Galleries.Add(gallery);
-        await _dbContext.SaveChangesAsync();
-
-        string? programmeTitle = null;
-        if (gallery.ProgrammeId.HasValue)
+        try
         {
-            programmeTitle = await _dbContext.Programmes
-                .Where(p => p.Id == gallery.ProgrammeId.Value)
-                .Select(p => p.Title)
-                .FirstOrDefaultAsync();
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql &&
+            sql.Message.Contains("FK_Galleries_Programmes_ProgrammeId", StringComparison.OrdinalIgnoreCase))
+        {
+            // The programme was deleted between the lookup and the insert.
+            _dbContext.Entry(gallery).State = EntityState.Detached;
+            return ApiResponse<GalleryResponse>.Fail(missingProgramme);
         }
 
         var response = new GalleryResponse

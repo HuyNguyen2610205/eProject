@@ -37,6 +37,10 @@ public class DonationsController : ControllerBase
             Request.Headers.TryGetValue("Idempotency-Key", out var headerKey))
         {
             request.IdempotencyKey = headerKey.FirstOrDefault();
+            if (request.IdempotencyKey?.Length > DonateRequest.MaxIdempotencyKeyLength)
+            {
+                return BadRequest(ApiResponse<DonationReceiptResponse>.Fail(DonateRequest.IdempotencyKeyLengthError));
+            }
         }
 
         var idempotencyScope = $"user:{userId:D}";
@@ -127,7 +131,7 @@ public class DonationsController : ControllerBase
 
     [HttpGet("my-history")]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<List<DonationResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(DonationHistoryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetMyDonationHistory([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
@@ -149,6 +153,32 @@ public class DonationsController : ControllerBase
     {
         var result = await _donationService.GetDonationSummaryAsync();
         return Ok(result);
+    }
+
+    [HttpGet("admin/trends")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetDonationTrends([FromQuery] string timeZone, CancellationToken cancellationToken)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone))
+            return BadRequest(ApiResponse<List<DonationDayTotal>>.Fail("Unknown time zone."));
+
+        var windowsId = zone.Id;
+        if (zone.HasIanaId && !TimeZoneInfo.TryConvertIanaIdToWindowsId(zone.Id, out windowsId))
+            return BadRequest(ApiResponse<List<DonationDayTotal>>.Fail("Unsupported time zone."));
+
+        var localYear = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Year;
+        // Include every local day in the four calendar years shown on the dashboard.
+        var fromUtc = new DateTime(localYear - 3, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(-1);
+        var totals = await _donationService.GetDailyTotalsAsync(windowsId, fromUtc, cancellationToken);
+        return Ok(ApiResponse<List<DonationDayTotal>>.Ok(totals));
+    }
+
+    [HttpGet("admin/receipts/{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAdminReceipt(Guid id)
+    {
+        var receipt = await _donationService.GetAdminReceiptAsync(id);
+        return receipt == null ? NotFound() : Ok(ApiResponse<DonationResponse>.Ok(receipt));
     }
 
     [HttpGet("admin/all")]

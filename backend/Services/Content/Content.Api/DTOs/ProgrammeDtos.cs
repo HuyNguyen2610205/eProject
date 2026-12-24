@@ -9,6 +9,9 @@ public static class ProgrammeStatuses
     public static bool TryNormalize(string? status, out string normalized)
     {
         var trimmed = status?.Trim() ?? string.Empty;
+        // Older databases and clients used Active for an ongoing programme.
+        if (trimmed.Equals("Active", StringComparison.OrdinalIgnoreCase))
+            trimmed = "Ongoing";
         var match = Allowed.FirstOrDefault(s => string.Equals(s, trimmed, StringComparison.OrdinalIgnoreCase));
         if (match != null)
         {
@@ -18,6 +21,21 @@ public static class ProgrammeStatuses
 
         normalized = string.Empty;
         return false;
+    }
+}
+
+internal static class ProgrammeDates
+{
+    public static ValidationResult? Validate(DateOnly start, DateOnly end)
+    {
+        // An omitted non-nullable DateOnly binds to 0001-01-01, which passes Required.
+        if (start == default)
+            return new ValidationResult("Ngày bắt đầu không được để trống.", [nameof(CreateProgrammeRequest.StartDate)]);
+        if (end == default)
+            return new ValidationResult("Ngày kết thúc không được để trống.", [nameof(CreateProgrammeRequest.EndDate)]);
+        if (end < start)
+            return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", [nameof(CreateProgrammeRequest.EndDate)]);
+        return ValidationResult.Success;
     }
 }
 
@@ -54,10 +72,8 @@ public class CreateProgrammeRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (EndDate < StartDate)
-        {
-            yield return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", new[] { nameof(EndDate) });
-        }
+        if (ProgrammeDates.Validate(StartDate, EndDate) is { } dateError)
+            yield return dateError;
 
         if (!ProgrammeStatuses.TryNormalize(Status, out _))
         {
@@ -99,10 +115,8 @@ public class UpdateProgrammeRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (EndDate < StartDate)
-        {
-            yield return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", new[] { nameof(EndDate) });
-        }
+        if (ProgrammeDates.Validate(StartDate, EndDate) is { } dateError)
+            yield return dateError;
 
         if (!ProgrammeStatuses.TryNormalize(Status, out _))
         {

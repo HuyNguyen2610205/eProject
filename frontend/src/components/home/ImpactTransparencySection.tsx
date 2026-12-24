@@ -1,23 +1,14 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ShieldCheck, Download, Landmark, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FINANCIAL_BREAKDOWN } from '@/data/initialCharityData'
-import { ROUTES } from '@/routes/route-paths'
+import { FINANCIAL_BREAKDOWN } from '@/constants/initialCharityData'
 
 export const ImpactTransparencySection: React.FC = () => {
   const { i18n } = useTranslation()
   const isVi = i18n.language?.startsWith('vi')
 
   const [activeTab, setActiveTab] = useState<'financials' | 'methodology' | 'audits'>('financials')
-  const [downloadNotice, setDownloadNotice] = useState<string | null>(null)
-
-  const handleDownloadReport = (filename = 'Rooted_Together_2025_Audited_Financials.pdf') => {
-    setDownloadNotice(
-      isVi ? `Đã tải về tệp: ${filename}` : `${filename} downloaded successfully`
-    )
-    setTimeout(() => setDownloadNotice(null), 3500)
-  }
+  const unavailable = isVi ? 'Chưa có tệp gốc' : 'Original file unavailable'
 
   return (
     <section className="py-16 sm:py-24 bg-[#F5FBF3] dark:bg-[#121713] border-b border-[#DEC0B7] dark:border-[#2C362F] transition-colors" id="transparency">
@@ -96,7 +87,7 @@ export const ImpactTransparencySection: React.FC = () => {
                 {FINANCIAL_BREAKDOWN.map((item) => (
                   <div key={item.label} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-semibold text-[#171D18] dark:text-[#ECF2EA]">
-                      <span>{item.label}</span>
+                      <span>{isVi ? item.labelVi : item.label}</span>
                       <span className="font-bold text-[#3A674F] dark:text-[#BCEECF]">{item.percentage}%</span>
                     </div>
                     <div className="w-full h-3 bg-[#DEC0B7]/40 dark:bg-[#2C362F] rounded-full overflow-hidden">
@@ -156,17 +147,12 @@ export const ImpactTransparencySection: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => handleDownloadReport('Rooted_Together_2025_Audited_Financial_Statement.pdf')}
-                className="mt-4 w-full py-2.5 px-3 bg-white dark:bg-[#202821] hover:bg-[#EFF5ED] dark:hover:bg-[#253026] text-[#171D18] dark:text-[#ECF2EA] text-xs font-semibold rounded-xl border border-[#DEC0B7] dark:border-[#3A453C] transition-colors flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
+                disabled
+                className="mt-4 w-full py-2.5 px-3 bg-white dark:bg-[#202821] hover:bg-[#EFF5ED] dark:hover:bg-[#253026] text-[#171D18] dark:text-[#ECF2EA] text-xs font-semibold rounded-xl border border-[#DEC0B7] dark:border-[#3A453C] transition-colors flex items-center justify-center gap-2 cursor-not-allowed opacity-65 uppercase tracking-wider"
               >
                 <Download className="w-4 h-4 text-[#9F3C16]" />
-                <span>{isVi ? 'Tải Báo Cáo Tài Chính Đã Kiểm Toán' : 'Download Audited Financial Statement'}</span>
+                <span>{isVi ? 'Tải Báo Cáo Tài Chính Đã Kiểm Toán' : 'Download Audited Financial Statement'} · {unavailable}</span>
               </button>
-              {downloadNotice && (
-                <div className="mt-2.5 text-center text-xs font-semibold text-[#224F39] dark:text-[#BCEECF] bg-[#BCEECF]/60 dark:bg-[#224F39]/50 py-1.5 px-2 rounded-lg border border-[#3A674F]/40">
-                  ✓ {downloadNotice}
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -244,11 +230,11 @@ export const ImpactTransparencySection: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => handleDownloadReport('Rooted_Together_Complete_Audit_Dossier_2025.pdf')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#9F3C16] hover:bg-[#BF542C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer uppercase tracking-wider"
+                disabled
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#9F3C16] hover:bg-[#BF542C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-not-allowed opacity-65 uppercase tracking-wider"
               >
                 <Download className="w-4 h-4 text-white" />
-                <span>{isVi ? 'Tải Toàn Bộ Hồ Sơ Kiểm Toán (PDF)' : 'Download Complete Audit (PDF)'}</span>
+                <span>{isVi ? 'Tải Toàn Bộ Hồ Sơ Kiểm Toán (PDF)' : 'Download Complete Audit (PDF)'} · {unavailable}</span>
               </button>
             </div>
 
@@ -264,10 +250,10 @@ export const ImpactTransparencySection: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDownloadReport('IRS_Form_990_2025.pdf')}
-                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-pointer uppercase text-[11px]"
+                  disabled
+                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-not-allowed opacity-65 uppercase text-[11px]"
                 >
-                  {isVi ? 'Tải PDF' : 'Download PDF'}
+                  {unavailable}
                 </button>
               </div>
 
@@ -282,10 +268,10 @@ export const ImpactTransparencySection: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDownloadReport('Independent_Auditor_Report_2025.pdf')}
-                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-pointer uppercase text-[11px]"
+                  disabled
+                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-not-allowed opacity-65 uppercase text-[11px]"
                 >
-                  {isVi ? 'Tải PDF' : 'Download PDF'}
+                  {unavailable}
                 </button>
               </div>
 
@@ -300,30 +286,24 @@ export const ImpactTransparencySection: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDownloadReport('Governance_Policies.pdf')}
-                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-pointer uppercase text-[11px]"
+                  disabled
+                  className="text-[#3A674F] dark:text-[#BCEECF] hover:text-[#9F3C16] font-semibold cursor-not-allowed opacity-65 uppercase text-[11px]"
                 >
-                  {isVi ? 'Tải PDF' : 'Download PDF'}
+                  {unavailable}
                 </button>
               </div>
             </div>
 
-            {downloadNotice && (
-              <div className="text-center text-xs font-semibold text-[#224F39] dark:text-[#BCEECF] bg-[#BCEECF]/60 dark:bg-[#224F39]/50 py-2 rounded-xl border border-[#3A674F]/40">
-                ✓ {downloadNotice}
-              </div>
-            )}
           </div>
         )}
 
         <div className="text-center pt-10">
-          <Link
-            to={ROUTES.TRANSPARENCY}
+          <a href="#ledger"
             className="inline-flex items-center gap-2 px-8 py-3.5 bg-white dark:bg-[#1A221C] hover:bg-[#EFF5ED] dark:hover:bg-[#202821] text-[#3A674F] dark:text-[#BCEECF] border border-[#3A674F] dark:border-[#BCEECF] text-xs font-bold uppercase tracking-wider rounded-xl shadow-xs transition-all"
           >
-            <span>{isVi ? 'Xem Nhật Ký Giải Ngân & Hồ Sơ Kiểm Toán Độc Lập' : 'View Full Public Ledger & Independent Audits'}</span>
+            <span>{isVi ? 'Xem sổ giải ngân minh họa và các bản tóm tắt' : 'View sample ledger and report summaries'}</span>
             <ArrowRight className="h-4 w-4" />
-          </Link>
+          </a>
         </div>
       </div>
     </section>

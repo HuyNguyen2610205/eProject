@@ -14,6 +14,8 @@ public class NotificationClient(
         string donorName,
         string transactionCode,
         decimal amount,
+        decimal processingFee,
+        decimal totalCharged,
         string causeName,
         string? trackingToken = null,
         Guid? donationId = null,
@@ -32,7 +34,9 @@ public class NotificationClient(
             causeName,
             DateTime.UtcNow,
             payloadProtector.ProtectOptional(trackingToken, messageId, eventType, payloadVersion),
-            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+            payloadVersion,
+            processingFee,
+            totalCharged), ctx => { ctx.MessageId = messageId; }, cancellationToken);
 
         logger.LogInformation("Đã đưa sự kiện DonationCompletedEvent vào Outbox/RabbitMQ (Mã GD: {Code}).",
             transactionCode);
@@ -44,6 +48,8 @@ public class NotificationClient(
         string donorName,
         string transactionCode,
         decimal amount,
+        decimal processingFee,
+        decimal totalCharged,
         string causeName,
         string trackingToken,
         Guid? donationId = null,
@@ -62,7 +68,9 @@ public class NotificationClient(
             causeName,
             DateTime.UtcNow,
             payloadProtector.Protect(trackingToken, messageId, eventType, payloadVersion),
-            payloadVersion), ctx => { ctx.MessageId = messageId; }, cancellationToken);
+            payloadVersion,
+            processingFee,
+            totalCharged), ctx => { ctx.MessageId = messageId; }, cancellationToken);
 
         logger.LogInformation("Đã đưa sự kiện DonationTrackingRotatedEvent vào Outbox/RabbitMQ (Mã GD: {Code}).",
             transactionCode);

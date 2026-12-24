@@ -70,10 +70,9 @@ public static partial class CardValidationHelper
         }
 
         var year = 2000 + twoDigitYear;
-        var daysInMonth = DateTime.DaysInMonth(year, month);
-        var cardExpiryEndUtc = new DateTime(year, month, daysInMonth, 23, 59, 59, DateTimeKind.Utc);
+        var nextMonthStartUtc = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1);
 
-        return cardExpiryEndUtc >= (utcNow ?? DateTime.UtcNow);
+        return (utcNow ?? DateTime.UtcNow) < nextMonthStartUtc;
     }
 
     public static bool IsValidCvv(string? cvv)

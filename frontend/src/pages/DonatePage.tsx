@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/context/useAuth'
 import { useDonationModal } from '@/context/DonationModalContext'
-import { mapCauseToCampaignViewModel } from '@/utils/campaignAdapter'
+import { mapCauseToCampaignViewModel } from '@/campaigns/campaignAdapter'
 import { Cause, DonationResponse } from '@/types/donation'
 import { Campaign } from '@/types/charity'
+import { DonationReceipt } from '@/components/donation/DonationReceipt'
 import { donationService } from '@/services/donationService'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { calculateProgress } from '@/utils/charityCalculations'
-import { resolveCauseFromQuery, resolveNumericCauseId } from '@/utils/campaignResolution'
-import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { getCauseDonationEligibilityError, resolveCauseFromQuery, resolveNumericCauseId } from '@/donations/campaignResolution'
+import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/components/donation/cardValidation'
 import { getRateLimitErrorMessage } from '@/utils/rateLimit'
+import { parseDonationAmount } from '@/donations/donationAmount'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { StoryDetailModal } from '@/components/causes/StoryDetailModal'
 import { FooterSection } from '@/components/home/FooterSection'
@@ -67,6 +69,33 @@ const PRESET_AMOUNTS: PresetAmountOption[] = [
   { value: 250, labelEn: 'A full classroom', labelVi: 'Trọn bộ lớp học' },
   { value: 500, labelEn: 'Lasting impact', labelVi: 'Tác động lâu dài' },
 ]
+
+function getPaymentFailureMessage(isEn: boolean, status: number, detail?: unknown): string {
+  if (status === 402) {
+    return isEn
+      ? 'The simulated payment was declined. Check your test card details and try again.'
+      : 'Thanh toán giả lập không thành công. Hãy kiểm tra thông tin thẻ kiểm thử rồi thử lại.'
+  }
+  if (status === 409) {
+    return isEn
+      ? 'This request conflicts with a previous payment attempt. Check your details and try again.'
+      : 'Yêu cầu này xung đột với một lần thanh toán trước. Hãy kiểm tra thông tin rồi thử lại.'
+  }
+  if (status === 400 || status === 422) {
+    if (!isEn && typeof detail === 'string' && detail.trim()) return detail
+    return isEn
+      ? 'Check the payment details and make sure the donation amount is between $1 and $100,000 USD.'
+      : 'Hãy kiểm tra thông tin thanh toán và nhập số tiền từ $1 đến $100.000 USD.'
+  }
+  if (status >= 500) {
+    return isEn
+      ? 'The payment service is temporarily unavailable. Please try again later.'
+      : 'Dịch vụ thanh toán tạm thời không khả dụng. Vui lòng thử lại sau.'
+  }
+  return isEn
+    ? 'Payment could not be completed. Please try again.'
+    : 'Không thể hoàn tất thanh toán. Vui lòng thử lại.'
+}
 
 /** Tính toán thông điệp tác động tương ứng với số tiền ủng hộ */
 function getImpactMessage(amount: number, isEn: boolean): string {
@@ -129,9 +158,16 @@ function getCauseIconAndColor(nameOrSlug: string, id: number) {
 }
 
 export function DonatePage() {
-  const { i18n } = useTranslation(['donate', 'common'])
+  const { t, i18n } = useTranslation(['donate', 'common'])
   const isEn = i18n.language.startsWith('en')
   const [searchParams] = useSearchParams()
+  const requestedCause = (
+    searchParams.get('campaignId') ||
+    searchParams.get('causeId') ||
+    searchParams.get('campaign') ||
+    searchParams.get('cause')
+  )?.trim() || null
+  const requestedAmount = searchParams.get('amount')
   const { user, isAuthenticated } = useAuth()
   const { getOrCreateKey, resetKey } = useDonationIdempotencyKey('donate-page')
   const { addDonation, campaigns: contextCampaigns } = useDonationModal()
@@ -142,6 +178,13 @@ export function DonatePage() {
   const [causes, setCauses] = useState<Cause[]>([])
   const [selectedCauseId, setSelectedCauseId] = useState<number>(1)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | undefined>(undefined)
+  const [campaignLink, setCampaignLink] = useState<{
+    cause: string
+    status: 'ready' | 'unavailable' | 'loadError'
+  } | null>(null)
+  const campaignLinkStatus = requestedCause
+    ? campaignLink?.cause === requestedCause ? campaignLink.status : 'loading'
+    : 'ready'
   const [isCauseSelectorOpen, setIsCauseSelectorOpen] = useState(false)
   const causeSelectorRef = useRef<HTMLDivElement>(null)
 
@@ -167,11 +210,11 @@ export function DonatePage() {
   }, [isCauseSelectorOpen])
 
   // Donation Amount State (Step 2)
-  const [amount, setAmount] = useState<number>(50)
   const [customAmountStr, setCustomAmountStr] = useState('50')
+  const parsedAmount = parseDonationAmount(customAmountStr)
+  const amount = parsedAmount ?? 0
   const [amountError, setAmountError] = useState<string | null>(null)
   const [frequency, setFrequency] = useState<'once' | 'monthly_pledge'>('once')
-  const [coverProcessingFee, setCoverProcessingFee] = useState<boolean>(false)
 
   // Donor Contact State (Step 3)
   const [donorName, setDonorName] = useState('')
@@ -192,8 +235,10 @@ export function DonatePage() {
   const [cvv, setCvv] = useState('')
 
   // UI state
+  const paymentInFlight = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [paymentError, setPaymentError] = useState<{ message: string } | null>(null)
+  const paymentErrorRef = useRef<HTMLDivElement>(null)
   const [successDonation, setSuccessDonation] = useState<DonationResponse | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
   const [activeStoryModalCampaign, setActiveStoryModalCampaign] = useState<Campaign | null>(null)
@@ -201,54 +246,48 @@ export function DonatePage() {
   // Newsletter in footer
   const [newsletterEmail, setNewsletterEmail] = useState('')
 
-  // 1. Tải danh sách Causes từ backend và liên kết với query param
   useEffect(() => {
+    if (step !== 3 || !paymentError) return
+    paymentErrorRef.current?.focus({ preventScroll: true })
+    paymentErrorRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' })
+  }, [paymentError, step])
+
+  useEffect(() => {
+    let cancelled = false
+
     async function initCauses() {
       try {
         const res = await donationService.getAllCauses()
-        if (res.success && res.data && res.data.length > 0) {
-          setCauses(res.data)
+        if (cancelled) return
+        if (!res.success || !res.data) throw new Error(res.message)
 
-          const rawQuery =
-            searchParams.get('campaignId') ||
-            searchParams.get('causeId') ||
-            searchParams.get('campaign') ||
-            searchParams.get('cause')
-
-          const resolution = resolveCauseFromQuery(res.data, rawQuery)
-          if (resolution.error) {
-            setSelectedCauseId(0)
-            setSelectedCampaignId('')
-            toast.error(
-              isEn
-                ? 'The requested campaign was not found or is no longer accepting donations.'
-                : 'Không tìm thấy chiến dịch được yêu cầu hoặc chiến dịch hiện không tiếp nhận quyên góp.'
-            )
-          } else if (resolution.cause) {
-            setSelectedCauseId(resolution.cause.id)
-            setSelectedCampaignId(String(resolution.cause.id))
-          }
-
-          // Nhận số tiền từ query param nếu có
-          const queryAmount = searchParams.get('amount')
-          if (queryAmount) {
-            const parsedAmt = parseInt(queryAmount, 10)
-            if (!isNaN(parsedAmt) && parsedAmt > 0) {
-              setAmount(parsedAmt)
-              setCustomAmountStr(parsedAmt.toString())
-            }
-          }
+        const resolution = resolveCauseFromQuery(res.data, requestedCause)
+        setCauses(res.data.filter(cause => !getCauseDonationEligibilityError(cause)))
+        setSelectedCauseId(resolution.error ? 0 : resolution.cause?.id ?? 0)
+        setSelectedCampaignId(resolution.error || !resolution.cause ? undefined : String(resolution.cause.id))
+        if (requestedCause) {
+          setCampaignLink({ cause: requestedCause, status: resolution.error ? 'unavailable' : 'ready' })
+        } else {
+          setCampaignLink(null)
+        }
+        if (requestedAmount && (parseDonationAmount(requestedAmount) ?? 0) > 0) {
+          setCustomAmountStr(requestedAmount)
         }
       } catch (err) {
+        if (cancelled) return
         console.error('Không thể nạp danh sách causes:', err)
         setCauses([])
         setSelectedCauseId(0)
         setSelectedCampaignId(undefined)
+        setCampaignLink(requestedCause ? { cause: requestedCause, status: 'loadError' } : null)
       }
     }
 
-    initCauses()
-  }, [searchParams, contextCampaigns])
+    void initCauses()
+    return () => {
+      cancelled = true
+    }
+  }, [requestedCause, requestedAmount])
 
   // 2. Tự động điền thông tin nếu tài khoản đã đăng nhập
   useEffect(() => {
@@ -260,15 +299,17 @@ export function DonatePage() {
 
   // 3. Tìm thông tin Campaign tương ứng
   const activeCause = useMemo(() => {
-    return causes.find((c) => c.id === selectedCauseId) || causes[0] || null
-  }, [causes, selectedCauseId])
+    const selected = causes.find((cause) => cause.id === selectedCauseId)
+    return selected ?? (requestedCause ? null : causes[0] ?? null)
+  }, [causes, requestedCause, selectedCauseId])
 
   const activeCampaign = useMemo<Campaign | null>(() => {
     if (activeCause) {
       return mapCauseToCampaignViewModel(activeCause)
     }
+    if (requestedCause) return null
     return contextCampaigns.find((c) => c.id === selectedCampaignId) ?? contextCampaigns[0] ?? null
-  }, [selectedCampaignId, activeCause, contextCampaigns])
+  }, [selectedCampaignId, activeCause, contextCampaigns, requestedCause])
 
   const campaignTitle = activeCause?.name || activeCampaign?.title || ''
   const goalAmount = activeCause?.fundingGoal || activeCampaign?.goalAmount || 50000
@@ -294,20 +335,20 @@ export function DonatePage() {
 
   // Handlers
   const handleCustomAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/[^0-9]/g, '')
-    setCustomAmountStr(raw)
-    const parsed = parseInt(raw, 10)
-    if (!isNaN(parsed)) {
-      setAmount(parsed)
-      if (parsed >= 1) setAmountError(null)
-    } else {
-      setAmount(0)
-    }
+    setCustomAmountStr(e.target.value)
+    setAmountError(null)
   }
 
   const handleContinueToStep3 = () => {
-    const num = Number(customAmountStr || amount)
-    if (!num || num < 1) {
+    if (customAmountStr.trim() && parsedAmount === null) {
+      setAmountError(
+        isEn
+          ? 'Enter an amount with up to two decimal places, for example 12.50.'
+          : 'Nhập số tiền với tối đa hai chữ số thập phân, ví dụ 12.50.'
+      )
+      return
+    }
+    if (amount < 1) {
       setAmountError(
         isEn
           ? 'Please enter a donation amount of at least $1.'
@@ -315,7 +356,6 @@ export function DonatePage() {
       )
       return
     }
-    setAmount(num)
     setAmountError(null)
     setStep(3)
     window.scrollTo({ top: 100, behavior: 'smooth' })
@@ -391,21 +431,23 @@ export function DonatePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (paymentInFlight.current) return
     setHasAttemptedSubmit(true)
-    setErrorMessage(null)
+    setPaymentError(null)
+    const showError = (message: string) => setPaymentError({ message })
 
     if (!donorName.trim()) {
-      setErrorMessage(isEn ? 'Please enter your full name.' : 'Vui lòng nhập họ và tên của bạn.')
+      showError(isEn ? 'Please enter your full name.' : 'Vui lòng nhập họ và tên của bạn.')
       return
     }
 
     if (!isEmailValid) {
-      setErrorMessage(isEn ? 'Please enter a valid email address.' : 'Vui lòng nhập địa chỉ email hợp lệ.')
+      showError(isEn ? 'Please enter a valid email address.' : 'Vui lòng nhập địa chỉ email hợp lệ.')
       return
     }
 
     if (amount < 1) {
-      setErrorMessage(isEn ? 'Minimum donation is $1 USD.' : 'Số tiền quyên góp tối thiểu là $1 USD.')
+      showError(isEn ? 'Minimum donation is $1 USD.' : 'Số tiền quyên góp tối thiểu là $1 USD.')
       return
     }
 
@@ -415,12 +457,12 @@ export function DonatePage() {
     const validCvv = cvv.trim()
 
     if (!validCardHolder) {
-      setErrorMessage(isEn ? 'Please enter cardholder name.' : 'Vui lòng nhập tên chủ thẻ thanh toán.')
+      showError(isEn ? 'Please enter cardholder name.' : 'Vui lòng nhập tên chủ thẻ thanh toán.')
       return
     }
 
     if (!isValidLuhn(cleanCardNumber)) {
-      setErrorMessage(
+      showError(
         isEn
           ? 'Card number must be 16 digits and pass Luhn validation.'
           : 'Số thẻ thanh toán phải gồm 16 chữ số và hợp lệ theo thuật toán Luhn.'
@@ -429,7 +471,7 @@ export function DonatePage() {
     }
 
     if (!isValidExpiryDate(validExpiry)) {
-      setErrorMessage(
+      showError(
         isEn
           ? 'Card has expired or expiry date format is invalid (MM/YY).'
           : 'Thẻ thanh toán đã hết hạn hoặc định dạng MM/YY không hợp lệ.'
@@ -438,11 +480,10 @@ export function DonatePage() {
     }
 
     if (!isValidCvv(validCvv)) {
-      setErrorMessage(isEn ? 'CVV security code must be 3 or 4 digits.' : 'Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.')
+      showError(isEn ? 'CVV security code must be 3 or 4 digits.' : 'Mã bảo mật CVV phải gồm 3 hoặc 4 chữ số.')
       return
     }
 
-    setIsSubmitting(true)
     const realDonorName = donorName.trim()
     const apiFrequency = frequency === 'monthly_pledge' ? 'MonthlyPledge' : 'OneTime'
     const idempotencyKey = getOrCreateKey({
@@ -451,19 +492,21 @@ export function DonatePage() {
       donorName: realDonorName,
       donorEmail: donorEmail.trim(),
       donorPhone: donorPhone.trim(),
-      notes: `${notes.trim()}|fee:${coverProcessingFee}|anon:${isAnonymous}|freq:${apiFrequency}`,
+      // Preserve the stored checkout signature for existing fee-free retries.
+      notes: `${notes.trim()}|fee:false|anon:${isAnonymous}|freq:${apiFrequency}`,
       paymentMethod: 'MockCard',
       cardLastFour: cleanCardNumber.slice(-4),
     })
 
     try {
+      paymentInFlight.current = true
+      setIsSubmitting(true)
       const response = await donationService.donate({
         causeId: Number(selectedCauseId),
         donorName: realDonorName,
         donorEmail: donorEmail.trim(),
         donorPhone: donorPhone.trim() || undefined,
         amount,
-        coverProcessingFee,
         isAnonymous,
         frequency: apiFrequency,
         paymentMethod: 'MockCard',
@@ -507,37 +550,37 @@ export function DonatePage() {
         donationService
           .getAllCauses()
           .then((res) => {
-            if (res.success && res.data) setCauses(res.data)
+            if (res.success && res.data) setCauses(res.data.filter(cause => !getCauseDonationEligibilityError(cause)))
           })
           .catch(() => {})
 
         window.scrollTo({ top: 100, behavior: 'smooth' })
       } else {
         resetKey()
-        setErrorMessage(response.message || (isEn ? 'Payment processing failed.' : 'Giao dịch quyên góp không thành công.'))
+        showError(getPaymentFailureMessage(isEn, 200))
       }
     } catch (err: unknown) {
       const rateLimitMessage = getRateLimitErrorMessage(err, !isEn)
       if (rateLimitMessage) {
-        setErrorMessage(rateLimitMessage)
+        showError(rateLimitMessage)
       } else if (axios.isAxiosError(err)) {
         // Chỉ cấp key mới nếu Backend trả lỗi nghiệp vụ/xung đột (400/402/409/422);
         // giữ nguyên key nếu mất mạng / timeout / 5xx để người dùng retry an toàn.
         if (err.response && [400, 402, 409, 422].includes(err.response.status)) {
           resetKey()
         }
-        if (err.response?.data?.message) {
-          setErrorMessage(err.response.data.message)
-        } else if (err.response?.data?.errors) {
-          const errList = Object.values(err.response.data.errors).flat()
-          setErrorMessage(errList.join(' '))
+        if (err.response) {
+          const { data, status } = err.response
+          const detail = data?.message || (data?.errors && Object.values(data.errors).flat().join(' '))
+          showError(getPaymentFailureMessage(isEn, status, detail))
         } else {
-          setErrorMessage(isEn ? 'Connection error. Please try again.' : 'Không thể kết nối đến máy chủ quyên góp.')
+          showError(isEn ? 'Connection error. Please try again.' : 'Không thể kết nối đến máy chủ quyên góp. Vui lòng thử lại.')
         }
       } else {
-        setErrorMessage(isEn ? 'An unexpected error occurred.' : 'Đã có lỗi xảy ra trong quá trình xử lý.')
+        showError(getPaymentFailureMessage(isEn, 200))
       }
     } finally {
+      paymentInFlight.current = false
       setIsSubmitting(false)
     }
   }
@@ -555,14 +598,37 @@ export function DonatePage() {
   // Effective donation data for Step 4 — strictly from Backend response, never fabricated
   const effectiveDonation = successDonation
 
+  if (campaignLinkStatus !== 'ready') {
+    const message = `campaignLink.${campaignLinkStatus}` as const
+    return (
+      <div className="grid min-h-[65vh] place-items-center bg-cream px-6 py-20 text-ink dark:bg-[#121713] dark:text-[#ECF2EA]">
+        <div className="max-w-lg space-y-4 text-center">
+          <h1 className="font-serif text-3xl font-bold" role={campaignLinkStatus === 'loading' ? 'status' : undefined}>
+            {t(`${message}.title`)}
+          </h1>
+          {campaignLinkStatus !== 'loading' && (
+            <>
+              <p className="text-sm leading-relaxed opacity-80">{t(`${message}.description`)}</p>
+              <Link to={ROUTES.CAMPAIGNS} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest/90">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                {t('campaignLink.backToCampaigns')}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-cream text-ink font-sans selection:bg-sage selection:text-ink">
       
       {/* =========================================================================
           STEP 4: DONATION CONFIRMATION SUCCESS (Theo chuẩn thiết kế mẫu Step 4)
       ========================================================================== */}
+      {step === 4 && effectiveDonation && <DonationReceipt donation={effectiveDonation} />}
       {step === 4 && effectiveDonation ? (
-        <main className="pt-32 pb-24 overflow-hidden relative">
+        <div className="pt-32 pb-24 overflow-hidden relative">
           {/* Confetti Celebration Particles */}
           <div className="confetti" style={{ left: '10%', animationDelay: '0.2s' }}></div>
           <div className="confetti" style={{ left: '30%', animationDelay: '1.2s', background: '#2D7B56' }}></div>
@@ -609,12 +675,12 @@ export function DonatePage() {
             </div>
 
             {/* 2-Column Grid: Receipt & Impact */}
-            <div className="grid lg:grid-cols-2 gap-8 items-start">
+            <div className="grid grid-cols-1 gap-8 items-start lg:grid-cols-2">
               
               {/* Left Column: Official Donation Receipt */}
-              <div className="bg-white rounded-3xl p-8 md:p-10 shadow-sm border border-sage/50 rise">
-                <div className="flex items-center justify-between mb-8 pb-6 border-b border-ink/5">
-                  <h2 className="font-serif text-2xl text-ink font-bold">
+              <section aria-labelledby="donation-receipt-heading" className="min-w-0 bg-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-sm border border-sage/50 rise">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-8 pb-6 border-b border-ink/5">
+                  <h2 id="donation-receipt-heading" className="font-serif text-2xl text-ink font-bold">
                     {isEn ? 'Donation Receipt' : 'Biên lai quyên góp'}
                   </h2>
                   <button
@@ -627,12 +693,12 @@ export function DonatePage() {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="flex justify-between items-end">
+                  <div className="flex flex-wrap justify-between items-baseline gap-x-4 gap-y-2">
                     <span className="text-sm text-ink/50 font-medium">
                       {isEn ? 'Amount Donated' : 'Số tiền ủng hộ'}
                     </span>
-                    <div className="text-right">
-                      <span className="font-serif text-4xl text-forest font-bold block">
+                    <div className="min-w-0 max-w-full text-right wrap-anywhere">
+                      <span className="font-serif text-3xl sm:text-4xl text-forest font-bold block">
                         ${effectiveDonation.amount.toFixed(2)}
                       </span>
                       {(effectiveDonation.processingFee ?? 0) > 0 && (
@@ -650,7 +716,7 @@ export function DonatePage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-y-6 pt-4">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-6 pt-4 wrap-anywhere">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-earth mb-1">
                         {isEn ? 'Campaign' : 'Chiến dịch'}
@@ -680,7 +746,7 @@ export function DonatePage() {
                         <button
                           type="button"
                           onClick={handleCopyTransactionCode}
-                          className="p-1 text-ink/40 hover:text-forest transition cursor-pointer"
+                          className="shrink-0 p-1 text-ink/40 hover:text-forest transition cursor-pointer"
                           title="Copy"
                         >
                           {copiedCode ? <Check className="w-3.5 h-3.5 text-forest" /> : <Copy className="w-3.5 h-3.5" />}
@@ -693,7 +759,7 @@ export function DonatePage() {
                         {isEn ? 'Payment Method' : 'Phương thức'}
                       </p>
                       <p className="text-sm font-semibold flex items-center gap-1.5 text-ink">
-                        <CreditCard className="w-4 h-4 text-forest" />
+                        <CreditCard className="w-4 h-4 shrink-0 text-forest" />
                         <span>
                           {`MockCard ending in ${effectiveDonation.cardLastFour || '4242'}`}
                         </span>
@@ -705,7 +771,7 @@ export function DonatePage() {
                 <div className="mt-10 p-5 rounded-2xl bg-sage/30 border border-sage/50">
                   <div className="flex gap-4 items-start">
                     <Info className="w-5 h-5 text-forest shrink-0 mt-0.5" />
-                    <p className="text-xs leading-5 text-ink/60">
+                    <p className="min-w-0 wrap-anywhere text-xs leading-5 text-ink/60">
                       {isEn ? (
                         <>
                           A tax-deductible receipt has been sent to{' '}
@@ -722,7 +788,7 @@ export function DonatePage() {
                     </p>
                   </div>
                 </div>
-              </div>
+              </section>
 
               {/* Right Column: Dynamic Impact & Social Sharing */}
               <div className="space-y-6">
@@ -771,7 +837,7 @@ export function DonatePage() {
                   </div>
 
                   <div className="mt-8 pt-6 border-t border-white/10">
-                    <div className="flex justify-between text-xs mb-2">
+                    <div className="flex flex-wrap justify-between gap-2 text-xs mb-2">
                       <span className="text-white/80">{isEn ? 'Campaign Progress' : 'Tiến độ chiến dịch'}</span>
                       <span className="font-semibold text-white">
                         {formatCurrency(raisedAmount, i18n.language)} {isEn ? 'of' : 'trên'} {formatCurrency(goalAmount, i18n.language)}
@@ -915,12 +981,12 @@ export function DonatePage() {
               </div>
             </div>
           </section>
-        </main>
+        </div>
       ) : (
         /* =========================================================================
             STEPS 2 & 3: DONATION FLOW (Gift Selection & Donor Information)
         ========================================================================== */
-        <main className="pt-28 md:pt-36 pb-24">
+        <div className="pt-28 md:pt-36 pb-24">
           <section className="max-w-6xl mx-auto px-6 lg:px-10">
             
             {/* Top Hero Heading */}
@@ -1022,14 +1088,14 @@ export function DonatePage() {
             </div>
 
             {/* Main 2-Column Responsive Layout */}
-            <div className="mt-12 grid lg:grid-cols-[1fr_360px] gap-8 items-start">
+            <div className="mt-12 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-8 items-start">
               
               {/* Left Column: Form Steps */}
               <div>
                 {/* STEP 2: Choose Your Gift */}
                 {step === 2 && (
                   <section
-                    className="bg-white rounded-3xl p-7 md:p-10 shadow-sm border border-sage/60 rise"
+                    className="bg-white rounded-3xl p-4 sm:p-7 md:p-10 shadow-sm border border-sage/60 rise"
                     aria-labelledby="amount-heading"
                   >
                     <div className="flex items-start justify-between gap-4 mb-7 border-b border-ink/10 pb-7">
@@ -1060,7 +1126,6 @@ export function DonatePage() {
                             key={preset.value}
                             type="button"
                             onClick={() => {
-                              setAmount(preset.value)
                               setCustomAmountStr(preset.value.toString())
                               setAmountError(null)
                             }}
@@ -1092,8 +1157,7 @@ export function DonatePage() {
                         </span>
                         <input
                           id="custom-amount"
-                          type="number"
-                          min="1"
+                          type="text"
                           inputMode="decimal"
                           placeholder={isEn ? 'Enter amount' : 'Nhập số tiền'}
                           value={customAmountStr}
@@ -1103,7 +1167,8 @@ export function DonatePage() {
                               ? 'border-red-500 focus:ring-4 focus:ring-red-500/10'
                               : 'focus:border-forest focus:ring-4 focus:ring-forest/10'
                           }`}
-                          aria-describedby="amount-error"
+                          aria-invalid={!!amountError}
+                          aria-describedby={amountError ? 'amount-error' : undefined}
                         />
                       </div>
                       {amountError && (
@@ -1115,11 +1180,11 @@ export function DonatePage() {
                     </div>
 
                     {/* Giving Frequency Selector */}
-                    <div className="mt-6 pt-6 border-t border-ink/10 flex items-center justify-between gap-4">
+                    <div className="mt-6 pt-6 border-t border-ink/10 flex flex-wrap items-center justify-between gap-4">
                       <span className="text-sm font-semibold text-ink/75">
                         {isEn ? 'Giving frequency' : 'Tần suất đóng góp'}:
                       </span>
-                      <div className="flex bg-cream/70 p-1 rounded-full border border-sage">
+                      <div className="flex max-w-full bg-cream/70 p-1 rounded-full border border-sage">
                         <button
                           type="button"
                           onClick={() => setFrequency('once')}
@@ -1197,14 +1262,6 @@ export function DonatePage() {
                         <UserRound className="w-6 h-6" />
                       </div>
                     </div>
-
-                    {/* Error Notification */}
-                    {errorMessage && (
-                      <div className="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 flex items-center gap-2">
-                        <CircleAlert className="w-4 h-4 shrink-0 text-red-600" />
-                        <span>{errorMessage}</span>
-                      </div>
-                    )}
 
                     {/* Donor Contact Inputs */}
                     <div className="space-y-6">
@@ -1347,10 +1404,11 @@ export function DonatePage() {
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold mb-1 text-ink/80">
+                            <label htmlFor="donate-card-holder-name" className="block text-xs font-semibold mb-1 text-ink/80">
                               {isEn ? 'Cardholder name *' : 'Tên in trên thẻ *'}
                             </label>
                             <input
+                              id="donate-card-holder-name"
                               type="text"
                               required
                               value={cardHolderName}
@@ -1365,7 +1423,7 @@ export function DonatePage() {
 
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="block text-xs font-semibold text-ink/80">
+                              <label htmlFor="donate-card-number-display" className="block text-xs font-semibold text-ink/80">
                                 {isEn ? 'Card number (16 digits) *' : 'Số thẻ (16 số) *'}
                               </label>
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sage text-forest uppercase tracking-wider">
@@ -1373,6 +1431,7 @@ export function DonatePage() {
                               </span>
                             </div>
                             <input
+                              id="donate-card-number-display"
                               type="text"
                               required
                               maxLength={19}
@@ -1385,10 +1444,11 @@ export function DonatePage() {
 
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-xs font-semibold mb-1 text-ink/80">
+                              <label htmlFor="donate-expiry-date" className="block text-xs font-semibold mb-1 text-ink/80">
                                 {isEn ? 'Expiry date (MM/YY) *' : 'Hạn thẻ (MM/YY) *'}
                               </label>
                               <input
+                                id="donate-expiry-date"
                                 type="text"
                                 required
                                 maxLength={5}
@@ -1400,10 +1460,11 @@ export function DonatePage() {
                             </div>
 
                             <div>
-                              <label className="block text-xs font-semibold mb-1 text-ink/80">
+                              <label htmlFor="donate-cvv" className="block text-xs font-semibold mb-1 text-ink/80">
                                 {isEn ? 'CVV Code *' : 'Mã CVV *'}
                               </label>
                               <input
+                                id="donate-cvv"
                                 type="password"
                                 required
                                 maxLength={4}
@@ -1440,21 +1501,6 @@ export function DonatePage() {
                         <label className="flex items-start gap-3 cursor-pointer">
                           <input
                             type="checkbox"
-                            name="coverProcessingFee"
-                            checked={coverProcessingFee}
-                            onChange={(e) => setCoverProcessingFee(e.target.checked)}
-                            className="mt-1 accent-[#2D7B56] w-4 h-4 cursor-pointer"
-                          />
-                          <span className="text-sm leading-6 text-ink/65">
-                            {isEn
-                              ? 'Cover 3% simulated processing fee (Mock Payment — calculated & stored by Backend).'
-                              : 'Hỗ trợ thêm 3% phí xử lý giả lập (Mock Payment — Backend tự tính & lưu).'}
-                          </span>
-                        </label>
-
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input
-                            type="checkbox"
                             name="anonymous"
                             checked={isAnonymous}
                             onChange={(e) => setIsAnonymous(e.target.checked)}
@@ -1470,10 +1516,11 @@ export function DonatePage() {
 
                       {/* Optional Personal Note */}
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5 text-ink/80">
+                        <label htmlFor="donate-notes" className="block text-xs font-semibold mb-1.5 text-ink/80">
                           {isEn ? 'Encouraging note (optional)' : 'Lời nhắn gửi động viên (tùy chọn)'}
                         </label>
                         <textarea
+                          id="donate-notes"
                           rows={2}
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
@@ -1484,38 +1531,53 @@ export function DonatePage() {
                     </div>
 
                     {/* Form Action Buttons */}
-                    <div className="mt-9 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-ink/10 pt-7">
-                      <button
-                        id="donor-back-link"
-                        type="button"
-                        onClick={() => {
-                          setStep(2)
-                          window.scrollTo({ top: 120, behavior: 'smooth' })
-                        }}
-                        className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 px-6 py-3.5 text-sm font-semibold text-ink hover:border-forest hover:text-forest transition cursor-pointer"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                        <span>{isEn ? 'Back' : 'Quay lại'}</span>
-                      </button>
-
-                      <button
-                        id="continue-payment-btn"
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-forest px-7 py-3.5 text-white font-semibold shadow-lg shadow-forest/20 hover:bg-ink transition cursor-pointer disabled:opacity-60 text-sm"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <RefreshCw className="w-4 h-4 animate-spin" />
-                            <span>{isEn ? 'Processing...' : 'Đang xử lý...'}</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>{isEn ? 'Continue to Payment' : 'Hoàn tất Quyên góp'}</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </>
+                    <div className="mt-9 border-t border-ink/10 pt-7">
+                      <div role="alert">
+                        {paymentError && (
+                          <div
+                            ref={paymentErrorRef}
+                            tabIndex={-1}
+                            className="mb-4 flex min-w-0 items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                          >
+                            <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                            <span className="min-w-0 wrap-anywhere">{paymentError.message}</span>
+                          </div>
                         )}
-                      </button>
+                      </div>
+                      <div className="flex flex-col-reverse items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+                        <button
+                          id="donor-back-link"
+                          type="button"
+                          onClick={() => {
+                            setPaymentError(null)
+                            setStep(2)
+                            window.scrollTo({ top: 120, behavior: 'smooth' })
+                          }}
+                          className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 px-6 py-3.5 text-sm font-semibold text-ink hover:border-forest hover:text-forest transition cursor-pointer"
+                        >
+                          <ArrowLeft className="w-4 h-4" />
+                          <span>{isEn ? 'Back' : 'Quay lại'}</span>
+                        </button>
+
+                        <button
+                          id="continue-payment-btn"
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="inline-flex items-center justify-center gap-2 rounded-full bg-forest px-7 py-3.5 text-white font-semibold shadow-lg shadow-forest/20 hover:bg-ink transition cursor-pointer disabled:opacity-60 text-sm"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                              <span>{isEn ? 'Processing...' : 'Đang xử lý...'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>{isEn ? 'Continue to Payment' : 'Hoàn tất Quyên góp'}</span>
+                              <ArrowRight className="w-4 h-4" />
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </form>
                 )}
@@ -1532,19 +1594,12 @@ export function DonatePage() {
                       </p>
                       <div className="flex items-end justify-between mt-4">
                         <h2 className="font-serif text-4xl font-bold text-ink">
-                          ${(coverProcessingFee ? amount + Math.round(amount * 3) / 100 : amount).toFixed(2)}
+                          ${amount.toFixed(2)}
                         </h2>
                         <span className="text-xs text-ink/50 font-medium">
                           {frequency === 'monthly_pledge' ? 'Monthly Pledge' : (isEn ? 'One-time' : 'Một lần')}
                         </span>
                       </div>
-                      {coverProcessingFee && (
-                        <p className="text-xs text-ink/60 mt-1">
-                          {isEn
-                            ? `Includes 3% mock fee ($${(Math.round(amount * 3) / 100).toFixed(2)})`
-                            : `Gồm 3% phí giả lập ($${(Math.round(amount * 3) / 100).toFixed(2)})`}
-                        </p>
-                      )}
                       <div className="h-px bg-ink/10 my-5" />
                       <p className="text-sm font-semibold text-ink">{campaignTitle}</p>
                       <p className="text-sm leading-6 text-ink/60 mt-2">
@@ -1628,8 +1683,8 @@ export function DonatePage() {
                           )}
                         </div>
 
-                        <div className="p-7">
-                          <div className="flex items-center justify-between gap-3">
+                        <div className="p-4 sm:p-7 [overflow-wrap:anywhere]">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                             <span className="text-xs font-bold uppercase tracking-[.16em] text-forest">
                               {activeCampaign?.category || 'Education'}
                             </span>
@@ -1783,7 +1838,7 @@ export function DonatePage() {
               </aside>
             </div>
           </section>
-        </main>
+        </div>
       )}
 
       {/* Story Detail Modal */}

@@ -163,16 +163,6 @@ export function calculateEstimatedImpact(amount: number, category: string, lang 
 }
 
 /**
- * Calculates optional processing fee contribution (standard 3%)
- */
-export function calculatePlatformFee(amount: number, coverFee: boolean): { fee: number; total: number } {
-  if (amount <= 0 || isNaN(amount)) return { fee: 0, total: 0 }
-  const fee = coverFee ? Math.round(amount * 0.03) : 0
-  const total = amount + fee
-  return { fee, total }
-}
-
-/**
  * Filters campaigns based on category, search text, and status
  */
 export function filterCampaigns(

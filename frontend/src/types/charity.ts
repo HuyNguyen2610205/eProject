@@ -26,6 +26,7 @@ export interface CampaignUpdate {
 export interface Campaign {
   id: string
   causeId?: number
+  createdAt?: string
   slug?: string
   title: string
   subtitle: string
@@ -50,7 +51,7 @@ export interface Campaign {
   }
   impactMetrics: ImpactMetric[]
   updates: CampaignUpdate[]
-  status: 'active' | 'paused' | 'completed'
+  status: 'active' | 'paused' | 'completed' | 'upcoming'
   featured: boolean
   urgency: 'normal' | 'urgent' | 'critical'
 }

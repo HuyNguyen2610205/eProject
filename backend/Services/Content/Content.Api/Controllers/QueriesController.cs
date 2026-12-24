@@ -84,6 +84,17 @@ public class QueriesController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("admin/inbox")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetInbox([FromQuery] string? search, [FromQuery] string? status,
+        CancellationToken cancellationToken, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        if (status is not (null or "pending" or "answered" or "resolved"))
+            return BadRequest(ApiResponse<QueryInboxPage>.Fail("Invalid inbox status."));
+        var result = await _queryService.GetInboxAsync(search, status, page, pageSize, cancellationToken);
+        return Ok(ApiResponse<QueryInboxPage>.Ok(result));
+    }
+
     [HttpGet("my-queries")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<List<QueryResponse>>), StatusCodes.Status200OK)]

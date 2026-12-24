@@ -9,6 +9,8 @@ import {
   ProgrammeRequest,
   ContactQueryRequest,
   QueryResponse,
+  QueryInboxPage,
+  QueryInboxParams,
   ReplyQueryRequest,
   Partner,
   PartnerRequest,
@@ -71,9 +73,9 @@ export const contentService = {
   /**
    * Danh sách sự kiện người dùng hiện hành đã đăng ký tham gia (FR-20, yêu cầu đăng nhập)
    */
-  async getMyRegistrations(): Promise<ApiResponse<ProgrammeRegistration[]>> {
+  async getMyRegistrations(signal?: AbortSignal): Promise<ApiResponse<ProgrammeRegistration[]>> {
     const response = await apiClient.get<ApiResponse<ProgrammeRegistration[]>>(
-      '/content/programmes/my-registrations'
+      '/content/programmes/my-registrations', { signal }
     )
     return response.data
   },
@@ -115,6 +117,12 @@ export const contentService = {
   /**
    * Admin: toàn bộ câu hỏi độc giả gửi lên
    */
+  async getQueryInbox(params: QueryInboxParams, signal?: AbortSignal): Promise<QueryInboxPage> {
+    const { data } = await apiClient.get<ApiResponse<QueryInboxPage>>('/content/queries/admin/inbox', { params, signal })
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
+
   async getAdminQueries(): Promise<ApiResponse<QueryResponse[]>> {
     const response = await apiClient.get<ApiResponse<QueryResponse[]>>('/content/queries/admin/all')
     return response.data

@@ -154,9 +154,13 @@ public class GalleriesController : ControllerBase
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(ApiResponse<GalleryResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<GalleryResponse>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateGalleryItem([FromBody] CreateGalleryRequest request)
     {
         var result = await _cmsService.CreateGalleryItemAsync(request);
+        if (!result.Success)
+            return BadRequest(result);
+
         return CreatedAtAction(nameof(GetAllGalleries), result);
     }
 

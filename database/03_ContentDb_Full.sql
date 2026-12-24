@@ -275,7 +275,7 @@ BEGIN
             '2026-06-01',
             '2027-06-01',
             N'https://images.unsplash.com/photo-1541976590-713941681591?auto=format&fit=crop&w=800&q=80',
-            N'Active',
+            N'Ongoing',
             1,
             SYSUTCDATETIME()
         );

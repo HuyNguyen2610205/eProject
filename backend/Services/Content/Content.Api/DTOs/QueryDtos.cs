@@ -2,6 +2,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Content.Api.DTOs;
 
+public class QueryInboxPage : PagedResult<QueryResponse>
+{
+    public int PendingCount { get; init; }
+    public int AnsweredCount { get; init; }
+    public int ResolvedCount { get; init; }
+}
+
 public class CreateQueryRequest
 {
     [Required(ErrorMessage = "Họ và tên không được để trống")]

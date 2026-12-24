@@ -1,0 +1,29 @@
+[
+  {
+    "year": "2025",
+    "titleVi": "Báo Cáo Kiểm Toán Độc Lập Thường Niên Năm 2025",
+    "titleEn": "Annual Independent Fiduciary Audit Report 2025",
+    "auditor": "Deloitte Vietnam / CPA Accredited",
+    "date": "15/01/2026",
+    "opinionVi": "Ý kiến chấp nhận toàn phần (Unqualified Opinion) — Không có sai lệch trọng yếu.",
+    "opinionEn": "Unqualified Audit Opinion — Zero material discrepancies found."
+  },
+  {
+    "year": "2024",
+    "titleVi": "Báo Cáo Kiểm Toán Độc Lập Thường Niên Năm 2024",
+    "titleEn": "Annual Independent Fiduciary Audit Report 2024",
+    "auditor": "KPMG Advisory Vietnam",
+    "date": "20/01/2025",
+    "opinionVi": "Ý kiến chấp nhận toàn phần — 100% dòng tiền quyên góp khớp hồ sơ ngân hàng.",
+    "opinionEn": "Unqualified Audit Opinion — 100% bank flow reconciliation verified."
+  },
+  {
+    "year": "2023",
+    "titleVi": "Báo Cáo Thẩm Định Tác Động & Hiệu Quả Giải Ngân Thực Địa",
+    "titleEn": "Field Disbursement Impact & Milestone Evaluation Report",
+    "auditor": "PwC Social Impact Assessment Group",
+    "date": "10/02/2024",
+    "opinionVi": "Đạt chuẩn minh bạch cấp độ tối cao (Tier 1 Transparency Compliance).",
+    "opinionEn": "Awarded Tier 1 Highest Transparency Compliance Accreditation."
+  }
+]

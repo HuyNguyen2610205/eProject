@@ -1,3 +1,19 @@
+import type { PagedResponse } from './admin'
+
+export type QueryInboxStatus = 'pending' | 'answered' | 'resolved'
+
+export interface QueryInboxParams {
+  page: number
+  search?: string
+  status?: QueryInboxStatus
+}
+
+export interface QueryInboxPage extends PagedResponse<QueryResponse> {
+  pendingCount: number
+  answeredCount: number
+  resolvedCount: number
+}
+
 export interface Ngo {
   id: number
   name: string
@@ -19,7 +35,7 @@ export interface Programme {
   ngoName: string
   ngoLogoUrl?: string | null
   title: string
-  description: string
+  description?: string | null
   category: string
   location?: string | null
   startDate: string

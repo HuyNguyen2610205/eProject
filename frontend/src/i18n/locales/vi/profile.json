@@ -31,7 +31,11 @@
     "editProfile": "Chỉnh sửa thông tin",
     "supportTitle": "Cần hỗ trợ hồ sơ?",
     "supportDesc": "Đội ngũ điều phối viên Rooted Together luôn sẵn sàng giải đáp thắc mắc về lịch sử đóng góp và chứng nhận.",
-    "contactSupport": "Liên hệ hỗ trợ"
+    "contactSupport": "Liên hệ hỗ trợ",
+    "admin": "Quản trị viên",
+    "philanthropist": "Nhà từ thiện đồng hành",
+    "openHub": "Mở bảng tác động và chứng nhận",
+    "apply": "Đăng ký trở thành Nhà từ thiện"
   },
   "personalInfo": {
     "title": "Thông tin cá nhân",
@@ -48,6 +52,7 @@
     "save": "Lưu thông tin hồ sơ",
     "saving": "Đang lưu...",
     "success": "Cập nhật hồ sơ thành công!",
+    "failed": "Không thể lưu hồ sơ. Vui lòng kiểm tra thông tin và thử lại.",
     "nameRequired": "Vui lòng nhập họ và tên.",
     "invalidPhone": "Số điện thoại không hợp lệ (8–15 chữ số)."
   },
@@ -64,7 +69,8 @@
     "submit": "Cập nhật mật khẩu mới",
     "submitting": "Đang cập nhật...",
     "successTitle": "Thành công",
-    "successMessage": "Đổi mật khẩu thành công!",
+    "successMessage": "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.",
+    "failed": "Không thể đổi mật khẩu. Vui lòng kiểm tra mật khẩu hiện tại và thử lại.",
     "currentRequired": "Vui lòng nhập mật khẩu hiện tại.",
     "newRequired": "Vui lòng nhập mật khẩu mới.",
     "tooShort": "Mật khẩu mới phải có ít nhất 8 ký tự.",
@@ -80,8 +86,8 @@
   "donations": {
     "totalAmount": "Tổng số tiền đóng góp",
     "transparencyNote": "100% giải ngân minh bạch",
-    "count": "Số lượt ủng hộ",
-    "countSubtitle": "Trong các chiến dịch khác nhau",
+    "count": "Tổng giao dịch",
+    "countSubtitle": "Bao gồm mọi trạng thái",
     "receipts": "Biên nhận đã cấp",
     "downloadStatement": "Tải sao kê điện tử",
     "downloadStatementComingSoon": "Sao kê PDF (Sắp ra mắt)",
@@ -98,7 +104,16 @@
     "emptyTitle": "Bạn chưa có giao dịch quyên góp nào",
     "emptyDesc": "Mỗi đóng góp của bạn đều được ghi nhận với mã giao dịch riêng để tra cứu và minh bạch tác động.",
     "donateNow": "Quyên góp ngay",
-    "receiptDownloaded": "Đã tạo chứng từ điện tử cho mã giao dịch {{code}}."
+    "pledge": "Cam kết hằng tháng",
+    "fee": "Phí",
+    "loading": "Đang tải lịch sử quyên góp…",
+    "loadError": "Chưa tải được lịch sử và tổng quyên góp. Vui lòng thử lại.",
+    "noReceipt": "Chưa có biên nhận",
+    "totalRecords": "Tổng cộng {{count}} giao dịch",
+    "pagination": "Phân trang lịch sử quyên góp",
+    "page": "Trang {{page}} / {{pages}}",
+    "previous": "Trang trước",
+    "next": "Trang sau"
   },
   "events": {
     "confirmed": "Đã xác nhận tham gia",
@@ -109,6 +124,19 @@
     "exploreMore": "Khám phá thêm các chương trình thiện nguyện",
     "emptyTitle": "Bạn chưa đăng ký sự kiện nào",
     "emptyDesc": "Các chương trình thiện nguyện và hoạt động cứu trợ bạn đăng ký tham gia sẽ xuất hiện tại đây.",
-    "viewProgrammes": "Xem chương trình"
+    "viewProgrammes": "Xem chương trình",
+    "loading": "Đang tải danh sách sự kiện…",
+    "loadError": "Không thể tải sự kiện đã đăng ký.",
+    "reason": "Lý do từ chối"
+  },
+  "refreshed": "Đã làm mới hồ sơ.",
+  "serviceUnavailable": "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.",
+  "refreshError": "Không thể làm mới toàn bộ hồ sơ. Vui lòng thử lại.",
+  "receipt": {
+    "title": "Biên nhận quyên góp",
+    "method": "Phương thức",
+    "mock": "Thanh toán thẻ mô phỏng",
+    "frequency": "Hình thức",
+    "print": "In hoặc lưu PDF"
   }
 }

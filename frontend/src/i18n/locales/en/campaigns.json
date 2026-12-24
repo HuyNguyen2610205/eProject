@@ -26,6 +26,7 @@
     "sortGoal": "Highest Goal"
   },
   "categories": {
+    "opportunity": "Opportunity",
     "all": "All Sectors",
     "cleanWater": "Clean Water",
     "healthcare": "Healthcare",

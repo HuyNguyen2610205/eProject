@@ -3,8 +3,12 @@ import { ApiResponse } from '@/types/api'
 import { PagedResponse } from '@/types/admin'
 import {
   Cause,
+  CampaignStatus,
+  CampaignStatusAction,
+  CampaignStatusHistoryItem,
   DonateRequest,
   DonationResponse,
+  DonationHistorySummary,
   DonorDirectoryParams,
   DonorGift,
   DonorSummary,
@@ -39,7 +43,7 @@ export interface PhilanthropistImpactSummary {
   certificateCode: string
   donorName: string
   donorEmail: string
-  verifiedAt: string
+  verifiedAt: string | null
   sponsoredCampaignsCount: number
 }
 
@@ -55,9 +59,14 @@ export interface CauseRequest {
   name: string
   slug?: string | null
   description?: string | null
+  category?: string | null
+  shortDescription?: string | null
+  metaTitle?: string | null
+  notifyEmail?: boolean | null
+  notifyFacebook?: boolean | null
   iconUrl?: string | null
   imageUrl?: string | null
-  isActive: boolean
+  isActive?: boolean
   saveAsDraft?: boolean
   displayOrder: number
   fundingGoal?: number
@@ -66,6 +75,29 @@ export interface CauseRequest {
 }
 
 export const donationService = {
+  async changeCampaignStatus(id: number, action: CampaignStatusAction, expectedStatus: CampaignStatus) {
+    const path = `/donations/campaigns/${id}`
+    const response = action === 'delete'
+      ? await apiClient.delete<ApiResponse<boolean>>(path)
+      : action === 'approve' || action === 'reject'
+        ? await apiClient.put<ApiResponse<boolean>>(`${path}/${action}`)
+        : await apiClient.patch<ApiResponse<boolean>>(`${path}/status`, { action, expectedStatus })
+    if (!response.data.success) throw new Error(response.data.message)
+    return response.data
+  },
+
+  async getCampaignStatusHistory(id: number, signal?: AbortSignal) {
+    const { data } = await apiClient.get<ApiResponse<CampaignStatusHistoryItem[]>>(
+      `/donations/campaigns/admin/${id}/status-history`, { signal }
+    )
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
+  async getAdminReceipt(id: string, signal?: AbortSignal) {
+    const { data } = await apiClient.get<ApiResponse<DonationResponse>>('/donations/admin/receipts/' + encodeURIComponent(id), { signal })
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
   async getDonors(params: DonorDirectoryParams, signal?: AbortSignal): Promise<PagedResponse<DonorSummary>> {
     const { data } = await apiClient.get<ApiResponse<PagedResponse<DonorSummary>>>('/donations/admin/donors', { params, signal })
     if (!data.success || !data.data) throw new Error(data.message)
@@ -80,7 +112,7 @@ export const donationService = {
   /**
    * Lấy danh sách tất cả các chiến dịch / danh mục quyên góp (Campaigns)
    */
-  async getAllCampaigns(includeInactive = false): Promise<ApiResponse<Cause[]>> {
+  async getAllCampaigns(includeInactive = false): Promise<ApiResponse<Cause[]> & { distinctDonors?: number }> {
     const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/campaigns', {
       params: { includeInactive },
     })
@@ -106,7 +138,7 @@ export const donationService = {
   /**
    * Alias tương thích ngược: Lấy danh sách tất cả các causes
    */
-  async getAllCauses(includeInactive = false): Promise<ApiResponse<Cause[]>> {
+  async getAllCauses(includeInactive = false): Promise<ApiResponse<Cause[]> & { distinctDonors?: number }> {
     return this.getAllCampaigns(includeInactive)
   },
 
@@ -128,10 +160,10 @@ export const donationService = {
   /**
    * Tra cứu trạng thái giao dịch quyên góp công khai (không lộ PII, cần tracking token hoặc quyền chủ sở hữu)
    */
-  async trackDonation(transactionCode: string, token?: string): Promise<ApiResponse<PublicDonationTrackResponse>> {
+  async trackDonation(transactionCode: string, token?: string, signal?: AbortSignal): Promise<ApiResponse<PublicDonationTrackResponse>> {
     const response = await apiClient.get<ApiResponse<PublicDonationTrackResponse>>(
       `/donations/track/${encodeURIComponent(transactionCode)}`,
-      token ? { params: { token } } : undefined
+      { params: token ? { token } : undefined, signal }
     )
     return response.data
   },
@@ -149,8 +181,10 @@ export const donationService = {
   /**
    * Lấy lịch sử quyên góp của người dùng hiện hành (yêu cầu đăng nhập)
    */
-  async getMyDonationHistory(): Promise<ApiResponse<DonationResponse[]>> {
-    const response = await apiClient.get<ApiResponse<DonationResponse[]>>('/donations/my-history')
+  async getMyDonationHistory(page = 1, pageSize = 20, signal?: AbortSignal) {
+    const response = await apiClient.get<ApiResponse<DonationResponse[]> & { summary: DonationHistorySummary }>(
+      '/donations/my-history', { params: { page, pageSize }, signal }
+    )
     return response.data
   },
 
@@ -159,6 +193,12 @@ export const donationService = {
   /**
    * Thống kê tổng hợp dòng tiền: tổng tiền, số GD theo trạng thái, theo từng cause (FR-26)
    */
+  async getDailyDonationTotals(timeZone: string, signal?: AbortSignal) {
+    const { data } = await apiClient.get<ApiResponse<{ day: string; amount: number }[]>>('/donations/admin/trends', { params: { timeZone }, signal })
+    if (!data.success || !data.data) throw new Error(data.message)
+    return data.data
+  },
+
   async getAdminStats(): Promise<ApiResponse<DonationSummary>> {
     const response = await apiClient.get<ApiResponse<DonationSummary>>('/donations/admin/stats')
     return response.data
@@ -172,8 +212,8 @@ export const donationService = {
     causeId?: number
     page?: number
     pageSize?: number
-  }): Promise<ApiResponse<DonationResponse[]>> {
-    const response = await apiClient.get<ApiResponse<DonationResponse[]>>('/donations/admin/all', { params })
+  }): Promise<ApiResponse<DonationResponse[]> & { hasNextPage: boolean }> {
+    const response = await apiClient.get<ApiResponse<DonationResponse[]> & { hasNextPage: boolean }>('/donations/admin/all', { params })
     return response.data
   },
 
@@ -220,8 +260,8 @@ export const donationService = {
   /**
    * Philanthropist: lấy danh sách chiến dịch do chính mình đề xuất/tạo
    */
-  async getMyCampaigns(): Promise<ApiResponse<Cause[]>> {
-    const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/campaigns/my')
+  async getMyCampaigns(signal?: AbortSignal): Promise<ApiResponse<Cause[]>> {
+    const response = await apiClient.get<ApiResponse<Cause[]>>('/donations/campaigns/my', { signal })
     return response.data
   },
 
@@ -267,9 +307,10 @@ export const donationService = {
   /**
    * Lấy báo cáo tác động đối soát trực tiếp từ sổ cái quyên góp
    */
-  async getPhilanthropistImpactSummary(): Promise<ApiResponse<PhilanthropistImpactSummary>> {
+  async getPhilanthropistImpactSummary(signal?: AbortSignal): Promise<ApiResponse<PhilanthropistImpactSummary>> {
     const response = await apiClient.get<ApiResponse<PhilanthropistImpactSummary>>(
-      '/donations/philanthropist/impact-summary'
+      '/donations/philanthropist/impact-summary',
+      { signal }
     )
     return response.data
   },

@@ -46,21 +46,10 @@ public class DonationService : IDonationService
         // 1. Kiểm tra danh mục quyên góp tồn tại, đã được phê duyệt, đang hoạt động và chưa lưu trữ
         var cause = await _dbContext.Causes
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == request.CauseId && c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved");
+            .FirstOrDefaultAsync(c => c.Id == request.CauseId);
         if (cause == null)
         {
             return ApiResponse<DonationReceiptResponse>.Fail("Danh mục quyên góp không tồn tại hoặc đã tạm dừng nhận đóng góp.");
-        }
-
-        var todayUtc = DateTime.UtcNow.Date;
-        if (cause.StartDate.HasValue && todayUtc < cause.StartDate.Value.Date)
-        {
-            return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch chưa đến ngày bắt đầu nhận quyên góp.");
-        }
-
-        if (cause.EndDate.HasValue && todayUtc > cause.EndDate.Value.Date)
-        {
-            return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch đã hết hạn tiếp nhận quyên góp.");
         }
 
         // 2. Kiểm tra số tiền hợp lệ theo quy tắc USD ($1 -> $100,000 USD)
@@ -89,11 +78,6 @@ public class DonationService : IDonationService
         {
             return ApiResponse<DonationReceiptResponse>.Fail("Tần suất đóng góp chỉ chấp nhận OneTime hoặc MonthlyPledge.");
         }
-
-        var processingFee = request.CoverProcessingFee
-            ? Math.Round(request.Amount * 0.03m, 2, MidpointRounding.AwayFromZero)
-            : 0m;
-        var totalCharged = request.Amount + processingFee;
 
         // 3. Kiểm tra thẻ giả lập: 16 chữ số + thuật toán Luhn + ngày hết hạn + CVV
         var cleanCardNumber = CardValidationHelper.NormalizeCardDigits(request.CardNumber);
@@ -166,8 +150,8 @@ public class DonationService : IDonationService
                 DonorEmail = request.DonorEmail.Trim().ToLowerInvariant(),
                 DonorPhone = string.IsNullOrWhiteSpace(request.DonorPhone) ? null : request.DonorPhone.Trim(),
                 Amount = request.Amount,
-                ProcessingFee = processingFee,
-                TotalCharged = totalCharged,
+                ProcessingFee = 0m,
+                TotalCharged = request.Amount,
                 IsAnonymous = request.IsAnonymous,
                 Frequency = normalizedFrequency,
                 PaymentMethod = paymentMethod,
@@ -184,9 +168,23 @@ public class DonationService : IDonationService
                 FailedAt = isPaymentSuccess ? null : now
             };
 
-            await using var transaction = _dbContext.Database.IsRelational()
-                ? await _dbContext.Database.BeginTransactionAsync()
-                : null;
+            // Read the current state while holding the same transaction lock used by status changes.
+            await using var transaction = await CampaignTransaction.BeginAsync(_dbContext, request.CauseId, exclusive: false);
+            var current = await _dbContext.Causes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CauseId);
+            if (current == null || CampaignLifecycle.Current(current) != CampaignLifecycle.Active ||
+                current.ApprovalStatus != "Approved" || !CampaignLifecycle.Visible(current))
+                return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch hiện không tiếp nhận quyên góp.");
+
+            var todayUtc = _clock.GetUtcNow().UtcDateTime.Date;
+            if (current.StartDate.HasValue && todayUtc < current.StartDate.Value.Date)
+            {
+                return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch chưa đến ngày bắt đầu nhận quyên góp.");
+            }
+
+            if (current.EndDate.HasValue && todayUtc > current.EndDate.Value.Date)
+            {
+                return ApiResponse<DonationReceiptResponse>.Fail("Chiến dịch đã hết hạn tiếp nhận quyên góp.");
+            }
 
             _dbContext.Donations.Add(donation);
 
@@ -201,6 +199,8 @@ public class DonationService : IDonationService
                         donation.DonorName,
                         donation.TransactionCode,
                         donation.Amount,
+                        donation.ProcessingFee,
+                        donation.TotalCharged,
                         cause.Name,
                         rawTrackingToken,
                         donation.Id);
@@ -335,6 +335,8 @@ public class DonationService : IDonationService
                 donation.DonorName,
                 donation.TransactionCode,
                 donation.Amount,
+                donation.ProcessingFee,
+                donation.TotalCharged > 0 ? donation.TotalCharged : donation.Amount + donation.ProcessingFee,
                 donation.Cause?.Name ?? string.Empty,
                 newRawToken,
                 donation.Id);
@@ -374,22 +376,47 @@ public class DonationService : IDonationService
         }, "Đã thu hồi liên kết tra cứu cũ. Liên kết mới sẽ được gửi tới email giao dịch.");
     }
 
-    public async Task<ApiResponse<List<DonationResponse>>> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
+    public async Task<DonationHistoryResponse> GetUserDonationHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
     {
-        (page, pageSize) = NormalizePaging(page, pageSize);
+        (_, pageSize, var offset) = NormalizePaging(page, pageSize);
 
-        var donations = await _dbContext.Donations
-            .AsNoTracking()
-            .Include(d => d.Cause)
-            .Where(d => d.UserId == userId)
-            .OrderByDescending(d => d.CreatedAt)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(d => MapToResponse(d, d.Cause))
-            .ToListAsync();
+        var history = _dbContext.Donations.AsNoTracking().Where(d => d.UserId == userId);
+        // Aggregate before paging. Failed attempts remain in the log but never earn receipts.
+        var summary = await history.GroupBy(d => d.UserId)
+            .Select(g => new DonationHistorySummary
+            {
+                TotalCount = g.Count(),
+                ReceiptCount = g.Count(d => d.Status == "Successful" || d.Status == "Completed"),
+                TotalAmount = g.Sum(d => d.Status == "Successful" || d.Status == "Completed" ? d.Amount : 0m),
+                CampaignCount = g.Where(d => d.Status == "Successful" || d.Status == "Completed")
+                    .Select(d => d.CauseId).Distinct().Count()
+            }).SingleOrDefaultAsync() ?? new DonationHistorySummary();
 
-        return ApiResponse<List<DonationResponse>>.Ok(donations, "Lấy lịch sử quyên góp thành công.");
+        var donations = offset >= summary.TotalCount
+            ? []
+            : await history.Include(d => d.Cause)
+                .OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id)
+                .Skip((int)offset)
+                .Take(pageSize)
+                .Select(d => MapToResponse(d, d.Cause))
+                .ToListAsync();
+
+        return new DonationHistoryResponse
+        {
+            Success = true,
+            Message = "Lấy lịch sử quyên góp thành công.",
+            Data = donations,
+            Summary = summary
+        };
     }
+
+    public Task<List<DonationDayTotal>> GetDailyTotalsAsync(string windowsTimeZone, DateTime fromUtc, CancellationToken cancellationToken) =>
+        _dbContext.Donations.AsNoTracking()
+            .Where(d => d.CreatedAt >= fromUtc && (d.Status == "Successful" || d.Status == "Completed"))
+            .GroupBy(d => EF.Functions.AtTimeZone(EF.Functions.AtTimeZone(d.CreatedAt, "UTC"), windowsTimeZone).Date)
+            .OrderBy(group => group.Key)
+            .Select(group => new DonationDayTotal(DateOnly.FromDateTime(group.Key), group.Sum(d => d.Amount)))
+            .ToListAsync(cancellationToken);
 
     public async Task<ApiResponse<DonationSummaryResponse>> GetDonationSummaryAsync()
     {
@@ -429,13 +456,21 @@ public class DonationService : IDonationService
 
     public async Task<ApiResponse<List<DonationResponse>>> GetAllDonationsAsync(string? status = null, int? causeId = null, int page = 1, int pageSize = 20)
     {
-        (page, pageSize) = NormalizePaging(page, pageSize);
+        (_, pageSize, var offset) = NormalizePaging(page, pageSize);
+        if (offset > int.MaxValue)
+        {
+            return new DonationLedgerResponse { Success = true, Data = [], HasNextPage = false };
+        }
 
         var query = _dbContext.Donations.AsNoTracking().Include(d => d.Cause).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            query = query.Where(d => d.Status == status.Trim());
+            var filter = status.Trim();
+            query = filter.Equals("Successful", StringComparison.OrdinalIgnoreCase)
+                || filter.Equals("Completed", StringComparison.OrdinalIgnoreCase)
+                ? query.Where(d => d.Status == "Successful" || d.Status == "Completed")
+                : query.Where(d => d.Status == filter);
         }
 
         if (causeId.HasValue && causeId.Value > 0)
@@ -444,13 +479,20 @@ public class DonationService : IDonationService
         }
 
         var donations = await query
-            .OrderByDescending(d => d.CreatedAt)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+            .OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id)
+            .Skip((int)offset)
+            .Take(pageSize + 1)
             .Select(d => MapToResponse(d, d.Cause))
             .ToListAsync();
 
-        return ApiResponse<List<DonationResponse>>.Ok(donations);
+        return new DonationLedgerResponse { Success = true, Data = donations.Take(pageSize).ToList(), HasNextPage = donations.Count > pageSize };
+    }
+
+    public async Task<DonationResponse?> GetAdminReceiptAsync(Guid id)
+    {
+        var donation = await _dbContext.Donations.AsNoTracking().Include(d => d.Cause)
+            .SingleOrDefaultAsync(d => d.Id == id && (d.Status == "Successful" || d.Status == "Completed"));
+        return donation == null ? null : MapToResponse(donation, donation.Cause);
     }
 
     public async Task<PagedResult<DonorSummaryResponse>> GetDonorsAsync(
@@ -527,7 +569,7 @@ public class DonationService : IDonationService
     public async Task<PagedResult<DonorGiftResponse>?> GetDonorGiftsAsync(
         Guid id, int page, int pageSize, CancellationToken cancellationToken)
     {
-        (page, pageSize) = NormalizePaging(page, pageSize);
+        (page, pageSize, var offset) = NormalizePaging(page, pageSize);
         var gifts = SuccessfulGifts();
         var donorKey = await gifts.Where(gift => gift.Donation.Id == id)
             .Select(gift => gift.DonorKey).SingleOrDefaultAsync(cancellationToken);
@@ -538,13 +580,15 @@ public class DonationService : IDonationService
 
         var history = gifts.Where(gift => gift.DonorKey == donorKey);
         var totalCount = await history.CountAsync(cancellationToken);
-        var items = await history.OrderByDescending(gift => gift.Donation.CreatedAt)
-            .ThenByDescending(gift => gift.Donation.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(gift => new DonorGiftResponse(gift.Donation.Id, gift.Donation.TransactionCode,
-                gift.Donation.Cause == null ? string.Empty : gift.Donation.Cause.Name, gift.Donation.Amount,
-                gift.Donation.CreatedAt, gift.Donation.Frequency))
-            .ToListAsync(cancellationToken);
+        var items = offset >= totalCount
+            ? []
+            : await history.OrderByDescending(gift => gift.Donation.CreatedAt)
+                .ThenByDescending(gift => gift.Donation.Id)
+                .Skip((int)offset).Take(pageSize)
+                .Select(gift => new DonorGiftResponse(gift.Donation.Id, gift.Donation.TransactionCode,
+                    gift.Donation.Cause == null ? string.Empty : gift.Donation.Cause.Name, gift.Donation.Amount,
+                    gift.Donation.CreatedAt, gift.Donation.Frequency))
+                .ToListAsync(cancellationToken);
 
         return new PagedResult<DonorGiftResponse>
         {
@@ -556,7 +600,7 @@ public class DonationService : IDonationService
     }
 
     private IQueryable<SuccessfulGift> SuccessfulGifts() => _dbContext.Donations.AsNoTracking()
-        .Where(donation => donation.Status == "Successful")
+        .Where(donation => donation.Status == "Successful" || donation.Status == "Completed")
         .Select(donation => new SuccessfulGift
         {
             Donation = donation,
@@ -686,12 +730,12 @@ public class DonationService : IDonationService
         return CryptographicOperations.FixedTimeEquals(providedHash, storedHash);
     }
 
-    private static (int page, int pageSize) NormalizePaging(int page, int pageSize)
+    private static (int page, int pageSize, long offset) NormalizePaging(int page, int pageSize)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 20;
         if (pageSize > 100) pageSize = 100;
-        return (page, pageSize);
+        return (page, pageSize, (long)(page - 1) * pageSize);
     }
 
     private static PublicDonationTrackResponse MapToPublicTrackResponse(

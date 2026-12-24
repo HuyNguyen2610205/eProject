@@ -28,10 +28,10 @@
   "transparency": {
     "heroBadge": "Báo Cáo Minh Bạch & Trách Nhiệm Giải Trình",
     "heroTitle": "Công Khai 100% Dòng Tiền Thiện Nguyện",
-    "heroDesc": "Chúng tôi công bố nhật ký giải ngân thời gian thực, bằng chứng nghiệm thu thực địa và báo cáo kiểm toán độc lập để giữ trọn niềm tin của cộng đồng.",
+    "heroDesc": "Xem ví dụ về phân bổ kinh phí, ghi nhận giải ngân và lập báo cáo. Số liệu và hồ sơ bên dưới là dữ liệu minh họa.",
     "ledgerBadge": "Nhật Ký Giải Ngân Thực Địa",
-    "ledgerTitle": "Các Khoản Giải Ngân Đã Nghiệm Thu",
-    "ledgerRealtime": "Cập nhật tự động thời gian thực • 2026",
+    "ledgerTitle": "Các khoản giải ngân minh họa",
+    "ledgerNote": "Dữ liệu mẫu · Chỉ dùng để minh họa",
     "table": {
       "tranche": "Mã Đợt",
       "campaign": "Chiến Dịch & Đối Tác",
@@ -40,16 +40,17 @@
       "date": "Thời Gian",
       "status": "Tình Trạng"
     },
-    "auditsBadge": "Hồ Sơ Pháp Lý & Kiểm Toán",
-    "auditsTitle": "Tải Báo Cáo Tài Chính & Kiểm Định Độc Lập",
-    "auditsDesc": "Báo cáo kiểm toán được thực hiện bởi các công ty kiểm toán uy tín có chứng chỉ hành nghề.",
+    "auditsBadge": "Báo cáo công khai",
+    "auditsTitle": "Tóm tắt báo cáo minh bạch",
+    "auditsDesc": "Các tệp PDF tóm tắt thông tin mẫu hiển thị tại đây. Bản kiểm toán gốc chưa được cung cấp.",
     "issuedDate": "Ngày công bố",
     "opinion": "Kết luận",
-    "downloadPdf": "Tải Báo Cáo (PDF)",
+    "downloadPdf": "Tải PDF tóm tắt",
     "ctaTitle": "Quyên Góp Với Sự An Tâm Tuyệt Đối",
     "ctaDesc": "Mọi khoản tiền đều có hóa đơn, chứng từ minh bạch và hình ảnh thực địa đính kèm.",
     "ctaDonate": "Ủng Hộ Chiến Dịch Ngay",
-    "ctaCauses": "Xem Các Chiến Dịch"
+    "ctaCauses": "Xem Các Chiến Dịch",
+    "summary": "Bản tóm tắt"
   },
   "programmes": {
     "heroBadge": "Hoạt Động Thực Địa & Kết Nối Tình Nguyện",
@@ -114,6 +115,8 @@
     }
   },
   "routeTitles": {
+    "terms": "Điều khoản dịch vụ",
+    "privacy": "Chính sách bảo mật",
     "campaigns": "Chiến Dịch",
     "campaignDetails": "Chi Tiết Chiến Dịch",
     "donate": "Ủng Hộ",
@@ -186,6 +189,10 @@
     "alreadyTitle": "Bạn Đã Là Nhà Từ Thiện Chính Thức!",
     "alreadyDesc": "Tài khoản của bạn đã được Admin thẩm định và kích hoạt đầy đủ đặc quyền Nhà từ thiện đồng hành.",
     "openHubBtn": "Mở Không Gian Nhà Từ Thiện",
+    "statusError": "Không thể kiểm tra trạng thái hồ sơ. Vui lòng thử lại.",
+    "rejectedTitle": "Hồ sơ trước của bạn đã bị từ chối",
+    "noReason": "Người duyệt không ghi lý do.",
+    "reapply": "Bạn có thể bổ sung thông tin và gửi lại hồ sơ bên dưới.",
     "pendingTitle": "Hồ Sơ Của Bạn Đang Được Thẩm Định",
     "pendingDesc": "Bạn đã nộp hồ sơ vào lúc {{date}}. Ban quản trị đang tiến hành xác minh và sẽ phản hồi sớm nhất qua email của bạn.",
     "pendingOrgLabel": "Tổ chức:",
@@ -236,7 +243,15 @@
     "card3Label": "Trẻ Em Được Bảo Trợ",
     "card3Desc": "Định mức $25.0 / trẻ em trang bị dụng cụ học tập",
     "card4Label": "Chiến Dịch Đồng Hành",
-    "card4Desc": "Đồng hành & bảo trợ mục tiêu thiện nguyện",
+    "card4Desc": "Chiến dịch đã duyệt và chưa lưu trữ",
+    "campaignStatus": {
+      "Approved": "Đã duyệt",
+      "PendingApproval": "Chờ duyệt",
+      "Rejected": "Bị từ chối",
+      "Draft": "Bản nháp",
+      "Archived": "Đã lưu trữ",
+      "Unknown": "Chưa rõ trạng thái"
+    },
     "certEyebrow": "ROOTED TOGETHER PHILANTHROPY",
     "certTitle": "CHỨNG NHẬN NHÀ HẢO TÂM ĐỒNG HÀNH",
     "certDesc": "Bản chứng nhận điện tử xác nhận tư cách Nhà từ thiện tiêu biểu và đóng góp đối soát chính thức vào các dự án cộng đồng.",
@@ -244,7 +259,7 @@
     "certTotalLabel": "Tổng mức tài trợ đối soát:",
     "certCodeLabel": "Mã chứng chỉ:",
     "certVerifiedAtLabel": "Thời điểm xác thực:",
-    "certToday": "Hôm nay",
+    "certDateUnknown": "Chưa có ngày xác minh",
     "certPrintBtn": "In / Lưu PDF Chứng Nhận",
     "proposeTitle": "Đề Xuất Chiến Dịch Thiện Nguyện",
     "proposeSubtitle": "Chiến dịch sẽ ở trạng thái Chờ duyệt cho đến khi Admin phê chuẩn.",
@@ -255,7 +270,7 @@
     "campaignImgLabel": "URL Hình Ảnh Đại Diện (Tùy chọn)",
     "cancelBtn": "Hủy",
     "proposeSubmitBtn": "Gửi Đề Xuất Cho Admin",
-    "toastLoadError": "Không thể tải báo cáo tác động từ cơ sở dữ liệu.",
+    "loadError": "Không thể tải báo cáo tác động. Hãy thử lại để xem số liệu và chứng nhận.",
     "toastProposeRequired": "Vui lòng điền đầy đủ tiêu đề và mô tả chiến dịch.",
     "toastProposeSuccess": "Đề xuất chiến dịch đã được gửi và đang chờ Admin phê duyệt trước khi công khai.",
     "toastProposeError": "Không thể gửi đề xuất chiến dịch."

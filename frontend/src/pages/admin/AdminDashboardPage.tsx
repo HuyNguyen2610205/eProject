@@ -11,24 +11,24 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  useAdminDonationsQuery,
-  useAdminStatsQuery,
-  useAdminUsersQuery,
-  useCausesQuery,
-} from '@/hooks/queries'
+import { useAdminDonationsQuery, useAdminStatsQuery, useDailyDonationTotalsQuery } from '@/pages/admin/useDonationReports'
+import { useAdminUsersQuery } from '@/pages/admin/useAdminQuery'
+import { useCausesQuery } from '@/campaigns/useCausesQuery'
 import { ROUTES } from '@/routes/route-paths'
 import { formatCurrency } from '@/utils/format'
 import { ErrorState } from '@/components/common/ErrorState'
-import { getLocalizedStatus } from '@/utils/statusTranslation'
+import { donationStatusLabel, getLocalizedStatus } from '@/i18n/statusTranslation'
+import { hasReceipt } from '@/donations/donationReceipt'
 
 export function AdminDashboardPage() {
   const { t, i18n } = useTranslation(['admin', 'common'])
   const isVi = i18n.language.startsWith('vi')
   const queryClient = useQueryClient()
-  const donationsQuery = useAdminDonationsQuery({ page: 1, pageSize: 200 })
+  const donationsQuery = useAdminDonationsQuery({ page: 1, pageSize: 5 })
   const usersQuery = useAdminUsersQuery({ page: 1, pageSize: 10 })
   const causesQuery = useCausesQuery(true)
+  const trendsQuery = useDailyDonationTotalsQuery()
+  const dailyTotals = trendsQuery.data
   const statsQuery = useAdminStatsQuery()
   const { data: donationsData } = donationsQuery
   const { data: usersData } = usersQuery
@@ -47,13 +47,6 @@ export function AdminDashboardPage() {
   const overallPercentage = totalGoalAll > 0
     ? Math.min(100, Math.round((totalRaisedProgress / totalGoalAll) * 100))
     : 0
-
-  // Real-time calculation for Donation Trends
-  const successfulDonations = useMemo(() => {
-    return (donationsData || []).filter(
-      (d) => d.status === 'Completed' || d.status === 'Successful'
-    )
-  }, [donationsData])
 
   // Helper to parse date string safely (ensuring UTC if no offset specified)
   const parseTxnDate = (val: string): Date => {
@@ -76,16 +69,10 @@ export function AdminDashboardPage() {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const totals = new Array(12).fill(0)
 
-    successfulDonations.forEach((d) => {
-      if (!d.createdAt) return
-      const date = parseTxnDate(d.createdAt)
-      if (date.getFullYear() === currentYear) {
-        const m = date.getMonth()
-        if (m >= 0 && m < 12) {
-          totals[m] += Number(d.amount) || 0
-        }
-      }
-    })
+    for (const { day, amount } of dailyTotals ?? []) {
+      const [year, month] = day.split('-').map(Number)
+      if (year === currentYear) totals[month - 1] += amount
+    }
 
     const maxAmount = Math.max(...totals, 0)
     const currentMonthIndex = new Date().getMonth()
@@ -106,21 +93,16 @@ export function AdminDashboardPage() {
         isCurrentMonth,
       }
     })
-  }, [successfulDonations, currentYear])
+  }, [dailyTotals, currentYear])
 
   const yearlyTrends = useMemo(() => {
     const years = [currentYear - 3, currentYear - 2, currentYear - 1, currentYear]
     const totals = [0, 0, 0, 0]
 
-    successfulDonations.forEach((d) => {
-      if (!d.createdAt) return
-      const date = parseTxnDate(d.createdAt)
-      const y = date.getFullYear()
-      const idx = years.indexOf(y)
-      if (idx !== -1) {
-        totals[idx] += Number(d.amount) || 0
-      }
-    })
+    for (const { day, amount } of dailyTotals ?? []) {
+      const index = years.indexOf(Number(day.slice(0, 4)))
+      if (index >= 0) totals[index] += amount
+    }
 
     const maxAmount = Math.max(...totals, 0)
 
@@ -139,7 +121,7 @@ export function AdminDashboardPage() {
         isCurrentMonth: year === currentYear,
       }
     })
-  }, [successfulDonations, currentYear])
+  }, [dailyTotals, currentYear])
 
   const dailyTrends = useMemo(() => {
     const daysCount = 7
@@ -153,13 +135,7 @@ export function AdminDashboardPage() {
       const targetDateKey = toLocalDateKey(d)
       const dayLabel = `${d.getDate()}/${d.getMonth() + 1}`
 
-      const dayTotal = successfulDonations
-        .filter((txn) => {
-          if (!txn.createdAt) return false
-          const parsed = parseTxnDate(txn.createdAt)
-          return toLocalDateKey(parsed) === targetDateKey
-        })
-        .reduce((sum, txn) => sum + (Number(txn.amount) || 0), 0)
+      const dayTotal = dailyTotals?.find(total => total.day === targetDateKey)?.amount ?? 0
 
       result.push({
         label: i === 0 ? (isVi ? 'Hôm nay' : 'Today') : dayLabel,
@@ -176,7 +152,7 @@ export function AdminDashboardPage() {
       isCurrentMonth: item.isToday,
       heightPercent: maxAmount > 0 ? Math.max(8, Math.round((item.amount / maxAmount) * 85)) : 8,
     }))
-  }, [successfulDonations, isVi])
+  }, [dailyTotals, isVi])
 
   const chartPoints =
     chartMode === 'daily'
@@ -207,7 +183,7 @@ export function AdminDashboardPage() {
       .some(value => value?.toLowerCase().includes(search))
   )
   const members = usersData?.items.slice(0, 4) ?? []
-  const queries = [causesQuery, donationsQuery, statsQuery, usersQuery]
+  const queries = [causesQuery, donationsQuery, trendsQuery, statsQuery, usersQuery]
   const appearance = isVi
     ? { loading: 'Đang tải tổng quan…', error: 'Không thể tải tổng quan.', lifecycle: 'Vòng đời chiến dịch',
         members: 'Thành viên mới', count: 'Tổng thành viên', inactive: 'Chờ duyệt hoặc không hoạt động', funded: 'Đạt mục tiêu',
@@ -606,6 +582,7 @@ export function AdminDashboardPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/30 dark:text-cream/40" />
               <input
+                aria-label={t('dashboard.searchDonationsPlaceholder')}
                 type="text"
                 placeholder={t('dashboard.searchDonationsPlaceholder')}
                 value={searchTerm}
@@ -663,17 +640,17 @@ export function AdminDashboardPage() {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-sage text-forest">
-                        {getLocalizedStatus(don.status, t)}
+                        {donationStatusLabel(don.status, t)}
                       </span>
                     </td>
                     <td className="px-8 py-4 text-right">
-                      <Link
-                        to={ROUTES.ADMIN_DONATIONS}
+                      {hasReceipt(don) ? <Link
+                        to={ROUTES.ADMIN_DONATIONS + "?receipt=" + encodeURIComponent(don.id)}
                         className="text-ink/40 dark:text-cream/40 hover:text-forest transition"
                         title={t('donations.actions.viewReceipt')}
                       >
                         <ExternalLink className="w-4 h-4 inline" />
-                      </Link>
+                      </Link> : <span aria-label={t('common:donationStatus.noReceipt')}>—</span>}
                     </td>
                   </tr>
                 ))

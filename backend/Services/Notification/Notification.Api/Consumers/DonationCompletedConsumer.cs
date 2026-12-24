@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using GiveAid.Shared;
 using GiveAid.Shared.Events;
@@ -11,6 +12,9 @@ namespace Notification.Api.Consumers;
 
 internal static class DonationEmailDeliveryHelper
 {
+    private static string FormatUsd(decimal amount) =>
+        "$" + amount.ToString("N2", CultureInfo.InvariantCulture) + " USD";
+
     public static Task<bool> SendTrackingReceiptAsync(
         IEmailSender emailSender,
         IOptions<AppOptions>? appOptions,
@@ -20,6 +24,8 @@ internal static class DonationEmailDeliveryHelper
         string donorEmail,
         string transactionCode,
         decimal amount,
+        decimal? processingFee,
+        decimal? totalCharged,
         string causeName,
         DateTime occurredAtUtc,
         string? trackingToken,
@@ -29,6 +35,20 @@ internal static class DonationEmailDeliveryHelper
         var safeDonorName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(donorName) ? "Quý nhà hảo tâm" : donorName.Trim());
         var safeTransactionCode = WebUtility.HtmlEncode(transactionCode);
         var safeCauseName = WebUtility.HtmlEncode(causeName);
+        var processingFeeRow = processingFee is decimal fee && fee > 0
+            ? $@"
+        <tr style=""border-bottom: 1px solid #e2e8f0;"">
+            <td style=""padding: 10px 0; color: #64748b;"">Phí xử lý giả lập (3%):</td>
+            <td style=""padding: 10px 0; text-align: right; font-weight: bold; color: #0f172a;"">{FormatUsd(fee)}</td>
+        </tr>"
+            : string.Empty;
+        var totalRow = totalCharged is decimal total
+            ? $@"
+        <tr style=""border-bottom: 1px solid #e2e8f0;"">
+            <td style=""padding: 10px 0; font-weight: bold; color: #0f172a;"">Tổng thanh toán:</td>
+            <td style=""padding: 10px 0; text-align: right; font-weight: bold; color: #0d9488; font-size: 18px;"">{FormatUsd(total)}</td>
+        </tr>"
+            : string.Empty;
 
         var trackingSection = string.Empty;
         if (!string.IsNullOrWhiteSpace(trackingToken))
@@ -82,8 +102,10 @@ internal static class DonationEmailDeliveryHelper
         </tr>
         <tr style=""border-bottom: 1px solid #e2e8f0;"">
             <td style=""padding: 10px 0; color: #64748b;"">Số tiền quyên góp:</td>
-            <td style=""padding: 10px 0; text-align: right; font-weight: bold; color: #0d9488; font-size: 18px;"">${amount:N0} USD</td>
+            <td style=""padding: 10px 0; text-align: right; font-weight: bold; color: #0d9488; font-size: 18px;"">{FormatUsd(amount)}</td>
         </tr>
+        {processingFeeRow}
+        {totalRow}
         <tr>
             <td style=""padding: 10px 0; color: #64748b;"">Thời gian:</td>
             <td style=""padding: 10px 0; text-align: right; color: #0f172a;"">{occurredAtUtc:dd/MM/yyyy HH:mm} (UTC)</td>
@@ -144,6 +166,8 @@ public class DonationCompletedConsumer(
                     donorEmail,
                     msg.TransactionCode,
                     msg.Amount,
+                    msg.ProcessingFee,
+                    msg.TotalCharged,
                     msg.CauseName,
                     msg.OccurredAtUtc,
                     trackingToken,
@@ -192,6 +216,8 @@ public class DonationTrackingRotatedConsumer(
                     donorEmail,
                     msg.TransactionCode,
                     msg.Amount,
+                    msg.ProcessingFee,
+                    msg.TotalCharged,
                     msg.CauseName,
                     msg.OccurredAtUtc,
                     trackingToken,

@@ -6,6 +6,8 @@ export const ROUTES = {
   CAUSE_DETAILS: '/causes/:idOrSlug',
   DONATE: '/donate',
   ABOUT: '/about',
+  TERMS: '/terms',
+  PRIVACY: '/privacy',
   TRANSPARENCY: '/transparency',
   DONATION_TRACK: '/donations/track',
   PROGRAMMES: '/programmes',

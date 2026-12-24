@@ -45,6 +45,7 @@ public class PhilanthropistRequestsController : ControllerBase
             return Unauthorized(ApiResponse<PhilanthropistRequestResponseDto>.Fail("Không xác định được danh tính người dùng."));
         }
 
+        await using var transaction = await BeginApplicationWriteAsync(userId);
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
@@ -78,6 +79,7 @@ public class PhilanthropistRequestsController : ControllerBase
 
         _dbContext.PhilanthropistRequests.Add(newRequest);
         await _dbContext.SaveChangesAsync();
+        if (transaction != null) await transaction.CommitAsync();
 
         _logger.LogInformation("Người dùng {Email} (UserId: {UserId}) đã gửi hồ sơ đăng ký Nhà từ thiện.", user.Email, user.Id);
 
@@ -151,6 +153,7 @@ public class PhilanthropistRequestsController : ControllerBase
     /// </summary>
     [HttpPut("philanthropist-requests/{id:guid}/approve")]
     [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status404NotFound)]
@@ -169,32 +172,52 @@ public class PhilanthropistRequestsController : ControllerBase
             return BadRequest(ApiResponse<bool>.Fail("Hồ sơ này đã được phê duyệt trước đó."));
         }
 
+        await using var transaction = await BeginApplicationWriteAsync(req.UserId);
+        // Reconsideration is allowed only until the applicant submits a replacement.
+        if (req.Status is not ("Pending" or "Rejected") ||
+            await _dbContext.PhilanthropistRequests.AnyAsync(r => r.UserId == req.UserId &&
+                r.Id != req.Id && (r.CreatedAt >= req.CreatedAt || r.Status == "Pending")))
+            return ReviewConflict();
+
         var user = await _userManager.FindByIdAsync(req.UserId.ToString());
         if (user == null)
         {
             return NotFound(ApiResponse<bool>.Fail("Tài khoản người dùng liên kết không tồn tại."));
         }
 
-        // Đảm bảo role "Philanthropist" tồn tại
+        // Claim the decision using the Status concurrency check before Identity writes
+        // the membership. An early return rolls back this uncommitted change too.
+        if (transaction != null)
+        {
+            req.Status = "Approved";
+            if (!await SaveReviewAsync()) return ReviewConflict();
+        }
+
         const string philanthropistRole = "Philanthropist";
         if (!await _roleManager.RoleExistsAsync(philanthropistRole))
         {
-            await _roleManager.CreateAsync(new ApplicationRole(philanthropistRole, "Nhà từ thiện / Nhà hảo tâm tiêu biểu"));
+            var created = await _roleManager.CreateAsync(new ApplicationRole(philanthropistRole, "Nhà từ thiện / Nhà hảo tâm tiêu biểu"));
+            if (!created.Succeeded)
+                return Conflict(ApiResponse<bool>.Fail("Không thể tạo vai trò Nhà từ thiện. Vui lòng thử lại."));
         }
 
-        // Cập nhật trạng thái yêu cầu
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        if (!currentRoles.Contains(philanthropistRole))
+        {
+            var assigned = await _userManager.AddToRoleAsync(user, philanthropistRole);
+            if (!assigned.Succeeded)
+                return Conflict(ApiResponse<bool>.Fail("Không thể cấp quyền Nhà từ thiện. Hồ sơ chưa được phê duyệt."));
+        }
+
+        var stamp = await _userManager.UpdateSecurityStampAsync(user);
+        if (!stamp.Succeeded)
+            return Conflict(ApiResponse<bool>.Fail("Không thể cập nhật phiên đăng nhập. Hồ sơ chưa được phê duyệt."));
+
         var adminId = TryGetUserId(out var aId) ? aId : (Guid?)null;
         req.Status = "Approved";
         req.ReviewedBy = adminId;
         req.ReviewedAt = DateTime.UtcNow;
         req.AdminNotes = reviewDto?.AdminNotes?.Trim();
-
-        // Gán role Philanthropist nếu chưa có
-        var currentRoles = await _userManager.GetRolesAsync(user);
-        if (!currentRoles.Contains(philanthropistRole))
-        {
-            await _userManager.AddToRoleAsync(user, philanthropistRole);
-        }
 
         // Ghi nhận Audit Log
         var actorEmail = User.FindFirst(ClaimTypes.Email)?.Value;
@@ -218,9 +241,8 @@ public class PhilanthropistRequestsController : ControllerBase
         {
             _dbContext.RefreshTokens.RemoveRange(oldTokens);
         }
-        await _userManager.UpdateSecurityStampAsync(user);
-
-        await _dbContext.SaveChangesAsync();
+        if (!await SaveReviewAsync()) return ReviewConflict();
+        if (transaction != null) await transaction.CommitAsync();
 
         _logger.LogInformation("Admin {AdminEmail} đã phê duyệt hồ sơ Nhà từ thiện cho {UserEmail}.", actorEmail, user.Email);
         return Ok(ApiResponse<bool>.Ok(true, $"Đã phê duyệt và cấp quyền Nhà từ thiện thành công cho tài khoản '{user.Email}'."));
@@ -231,6 +253,7 @@ public class PhilanthropistRequestsController : ControllerBase
     /// </summary>
     [HttpPut("philanthropist-requests/{id:guid}/reject")]
     [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RejectPhilanthropistRequest(
@@ -242,6 +265,8 @@ public class PhilanthropistRequestsController : ControllerBase
         {
             return NotFound(ApiResponse<bool>.Fail("Không tìm thấy hồ sơ đăng ký."));
         }
+
+        if (req.Status != "Pending") return ReviewConflict();
 
         var adminId = TryGetUserId(out var aId) ? aId : (Guid?)null;
         var actorEmail = User.FindFirst(ClaimTypes.Email)?.Value;
@@ -265,11 +290,46 @@ public class PhilanthropistRequestsController : ControllerBase
         };
         _dbContext.AuditLogs.Add(auditLog);
 
-        await _dbContext.SaveChangesAsync();
+        if (!await SaveReviewAsync()) return ReviewConflict();
 
         _logger.LogInformation("Admin {AdminEmail} đã từ chối hồ sơ Nhà từ thiện #{RequestId}.", actorEmail, req.Id);
         return Ok(ApiResponse<bool>.Ok(true, "Đã từ chối hồ sơ đăng ký Nhà từ thiện."));
     }
+
+    // Serialize submissions and role grants per applicant, even before a first request exists.
+    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction?> BeginApplicationWriteAsync(Guid userId)
+    {
+        if (!_dbContext.Database.IsRelational()) return null;
+        var transaction = await _dbContext.Database.BeginTransactionAsync();
+        try
+        {
+            if (_dbContext.Database.IsSqlServer())
+                await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT Id FROM AspNetUsers WITH (UPDLOCK) WHERE Id = {userId}");
+            return transaction;
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private async Task<bool> SaveReviewAsync()
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
+    private ConflictObjectResult ReviewConflict() =>
+        Conflict(ApiResponse<bool>.Fail("Hồ sơ đã được xử lý. Vui lòng tải lại danh sách."));
 
     private bool TryGetUserId(out Guid userId)
     {

@@ -1,4 +1,31 @@
 {
+  "programmeStatus": {
+    "Upcoming": "Sắp diễn ra",
+    "Ongoing": "Đang diễn ra",
+    "Completed": "Đã hoàn thành",
+    "Cancelled": "Đã hủy",
+    "Archived": "Đã lưu trữ",
+    "unknown": "Chưa rõ trạng thái"
+  },
+  "donationStatus": {
+    "all": "Tất cả trạng thái",
+    "Successful": "Thành công",
+    "Completed": "Đã hoàn thành",
+    "Pending": "Đang xử lý",
+    "Failed": "Thất bại",
+    "Refunded": "Đã hoàn tiền",
+    "Cancelled": "Đã hủy",
+    "noReceipt": "Không có biên lai",
+    "unknown": "Chưa rõ trạng thái"
+  },
+  "registrationStatus": {
+    "Pending": "Chờ duyệt",
+    "Approved": "Đã duyệt",
+    "Rejected": "Bị từ chối",
+    "Cancelled": "Đã hủy",
+    "Completed": "Đã hoàn thành",
+    "unknown": "Chưa rõ trạng thái"
+  },
   "brand": {
     "name": "Rooted Together",
     "subtitle": "ANNO MMXXVI • CHUNG TAY KIẾN TẠO THAY ĐỔI",

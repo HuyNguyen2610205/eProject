@@ -5,6 +5,7 @@ using Donation.Api.Services.Interfaces;
 using GiveAid.Shared;
 using GiveAid.Shared.RateLimiting;
 using MassTransit;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -101,6 +102,19 @@ var app = builder.Build();
 
 // 6. Cấu hình HTTP Pipeline
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (SqlException ex) when (ex.Number == CampaignTransaction.LockUnavailableError && !context.Response.HasStarted)
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = "2";
+        await context.Response.WriteAsJsonAsync(ApiResponse<object>.Fail("Chiến dịch đang được cập nhật. Vui lòng thử lại."));
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {

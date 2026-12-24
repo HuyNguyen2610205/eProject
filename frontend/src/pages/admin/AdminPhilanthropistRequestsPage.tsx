@@ -90,7 +90,7 @@ export function AdminPhilanthropistRequestsPage() {
   const fetchRequests = async () => {
     setIsLoading(true)
     try {
-      const res = await adminService.getPhilanthropistRequests(statusFilter)
+      const res = await adminService.getPhilanthropistRequests('all')
       setRequests(res.data || [])
     } catch (err: any) {
       console.error('Failed to load philanthropist requests:', err)
@@ -102,7 +102,7 @@ export function AdminPhilanthropistRequestsPage() {
 
   useEffect(() => {
     fetchRequests()
-  }, [statusFilter])
+  }, [])
 
   const handleApprove = async (item: PhilanthropistRequestItem) => {
     if (
@@ -154,6 +154,7 @@ export function AdminPhilanthropistRequestsPage() {
   }
 
   const filteredItems = requests.filter((r) => {
+    if (statusFilter !== 'all' && r.status !== statusFilter) return false
     const q = search.toLowerCase().trim()
     return (
       !q ||
@@ -273,6 +274,7 @@ export function AdminPhilanthropistRequestsPage() {
         <div className="flex-1 min-w-[260px] relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/40 dark:text-cream/40" />
           <input
+            aria-label={t('philanthropistRequests.searchPlaceholder')}
             type="text"
             placeholder={t('philanthropistRequests.searchPlaceholder')}
             value={search}

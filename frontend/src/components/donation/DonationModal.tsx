@@ -13,13 +13,14 @@ import {
 } from 'lucide-react'
 import { ROUTES } from '@/routes/route-paths'
 import { Campaign, Donation } from '@/types/charity'
-import { calculateEstimatedImpact, calculatePlatformFee, formatCurrency } from '@/utils/charityCalculations'
-import { resolveNumericCauseId } from '@/utils/campaignResolution'
-import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/utils/cardValidation'
+import { calculateEstimatedImpact, formatCurrency } from '@/utils/charityCalculations'
+import { parseDonationAmount } from '@/donations/donationAmount'
+import { resolveNumericCauseId } from '@/donations/campaignResolution'
+import { isValidCvv, isValidExpiryDate, isValidLuhn } from '@/components/donation/cardValidation'
 import { getRateLimitErrorMessage } from '@/utils/rateLimit'
 import { useDonationIdempotencyKey } from '@/hooks/useDonationIdempotencyKey'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/context/useAuth'
 import { useModalDismiss } from '@/hooks/useModalDismiss'
 import { donationService } from '@/services/donationService'
 import { toast } from 'sonner'
@@ -57,7 +58,6 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   const [frequency, setFrequency] = useState<'once' | 'monthly_pledge'>('once')
   const [amount, setAmount] = useState<number>(initialAmount)
   const [customAmount, setCustomAmount] = useState<string>('')
-  const [coverFee, setCoverFee] = useState<boolean>(false)
 
   // Donor Details
   const [donorName, setDonorName] = useState<string>('')
@@ -103,17 +103,14 @@ export const DonationModal: React.FC<DonationModalProps> = ({
   if (!isOpen) return null
 
   const currentCampaign = campaigns.find((c) => c.id === selectedCampaignId)
-  const activeAmount = customAmount ? parseFloat(customAmount.replace(/[^0-9]/g, '')) || 0 : amount
-  const { fee, total } = calculatePlatformFee(activeAmount, coverFee)
+  const enteredAmount = customAmount ? parseDonationAmount(customAmount) : amount
+  const activeAmount = enteredAmount !== null && enteredAmount >= 1 && enteredAmount <= 100_000
+    ? enteredAmount
+    : 0
 
   const handleSelectPreset = (val: number) => {
     setAmount(val)
     setCustomAmount('')
-  }
-
-  const handleCustomChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/[^0-9]/g, '')
-    setCustomAmount(raw)
   }
 
   const handleNextToDonorInfo = () => {
@@ -184,7 +181,8 @@ export const DonationModal: React.FC<DonationModalProps> = ({
       donorName: realDonorName,
       donorEmail: donorEmail.trim(),
       donorPhone: donorPhone.trim(),
-      notes: `${comment.trim()}|fee:${coverFee}|anon:${isAnonymous}|freq:${apiFrequency}`,
+      // Preserve the stored checkout signature for existing fee-free retries.
+      notes: `${comment.trim()}|fee:false|anon:${isAnonymous}|freq:${apiFrequency}`,
       paymentMethod: 'MockCard',
       cardLastFour: cleanCard.slice(-4),
     })
@@ -196,7 +194,6 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         donorEmail: donorEmail.trim(),
         donorPhone: donorPhone.trim() || undefined,
         amount: activeAmount,
-        coverProcessingFee: coverFee,
         isAnonymous,
         frequency: apiFrequency,
         paymentMethod: 'MockCard',
@@ -377,7 +374,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
             {/* Preset Amounts */}
             <div>
-              <label className="block text-xs font-bold font-serif text-[#171D18] dark:text-[#ECF2EA] mb-1.5">
+              <label htmlFor="donation-custom-amount" className="block text-xs font-bold font-serif text-[#171D18] dark:text-[#ECF2EA] mb-1.5">
                 {t('form.selectAmount', { defaultValue: 'Chọn số tiền ủng hộ ($ USD)' })}
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-2.5">
@@ -403,10 +400,13 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                   $
                 </span>
                 <input
+                  id="donation-custom-amount"
                   type="text"
                   placeholder={t('form.customAmountPlaceholder', { defaultValue: 'Hoặc nhập số tiền khác...' })}
                   value={customAmount}
-                  onChange={handleCustomChange}
+                  inputMode="decimal"
+                  aria-invalid={customAmount !== '' && activeAmount === 0}
+                  onChange={(event) => setCustomAmount(event.target.value)}
                   className="w-full pl-8 pr-14 py-2.5 text-xs font-bold bg-white dark:bg-[#1A221C] border border-[#DEC0B7] dark:border-[#2C362F] rounded-xl text-[#9F3C16] dark:text-[#FFB59C] focus:outline-none focus:border-[#9F3C16] focus:ring-1 focus:ring-[#9F3C16]"
                 />
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#57423B] dark:text-[#A1B0A4]">
@@ -456,10 +456,11 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
+                <label htmlFor="donation-donor-name" className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
                   {t('form.fullName', { defaultValue: 'Họ và tên' })} <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="donation-donor-name"
                   type="text"
                   required
                   value={donorName}
@@ -470,10 +471,11 @@ export const DonationModal: React.FC<DonationModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
+                <label htmlFor="donation-donor-email" className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
                   {t('form.email', { defaultValue: 'Email nhận biên lai' })} <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="donation-donor-email"
                   type="email"
                   required
                   value={donorEmail}
@@ -485,10 +487,11 @@ export const DonationModal: React.FC<DonationModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
+              <label htmlFor="donation-donor-phone" className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
                 {t('form.phone', { defaultValue: 'Số điện thoại (tùy chọn)' })}
               </label>
               <input
+                id="donation-donor-phone"
                 type="tel"
                 value={donorPhone}
                 onChange={(e) => setDonorPhone(e.target.value)}
@@ -498,10 +501,11 @@ export const DonationModal: React.FC<DonationModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
+              <label htmlFor="donation-comment" className="block text-[11px] font-semibold text-[#171D18] dark:text-[#ECF2EA] mb-1">
                 {t('form.notes', { defaultValue: 'Lời nhắn gửi gắm (Tùy chọn)' })}
               </label>
               <textarea
+                id="donation-comment"
                 rows={2}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
@@ -522,19 +526,6 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                 <span>{i18n.language.startsWith('en') ? 'Make my gift anonymous on public ledger' : 'Ẩn danh tính của tôi trên danh sách vinh danh công khai'}</span>
               </label>
 
-              <label className="flex items-start gap-2 text-xs text-[#57423B] dark:text-[#A1B0A4] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={coverFee}
-                  onChange={(e) => setCoverFee(e.target.checked)}
-                  className="rounded border-[#DEC0B7] text-[#9F3C16] focus:ring-[#9F3C16] mt-0.5"
-                />
-                <span>
-                  {i18n.language.startsWith('en')
-                    ? `Cover 3% payment processing fee (+${formatCurrency(fee, i18n.language)}) so 100% of my gift goes directly to the field`
-                    : `Hỗ trợ 3% phụ phí hạ tầng (+${formatCurrency(fee, i18n.language)}) để 100% khoản đóng góp chuyển thẳng đến đối tượng thụ hưởng`}
-                </span>
-              </label>
             </div>
 
             <div className="pt-3 flex gap-2">
@@ -645,19 +636,9 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
             {/* Financial Summary */}
             <div className="bg-[#EFF5ED] dark:bg-[#1A221C] p-3.5 rounded-2xl space-y-1.5 text-xs border border-[#DEC0B7] dark:border-[#2C362F]">
-              <div className="flex justify-between text-[#57423B] dark:text-[#A1B0A4]">
-                <span>{i18n.language.startsWith('en') ? 'Base Gift:' : 'Tiền quyên góp:'}</span>
-                <span className="font-semibold text-[#171D18] dark:text-[#ECF2EA]">{formatCurrency(activeAmount, i18n.language)}</span>
-              </div>
-              {coverFee && (
-                <div className="flex justify-between text-[#57423B] dark:text-[#A1B0A4]">
-                  <span>{i18n.language.startsWith('en') ? 'Processing Coverage (3%):' : 'Bảo trợ phụ phí hạ tầng (3%):'}</span>
-                  <span className="font-semibold text-[#171D18] dark:text-[#ECF2EA]">{formatCurrency(fee, i18n.language)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm font-bold text-[#171D18] dark:text-[#ECF2EA] pt-1.5 border-t border-[#DEC0B7] dark:border-[#2C362F]">
+              <div className="flex justify-between text-sm font-bold text-[#171D18] dark:text-[#ECF2EA]">
                 <span>{i18n.language.startsWith('en') ? 'Total Authorized (Mock)' : 'Tổng thanh toán (Mock)'} {frequency === 'monthly_pledge' ? '(Monthly Pledge)' : ''}:</span>
-                <span className="text-[#9F3C16] dark:text-[#FFB59C] font-serif text-base">{formatCurrency(total, i18n.language)}</span>
+                <span className="text-[#9F3C16] dark:text-[#FFB59C] font-serif text-base">{formatCurrency(activeAmount, i18n.language)}</span>
               </div>
             </div>
 
@@ -679,7 +660,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4 text-white" />
-                    <span>{t('form.confirmDonate', { amount: formatCurrency(total, i18n.language), defaultValue: `Xác nhận ${formatCurrency(total, i18n.language)}` })}</span>
+                    <span>{t('form.confirmDonate', { amount: formatCurrency(activeAmount, i18n.language), defaultValue: `Xác nhận ${formatCurrency(activeAmount, i18n.language)}` })}</span>
                   </>
                 )}
               </button>

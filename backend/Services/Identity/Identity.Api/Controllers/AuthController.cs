@@ -66,7 +66,7 @@ public class AuthController : ControllerBase
             return BadRequest(result);
         }
 
-        IssueAuthCookies(result.Data);
+        IssueAuthCookies(result.Data, request.RememberMe);
         return Ok(result);
     }
 
@@ -92,7 +92,7 @@ public class AuthController : ControllerBase
             return Unauthorized(result);
         }
 
-        IssueAuthCookies(result.Data);
+        IssueAuthCookies(result.Data, Request.Cookies[RememberCookie] == "1");
         return Ok(result);
     }
 
@@ -301,12 +301,22 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    private void IssueAuthCookies(AuthResponse authData)
+    // Keep the login preference across rotation without storing any credentials in it.
+    private const string RememberCookie = "giveaid_remember";
+
+    private void IssueAuthCookies(AuthResponse authData, bool rememberMe)
     {
+        var options = _csrfTokenService.BuildRefreshCookieOptions(
+            HttpContext, rememberMe ? authData.RefreshTokenExpiresAt : null);
+        if (rememberMe)
+            Response.Cookies.Append(RememberCookie, "1", options);
+        else
+            Response.Cookies.Delete(RememberCookie, _csrfTokenService.BuildRefreshCookieOptions(HttpContext));
+
         Response.Cookies.Append(
             _csrfTokenService.RefreshCookieName,
             authData.RefreshToken,
-            _csrfTokenService.BuildRefreshCookieOptions(HttpContext, authData.RefreshTokenExpiresAt));
+            options);
 
         var csrfToken = _csrfTokenService.GenerateToken();
         Response.Cookies.Append(
@@ -319,6 +329,7 @@ public class AuthController : ControllerBase
 
     private void ClearAuthCookies()
     {
+        Response.Cookies.Delete(RememberCookie, _csrfTokenService.BuildRefreshCookieOptions(HttpContext));
         Response.Cookies.Delete(
             _csrfTokenService.RefreshCookieName,
             _csrfTokenService.BuildRefreshCookieOptions(HttpContext));

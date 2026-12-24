@@ -1,6 +1,6 @@
 import React from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/context/useAuth'
 import { LoadingState } from './LoadingState'
 import { ROUTES } from '@/routes/route-paths'
 
@@ -21,7 +21,7 @@ export const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
   }
 
   if (isAuthenticated) {
-    const from = (location.state as { from?: { pathname?: string } })?.from?.pathname || ROUTES.HOME
+    const from = (location.state as { from?: { pathname: string; search?: string; hash?: string } })?.from ?? ROUTES.HOME
     return <Navigate to={from} replace />
   }
 

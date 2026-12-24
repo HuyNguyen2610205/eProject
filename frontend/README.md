@@ -4,6 +4,34 @@ Nền tảng Client Web cho dự án **eProject**, được thiết lập theo k
 
 ---
 
+## Chạy Android debug trên emulator
+
+Khởi động backend Development từ thư mục gốc bằng `.\start.ps1` và kiểm tra Gateway tại `http://localhost:5169/health`. Giữ `VITE_API_BASE_URL` trống hoặc đặt thành `/api` cho bản build Android debug để Vite chuyển tiếp API tới Gateway.
+
+Từ thư mục `frontend`, cài dependencies bằng `npm ci` nếu cần, rồi chạy:
+
+```powershell
+npm run build
+npx cap sync android
+npm run preview -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+Giữ Vite Preview chạy. Mở thư mục `frontend/android` trong Android Studio, chờ Gradle sync và khởi động emulator. Trong terminal khác, chạy:
+
+```powershell
+$adbPath = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+& $adbPath devices
+& $adbPath -e reverse tcp:5173 tcp:5174
+```
+
+Chọn cấu hình `app` và emulator trong Android Studio rồi bấm **Run**. Nếu có nhiều emulator, thay `-e` bằng `-s <serial>` từ `adb devices`. Thiết lập lại `adb reverse` sau khi khởi động lại emulator.
+
+WebView debug mở `http://localhost:5173` bên trong emulator. ADB chuyển tiếp đến Vite Preview trên máy phát triển, nơi `/api` được proxy tới Gateway. Frontend và API cùng origin từ góc nhìn WebView, nên có thể dùng cấu hình refresh cookie và CSRF của backend hiện tại. URL localhost và cấu hình HTTP nằm trong source set `debug`. Bản release cần cấu hình kết nối riêng.
+
+Để kiểm tra phiên, đăng nhập bằng tài khoản Development đã xác thực, mở hồ sơ và tải lại WebView. Hồ sơ phải xuất hiện lại sau phản hồi `200` từ `/api/auth/refresh-token`. Sau khi đăng xuất, lần mở lại `/profile` phải chuyển về màn hình đăng nhập.
+
+---
+
 ## 1. Công nghệ sử dụng
 
 - **Core Framework:** React 19 + TypeScript (Strict Mode).

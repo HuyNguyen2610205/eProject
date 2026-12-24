@@ -17,7 +17,8 @@ export interface RegisterResponseData {
   requiresEmailVerification: boolean
 }
 
-export interface LoginCredentials {
+export type LoginCredentials = { demoRole: 'user' | 'philanthropist' | 'admin' } | {
+  rememberMe?: boolean
   email: string
   password: string
 }

@@ -53,6 +53,13 @@ export const resources = {
 const initialLanguage =
   (typeof window !== 'undefined' ? localStorage.getItem('rooted_together_language') : null) || 'vi'
 
+function syncDocumentLanguage(language: string) {
+  if (typeof document !== 'undefined') document.documentElement.lang = language
+}
+
+syncDocumentLanguage(initialLanguage)
+i18n.on('languageChanged', syncDocumentLanguage)
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)

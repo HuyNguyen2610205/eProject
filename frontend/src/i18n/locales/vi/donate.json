@@ -1,4 +1,16 @@
 {
+  "campaignLink": {
+    "loading": { "title": "Đang kiểm tra chiến dịch…" },
+    "unavailable": {
+      "title": "Liên kết quyên góp không còn khả dụng",
+      "description": "Chiến dịch trong liên kết không còn nhận quyên góp. Chiến dịch có thể đã được lưu trữ hoặc đã kết thúc."
+    },
+    "loadError": {
+      "title": "Chưa thể kiểm tra chiến dịch",
+      "description": "Vui lòng thử tải lại trang hoặc quay về danh sách chiến dịch."
+    },
+    "backToCampaigns": "Về danh sách chiến dịch"
+  },
   "causes": {
     "badge": "MỤC TIÊU CỨU TRỢ & PHÁT TRIỂN CỘNG ĐỒNG",
     "title": "Các Danh Mục Quyên Góp Thiện Nguyện",

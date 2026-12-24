@@ -1,4 +1,5 @@
 import { apiClient, ensureCsrfToken, refreshSessionToken } from './apiClient'
+import { persistAndroidSession } from '@/services/session/androidSession'
 import { ApiResponse } from '@/types/api'
 import {
   AuthResponseData,
@@ -27,11 +28,14 @@ export const authService = {
   /**
    * Đăng nhập với email và mật khẩu
    */
-  async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponseData>> {
+  async login(credentials: LoginCredentials, signal?: AbortSignal): Promise<ApiResponse<AuthResponseData>> {
     const response = await apiClient.post<ApiResponse<AuthResponseData>>(
-      '/auth/login',
-      credentials
+      'demoRole' in credentials ? `/auth/login/demo/${credentials.demoRole}` : '/auth/login',
+      'demoRole' in credentials ? {} : credentials,
+      { signal }
     )
+    signal?.throwIfAborted()
+    await persistAndroidSession()
     return response.data
   },
 
@@ -97,6 +101,7 @@ export const authService = {
         headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
       }
     )
+    await persistAndroidSession()
     return response.data
   },
 

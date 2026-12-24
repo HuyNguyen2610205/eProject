@@ -11,6 +11,7 @@ public class DonationDbContext : DbContext
     }
 
     public DbSet<Cause> Causes => Set<Cause>();
+    public DbSet<CampaignStatusHistory> CampaignStatusHistory => Set<CampaignStatusHistory>();
     public DbSet<Entities.Donation> Donations => Set<Entities.Donation>();
     public DbSet<DonationStatistic> DonationStatistics => Set<DonationStatistic>();
 
@@ -33,6 +34,17 @@ public class DonationDbContext : DbContext
             entity.Property(c => c.ImageUrl).HasMaxLength(500);
             entity.Property(c => c.FundingGoal).HasColumnType("decimal(18,2)").HasDefaultValue(50000m);
             entity.Property(c => c.IsArchived).HasDefaultValue(false);
+            entity.Property(c => c.LifecycleStatus).HasMaxLength(12);
+        });
+
+        modelBuilder.Entity<CampaignStatusHistory>(entity =>
+        {
+            entity.ToTable("CampaignStatusHistory");
+            entity.HasIndex(h => new { h.CampaignId, h.ChangedAt });
+            entity.Property(h => h.CampaignName).HasMaxLength(150);
+            entity.Property(h => h.PreviousStatus).HasMaxLength(12);
+            entity.Property(h => h.NewStatus).HasMaxLength(12);
+            entity.Property(h => h.Action).HasMaxLength(24);
         });
 
         // Configure Donation

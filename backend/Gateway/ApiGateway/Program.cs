@@ -189,7 +189,9 @@ builder.Services.AddRateLimiter(options =>
             "gateway-general",
             partitionKey,
             store,
-            120,
+            builder.Environment.IsDevelopment()
+                ? builder.Configuration.GetValue<int?>("RateLimiting:GeneralPermitLimit") ?? 120
+                : 120,
             TimeSpan.FromMinutes(1));
     });
 

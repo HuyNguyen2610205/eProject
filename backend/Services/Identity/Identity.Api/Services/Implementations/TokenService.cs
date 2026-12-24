@@ -1,10 +1,13 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Identity.Api.Configurations;
+using Identity.Api.Data;
 using Identity.Api.Data.Entities;
 using Identity.Api.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -13,13 +16,15 @@ namespace Identity.Api.Services.Implementations;
 public class TokenService : ITokenService
 {
     private readonly JwtOptions _jwtOptions;
+    private readonly AppIdentityDbContext _dbContext;
 
-    public TokenService(IOptions<JwtOptions> jwtOptions)
+    public TokenService(IOptions<JwtOptions> jwtOptions, AppIdentityDbContext dbContext)
     {
         _jwtOptions = jwtOptions.Value;
+        _dbContext = dbContext;
     }
 
-    public Task<(string accessToken, DateTime expiresAt, string jti)> GenerateAccessTokenAsync(ApplicationUser user, IList<string> roles, IEnumerable<string>? permissions = null)
+    public async Task<(string accessToken, DateTime expiresAt, string jti)> GenerateAccessTokenAsync(ApplicationUser user, IList<string> roles, IEnumerable<string>? permissions = null)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(_jwtOptions.Secret);
@@ -40,6 +45,19 @@ public class TokenService : ITokenService
             claims.Add(new Claim(ClaimTypes.Role, role));
         }
 
+        if (roles.Contains("Philanthropist"))
+        {
+            var reviewedAt = await _dbContext.PhilanthropistRequests
+                .Where(r => r.UserId == user.Id && r.Status == "Approved" && r.ReviewedAt != null)
+                .MaxAsync(r => r.ReviewedAt);
+            if (reviewedAt.HasValue)
+            {
+                // SQL Server stores the UTC review time without its DateTimeKind.
+                var utc = DateTime.SpecifyKind(reviewedAt.Value, DateTimeKind.Utc);
+                claims.Add(new Claim(GiveAidClaimTypes.PhilanthropistVerifiedAt, utc.ToString("O", CultureInfo.InvariantCulture)));
+            }
+        }
+
         if (permissions != null)
         {
             foreach (var permission in permissions)
@@ -58,7 +76,7 @@ public class TokenService : ITokenService
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        return Task.FromResult((tokenHandler.WriteToken(token), expiresAt, jti));
+        return (tokenHandler.WriteToken(token), expiresAt, jti);
     }
 
     public RefreshToken GenerateRefreshToken(Guid userId, string jwtId, string? ipAddress = null)

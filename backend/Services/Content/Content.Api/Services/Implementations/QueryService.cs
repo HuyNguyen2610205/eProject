@@ -61,6 +61,12 @@ public class QueryService : IQueryService
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
+        var offset = (long)(page - 1) * pageSize;
+        if (offset > int.MaxValue)
+        {
+            return ApiResponse<List<QueryResponse>>.Fail("Số trang vượt quá giới hạn phân trang.");
+        }
+
         var queryable = _dbContext.Queries
             .AsNoTracking()
             .Include(q => q.Replies)
@@ -79,12 +85,51 @@ public class QueryService : IQueryService
 
         var queries = await queryable
             .OrderByDescending(q => q.CreatedAt)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)offset)
             .Take(pageSize)
             .Select(q => MapToResponse(q))
             .ToListAsync();
 
         return ApiResponse<List<QueryResponse>>.Ok(queries);
+    }
+
+    public async Task<QueryInboxPage> GetInboxAsync(string? search, string? status, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var queries = _dbContext.Queries.AsNoTracking().Select(q => new
+        {
+            Ticket = q,
+            Bucket = q.Status == "Resolved" ? "resolved" :
+                q.Status == "InProgress" || q.Status == "Answered" ? "answered" : "pending"
+        });
+        var counts = await queries.GroupBy(q => q.Bucket)
+            .Select(group => new { Bucket = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Bucket, row => row.Count, cancellationToken);
+
+        if (status != null) queries = queries.Where(q => q.Bucket == status);
+        var tickets = queries.Select(q => q.Ticket);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            tickets = tickets.Where(q => q.Email.Contains(term) || q.FullName.Contains(term)
+                || q.Subject.Contains(term) || q.Message.Contains(term));
+        }
+
+        int totalCount = await tickets.CountAsync(cancellationToken);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize)));
+        var items = await tickets.Include(q => q.Replies).Include(q => q.StatusHistories).AsSplitQuery()
+            .OrderByDescending(q => q.CreatedAt).ThenByDescending(q => q.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        return new QueryInboxPage
+        {
+            Items = items.Select(MapToResponse).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            PendingCount = counts.GetValueOrDefault("pending"),
+            AnsweredCount = counts.GetValueOrDefault("answered"),
+            ResolvedCount = counts.GetValueOrDefault("resolved")
+        };
     }
 
     public async Task<ApiResponse<QueryResponse>> GetQueryByIdAsync(int id)
@@ -165,7 +210,7 @@ public class QueryService : IQueryService
             query.Subject,
             reply.ReplyMessage);
 
-        await _dbContext.SaveChangesAsync();
+        if (!await SaveDecisionAsync(query)) return DecisionConflict();
 
         _logger.LogInformation("Admin {AdminId} đã phản hồi câu hỏi ID {QueryId}. Trạng thái: {Status}", responderUserId, id, query.Status);
 
@@ -203,11 +248,30 @@ public class QueryService : IQueryService
             CreatedAt = now
         });
 
-        await _dbContext.SaveChangesAsync();
+        if (!await SaveDecisionAsync(query)) return DecisionConflict();
 
         _logger.LogInformation("Admin {AdminId} đã mở lại câu hỏi ID {QueryId}.", adminUserId, id);
         return await GetQueryByIdAsync(id);
     }
+
+    private async Task<bool> SaveDecisionAsync(Query query)
+    {
+        // Even a reply that keeps InProgress must check for a concurrent resolution.
+        _dbContext.Entry(query).Property(q => q.Status).IsModified = true;
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    private static ApiResponse<QueryResponse> DecisionConflict() =>
+        ApiResponse<QueryResponse>.Fail("Trạng thái câu hỏi đã thay đổi. Vui lòng tải lại trước khi xử lý.");
 
     private static string? NormalizeStatusFilter(string status)
     {

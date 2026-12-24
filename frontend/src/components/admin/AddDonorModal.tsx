@@ -302,12 +302,13 @@ export function AddDonorModal({
 
               {/* Phone */}
               <div>
-                <label className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
+                <label htmlFor="add-donor-phone" className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
                   {t('donations.addDonorModal.phoneLabel')}
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40 dark:text-cream/40" />
                   <input
+                    id="add-donor-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -351,10 +352,11 @@ export function AddDonorModal({
 
               {/* Internal Notes */}
               <div>
-                <label className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
+                <label htmlFor="add-donor-notes" className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
                   {t('donations.addDonorModal.notesLabel')}
                 </label>
                 <input
+                  id="add-donor-notes"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -456,12 +458,13 @@ export function AddDonorModal({
 
                 {/* Reference Code */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
+                  <label htmlFor="add-donor-reference-code" className="block text-xs font-semibold text-ink/80 dark:text-cream/80 mb-1.5">
                     {t('donations.addDonorModal.referenceLabel')}
                   </label>
                   <div className="relative">
                     <FileText className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/40 dark:text-cream/40" />
                     <input
+                      id="add-donor-reference-code"
                       type="text"
                       value={referenceCode}
                       onChange={(e) => setReferenceCode(e.target.value)}

@@ -272,6 +272,9 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 
 app.MapControllers();
 
+if (app.Environment.IsDevelopment() && Environment.GetEnvironmentVariable("LOCAL_DEMO_USER") != null)
+    await LocalDemoAccounts.SeedAsync(app.Services);
+
 app.Run();
 
 public partial class Program { }

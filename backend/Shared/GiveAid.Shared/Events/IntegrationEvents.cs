@@ -26,7 +26,9 @@ public record DonationCompletedEvent(
     string CauseName,
     DateTime OccurredAtUtc,
     string? ProtectedTrackingToken = null,
-    int PayloadVersion = 1);
+    int PayloadVersion = 1,
+    decimal? ProcessingFee = null,
+    decimal? TotalCharged = null);
 
 public record DonationTrackingRotatedEvent(
     Guid DonationId,
@@ -37,7 +39,9 @@ public record DonationTrackingRotatedEvent(
     string CauseName,
     DateTime OccurredAtUtc,
     string ProtectedTrackingToken,
-    int PayloadVersion = 1);
+    int PayloadVersion = 1,
+    decimal? ProcessingFee = null,
+    decimal? TotalCharged = null);
 
 public record QueryRepliedEvent(
     string ProtectedToEmail,

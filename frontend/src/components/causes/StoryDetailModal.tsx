@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X, MapPin, Heart, ShieldCheck, Calendar, Share2, Check, ArrowUpRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Campaign, Donation } from '@/types/charity'
 import { calculateProgress, formatCurrency } from '@/utils/charityCalculations'
+import { useModalDismiss } from '@/hooks/useModalDismiss'
 
 interface StoryDetailModalProps {
   campaign: Campaign | null
@@ -25,19 +26,7 @@ export const StoryDetailModal: React.FC<StoryDetailModalProps> = ({
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [copied, setCopied] = useState(false)
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = 'hidden'
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = ''
-    }
-  }, [isOpen, onClose])
+  useModalDismiss(isOpen && Boolean(campaign), onClose)
 
   if (!isOpen || !campaign) return null
 
@@ -357,14 +346,17 @@ export const StoryDetailModal: React.FC<StoryDetailModalProps> = ({
             </button>
             <button
               type="button"
+              disabled={campaign.status !== 'active'}
               onClick={() => {
                 onClose()
                 onDonate(campaign)
               }}
-              className="min-h-[44px] w-1/2 sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-[#9F3C16] hover:bg-[#BF542C] rounded-xl shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider"
+              className="min-h-[44px] w-1/2 sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-[#9F3C16] hover:bg-[#BF542C] rounded-xl shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Heart className="w-4 h-4 fill-white" aria-hidden="true" />
-              <span>{isVi ? 'Quyên Góp Cho Chiến Dịch' : 'Donate to this Cause'}</span>
+              <span>{campaign.status === 'active'
+                ? (isVi ? 'Quyên góp cho chiến dịch' : 'Donate to this Cause')
+                : (isVi ? 'Chưa mở quyên góp' : 'Donations unavailable')}</span>
             </button>
           </div>
         </div>

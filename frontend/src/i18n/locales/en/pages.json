@@ -28,10 +28,10 @@
   "transparency": {
     "heroBadge": "Fiduciary Transparency & Audit Center",
     "heroTitle": "Public Ledger & Independent Audits",
-    "heroDesc": "We publish real-time disbursement records, milestone evidence, and external CPA audit opinions to uphold absolute institutional trust.",
+    "heroDesc": "Explore examples of how funds are allocated, disbursements are recorded and reports are organized. The figures and filings below are illustrative.",
     "ledgerBadge": "Tranche Milestone Ledger",
-    "ledgerTitle": "Recent Cleared Disbursements",
-    "ledgerRealtime": "Live Real-time Ledger • 2026",
+    "ledgerTitle": "Sample disbursements",
+    "ledgerNote": "Sample data · For demonstration only",
     "table": {
       "tranche": "Tranche Code",
       "campaign": "Campaign & Partner",
@@ -40,16 +40,17 @@
       "date": "Date",
       "status": "Status"
     },
-    "auditsBadge": "Public Audit Records",
-    "auditsTitle": "Download Verified Financial Disclosures",
-    "auditsDesc": "Independently audited statements by accredited public accountancy firms.",
+    "auditsBadge": "Public reports",
+    "auditsTitle": "Transparency report summaries",
+    "auditsDesc": "These PDFs summarize the sample information shown here. Original audit documents are not available.",
     "issuedDate": "Issued",
     "opinion": "Opinion",
-    "downloadPdf": "Download PDF",
+    "downloadPdf": "Download PDF summary",
     "ctaTitle": "Donate With Total Confidence",
     "ctaDesc": "Every transaction is publicly accounted for and linked to photographic proof on the ground.",
     "ctaDonate": "Make a Verified Donation",
-    "ctaCauses": "View Campaigns"
+    "ctaCauses": "View Campaigns",
+    "summary": "Summary"
   },
   "programmes": {
     "heroBadge": "Active Field Operations & Volunteer Mobilization",
@@ -114,6 +115,8 @@
     }
   },
   "routeTitles": {
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
     "campaigns": "Campaigns",
     "campaignDetails": "Campaign Details",
     "donate": "Donate",
@@ -186,6 +189,10 @@
     "alreadyTitle": "You Are Already an Official Philanthropist!",
     "alreadyDesc": "Your account has been verified by Admin with full Philanthropist partner privileges.",
     "openHubBtn": "Open Philanthropist Workspace",
+    "statusError": "We couldn’t check your application status. Please try again.",
+    "rejectedTitle": "Your previous application was rejected",
+    "noReason": "The reviewer didn’t provide a reason.",
+    "reapply": "You can update your information and apply again below.",
     "pendingTitle": "Your Application Is Under Review",
     "pendingDesc": "You submitted your application on {{date}}. Our team is reviewing it and will reply via email shortly.",
     "pendingOrgLabel": "Organization:",
@@ -236,7 +243,15 @@
     "card3Label": "Children Supported",
     "card3Desc": "Rate: $25.0 / child learning kit",
     "card4Label": "Campaigns Sponsored",
-    "card4Desc": "Supporting & sponsoring charitable goals",
+    "card4Desc": "Approved campaigns, excluding archived ones",
+    "campaignStatus": {
+      "Approved": "Approved",
+      "PendingApproval": "Pending approval",
+      "Rejected": "Rejected",
+      "Draft": "Draft",
+      "Archived": "Archived",
+      "Unknown": "Unknown status"
+    },
     "certEyebrow": "ROOTED TOGETHER PHILANTHROPY",
     "certTitle": "PARTNER PHILANTHROPIST CERTIFICATE",
     "certDesc": "Electronic certificate confirming official Philanthropist status and reconciled contributions to community projects.",
@@ -244,7 +259,7 @@
     "certTotalLabel": "Total Reconciled Sponsorship:",
     "certCodeLabel": "Certificate Code:",
     "certVerifiedAtLabel": "Verified On:",
-    "certToday": "Today",
+    "certDateUnknown": "Date unavailable",
     "certPrintBtn": "Print / Save Certificate PDF",
     "proposeTitle": "Propose a Charitable Campaign",
     "proposeSubtitle": "Campaigns remain in Pending Approval status until reviewed by Admin.",
@@ -255,7 +270,7 @@
     "campaignImgLabel": "Cover Image URL (Optional)",
     "cancelBtn": "Cancel",
     "proposeSubmitBtn": "Submit Proposal to Admin",
-    "toastLoadError": "Unable to load impact report from database.",
+    "loadError": "We couldn’t load your impact report. Try again to view your totals and certificate.",
     "toastProposeRequired": "Please fill in both campaign title and description.",
     "toastProposeSuccess": "Campaign proposal submitted and awaiting Admin approval.",
     "toastProposeError": "Unable to submit campaign proposal."

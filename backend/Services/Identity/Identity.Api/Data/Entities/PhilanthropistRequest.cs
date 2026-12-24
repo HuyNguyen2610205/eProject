@@ -27,6 +27,7 @@ public class PhilanthropistRequest
 
     [Required]
     [MaxLength(50)]
+    [ConcurrencyCheck]
     public string Status { get; set; } = "Pending"; // "Pending" | "Approved" | "Rejected"
 
     [MaxLength(1000)]

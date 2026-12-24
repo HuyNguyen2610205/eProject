@@ -76,6 +76,7 @@ public class ProgrammeRegistration
 
     [Required]
     [MaxLength(50)]
+    [ConcurrencyCheck]
     public string Status { get; set; } = "Pending";
 
     public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;

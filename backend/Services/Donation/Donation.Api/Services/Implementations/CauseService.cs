@@ -3,6 +3,7 @@ using Donation.Api.Data.Entities;
 using Donation.Api.DTOs.Requests;
 using Donation.Api.DTOs.Responses;
 using Donation.Api.Services.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 
@@ -19,12 +20,12 @@ public class CauseService : ICauseService
         _logger = logger;
     }
 
-    public async Task<ApiResponse<List<CauseResponse>>> GetAllCausesAsync(bool includeInactive = false)
+    public async Task<CampaignListResponse> GetAllCausesAsync(bool includeInactive = false)
     {
         var query = _dbContext.Causes.AsNoTracking();
         if (!includeInactive)
         {
-            query = query.Where(c => c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved");
+            query = query.Where(c => c.ApprovalStatus == "Approved" && (c.IsVisible ?? (c.IsActive && !c.IsArchived)));
         }
 
         var causes = await query
@@ -36,24 +37,40 @@ public class CauseService : ICauseService
                 Name = c.Name,
                 Slug = c.Slug,
                 Description = c.Description,
+                Category = c.Category,
+                ShortDescription = c.ShortDescription,
+                MetaTitle = c.MetaTitle,
+                NotifyEmail = c.NotifyEmail,
+                NotifyFacebook = c.NotifyFacebook,
+
                 IconUrl = c.IconUrl,
                 ImageUrl = c.ImageUrl,
                 IsActive = c.IsActive,
                 IsArchived = c.IsArchived,
+                Status = c.LifecycleStatus ?? (c.IsArchived ? "ARCHIVED" : c.ApprovalStatus != "Approved" ? "DRAFT" : c.IsActive ? "ACTIVE" : "PAUSED"),
+                IsVisible = c.IsVisible ?? (c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved"),
                 FundingGoal = c.FundingGoal,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ApprovalStatus = c.ApprovalStatus ?? "Approved",
                 CreatorUserId = c.CreatorUserId,
                 DisplayOrder = c.DisplayOrder,
-                TotalRaised = c.Donations.Where(d => d.Status == "Successful").Sum(d => d.Amount),
-                TotalDonationsCount = c.Donations.Count(d => d.Status == "Successful"),
-                CreatedAt = c.CreatedAt,
+                TotalRaised = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed")).Sum(d => d.Amount),
+                TotalDonationsCount = c.Donations.Count(d => (d.Status == "Successful" || d.Status == "Completed")),
+                DistinctDonors = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed"))
+                    .Select(d => d.UserId.HasValue ? d.UserId.Value.ToString() : d.DonorEmail.Trim().ToLower()).Distinct().Count(),
+                CreatedAt = DateTime.SpecifyKind(c.CreatedAt, DateTimeKind.Utc),
                 UpdatedAt = c.UpdatedAt
             })
             .ToListAsync();
 
-        return ApiResponse<List<CauseResponse>>.Ok(causes);
+        // A supporter may give to several campaigns. Count across the same visible set.
+        var distinctDonors = await query.SelectMany(c => c.Donations)
+            .Where(d => (d.Status == "Successful" || d.Status == "Completed"))
+            .Select(d => d.UserId.HasValue ? d.UserId.Value.ToString() : d.DonorEmail.Trim().ToLower())
+            .Distinct().CountAsync();
+
+        return new CampaignListResponse { Success = true, Message = "Thành công", Data = causes, DistinctDonors = distinctDonors };
     }
 
     public async Task<ApiResponse<List<CauseResponse>>> GetMyCausesAsync(Guid creatorUserId)
@@ -68,19 +85,29 @@ public class CauseService : ICauseService
                 Name = c.Name,
                 Slug = c.Slug,
                 Description = c.Description,
+                Category = c.Category,
+                ShortDescription = c.ShortDescription,
+                MetaTitle = c.MetaTitle,
+                NotifyEmail = c.NotifyEmail,
+                NotifyFacebook = c.NotifyFacebook,
+
                 IconUrl = c.IconUrl,
                 ImageUrl = c.ImageUrl,
                 IsActive = c.IsActive,
                 IsArchived = c.IsArchived,
+                Status = c.LifecycleStatus ?? (c.IsArchived ? "ARCHIVED" : c.ApprovalStatus != "Approved" ? "DRAFT" : c.IsActive ? "ACTIVE" : "PAUSED"),
+                IsVisible = c.IsVisible ?? (c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved"),
                 FundingGoal = c.FundingGoal,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ApprovalStatus = c.ApprovalStatus ?? "PendingApproval",
                 CreatorUserId = c.CreatorUserId,
                 DisplayOrder = c.DisplayOrder,
-                TotalRaised = c.Donations.Where(d => d.Status == "Successful").Sum(d => d.Amount),
-                TotalDonationsCount = c.Donations.Count(d => d.Status == "Successful"),
-                CreatedAt = c.CreatedAt,
+                TotalRaised = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed")).Sum(d => d.Amount),
+                TotalDonationsCount = c.Donations.Count(d => (d.Status == "Successful" || d.Status == "Completed")),
+                DistinctDonors = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed"))
+                    .Select(d => d.UserId.HasValue ? d.UserId.Value.ToString() : d.DonorEmail.Trim().ToLower()).Distinct().Count(),
+                CreatedAt = DateTime.SpecifyKind(c.CreatedAt, DateTimeKind.Utc),
                 UpdatedAt = c.UpdatedAt
             })
             .ToListAsync();
@@ -99,7 +126,7 @@ public class CauseService : ICauseService
 
         if (!includeUnpublished)
         {
-            query = query.Where(c => c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved");
+            query = query.Where(c => c.ApprovalStatus == "Approved" && (c.IsVisible ?? (c.IsActive && !c.IsArchived)));
         }
 
         var cause = await query
@@ -109,19 +136,29 @@ public class CauseService : ICauseService
                 Name = c.Name,
                 Slug = c.Slug,
                 Description = c.Description,
+                Category = c.Category,
+                ShortDescription = c.ShortDescription,
+                MetaTitle = c.MetaTitle,
+                NotifyEmail = c.NotifyEmail,
+                NotifyFacebook = c.NotifyFacebook,
+
                 IconUrl = c.IconUrl,
                 ImageUrl = c.ImageUrl,
                 IsActive = c.IsActive,
                 IsArchived = c.IsArchived,
+                Status = c.LifecycleStatus ?? (c.IsArchived ? "ARCHIVED" : c.ApprovalStatus != "Approved" ? "DRAFT" : c.IsActive ? "ACTIVE" : "PAUSED"),
+                IsVisible = c.IsVisible ?? (c.IsActive && !c.IsArchived && c.ApprovalStatus == "Approved"),
                 FundingGoal = c.FundingGoal,
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 ApprovalStatus = c.ApprovalStatus ?? "Approved",
                 CreatorUserId = c.CreatorUserId,
                 DisplayOrder = c.DisplayOrder,
-                TotalRaised = c.Donations.Where(d => d.Status == "Successful").Sum(d => d.Amount),
-                TotalDonationsCount = c.Donations.Count(d => d.Status == "Successful"),
-                CreatedAt = c.CreatedAt,
+                TotalRaised = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed")).Sum(d => d.Amount),
+                TotalDonationsCount = c.Donations.Count(d => (d.Status == "Successful" || d.Status == "Completed")),
+                DistinctDonors = c.Donations.Where(d => (d.Status == "Successful" || d.Status == "Completed"))
+                    .Select(d => d.UserId.HasValue ? d.UserId.Value.ToString() : d.DonorEmail.Trim().ToLower()).Distinct().Count(),
+                CreatedAt = DateTime.SpecifyKind(c.CreatedAt, DateTimeKind.Utc),
                 UpdatedAt = c.UpdatedAt
             })
             .FirstOrDefaultAsync();
@@ -150,10 +187,11 @@ public class CauseService : ICauseService
             ? GenerateSlug(request.Name)
             : request.Slug.ToLower().Trim();
 
+        const string duplicateSlug = "Mã định danh (Slug) của danh mục đã tồn tại.";
         var exists = await _dbContext.Causes.AnyAsync(c => c.Slug == slug);
         if (exists)
         {
-            return ApiResponse<CauseResponse>.Fail("Mã định danh (Slug) của danh mục đã tồn tại.");
+            return ApiResponse<CauseResponse>.Fail(duplicateSlug);
         }
 
         var effectiveApprovalStatus = request.SaveAsDraft ? "Draft" : approvalStatus;
@@ -169,10 +207,14 @@ public class CauseService : ICauseService
             Name = request.Name.Trim(),
             Slug = slug,
             Description = request.Description?.Trim(),
+            Category = request.Category?.Trim(),
+            ShortDescription = request.ShortDescription?.Trim(),
+            MetaTitle = request.MetaTitle?.Trim(),
+            NotifyEmail = request.NotifyEmail,
+            NotifyFacebook = request.NotifyFacebook,
+
             IconUrl = request.IconUrl?.Trim(),
             ImageUrl = normalizedImageUrl,
-            IsActive = !request.SaveAsDraft && isApproved && (forceIsActive ?? request.IsActive),
-            IsArchived = false,
             FundingGoal = decimal.Round(request.FundingGoal, 2, MidpointRounding.AwayFromZero),
             StartDate = request.StartDate,
             EndDate = request.EndDate,
@@ -182,8 +224,26 @@ public class CauseService : ICauseService
             CreatedAt = DateTime.UtcNow
         };
 
+        var status = !request.SaveAsDraft && isApproved && (forceIsActive ?? request.IsActive)
+            ? CampaignLifecycle.Active : CampaignLifecycle.Draft;
+        CampaignLifecycle.Set(cause, status);
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync() : null;
         _dbContext.Causes.Add(cause);
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql &&
+            sql.Message.Contains("IX_Causes_Slug", StringComparison.OrdinalIgnoreCase))
+        {
+            // A concurrent insert can win after the slug check. Disposal rolls back this transaction.
+            _dbContext.Entry(cause).State = EntityState.Detached;
+            return ApiResponse<CauseResponse>.Fail(duplicateSlug);
+        }
+        RecordStatus(cause, null, status, "create", creatorUserId);
         await _dbContext.SaveChangesAsync();
+        if (transaction != null) await transaction.CommitAsync();
 
         _logger.LogInformation("Đã tạo mới danh mục quyên góp: {Name} (ID: {Id}, Status: {Status})", cause.Name, cause.Id, cause.ApprovalStatus);
 
@@ -193,10 +253,18 @@ public class CauseService : ICauseService
             Name = cause.Name,
             Slug = cause.Slug,
             Description = cause.Description,
+                Category = cause.Category,
+                ShortDescription = cause.ShortDescription,
+                MetaTitle = cause.MetaTitle,
+                NotifyEmail = cause.NotifyEmail,
+                NotifyFacebook = cause.NotifyFacebook,
+
             IconUrl = cause.IconUrl,
             ImageUrl = cause.ImageUrl,
             IsActive = cause.IsActive,
             IsArchived = cause.IsArchived,
+            Status = CampaignLifecycle.Current(cause),
+            IsVisible = CampaignLifecycle.Visible(cause),
             FundingGoal = cause.FundingGoal,
             StartDate = cause.StartDate,
             EndDate = cause.EndDate,
@@ -215,7 +283,7 @@ public class CauseService : ICauseService
         return ApiResponse<CauseResponse>.Ok(response, msg);
     }
 
-    public async Task<ApiResponse<CauseResponse>> UpdateCauseAsync(int id, UpdateCauseRequest request, bool allowPublishFromDraft = false)
+    public async Task<ApiResponse<CauseResponse>> UpdateCauseAsync(int id, UpdateCauseRequest request, bool allowPublishFromDraft = false, Guid? actorUserId = null)
     {
         if (request.FundingGoal <= 0)
         {
@@ -227,15 +295,16 @@ public class CauseService : ICauseService
             return ApiResponse<CauseResponse>.Fail("Ngày bắt đầu không được lớn hơn ngày kết thúc chiến dịch.");
         }
 
+        await using var transaction = await CampaignTransaction.BeginAsync(_dbContext, id, exclusive: true);
         var cause = await _dbContext.Causes.FindAsync(id);
         if (cause == null)
         {
             return ApiResponse<CauseResponse>.Fail("Không tìm thấy danh mục quyên góp.");
         }
 
-        if (cause.IsArchived)
+        if (CampaignLifecycle.Current(cause) is CampaignLifecycle.Completed or CampaignLifecycle.Archived)
         {
-            return ApiResponse<CauseResponse>.Fail("Chiến dịch đã được lưu trữ, không thể chỉnh sửa.");
+            return ApiResponse<CauseResponse>.Fail("Chỉ có thể xem chiến dịch đã kết thúc hoặc lưu trữ.");
         }
 
         var slug = string.IsNullOrWhiteSpace(request.Slug)
@@ -248,33 +317,33 @@ public class CauseService : ICauseService
             return ApiResponse<CauseResponse>.Fail("Mã định danh (Slug) này đã được sử dụng bởi danh mục khác.");
         }
 
-        if (request.SaveAsDraft)
-        {
-            cause.ApprovalStatus = "Draft";
-            cause.IsActive = false;
-        }
-        else if (allowPublishFromDraft && string.Equals(cause.ApprovalStatus, "Draft", StringComparison.OrdinalIgnoreCase))
-        {
-            cause.ApprovalStatus = "Approved";
-            cause.IsActive = request.IsActive;
-        }
-        else if (request.IsActive && !string.Equals(cause.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
-        {
-            return ApiResponse<CauseResponse>.Fail("Không thể kích hoạt chiến dịch khi chưa được Admin phê duyệt.");
-        }
-        else
-        {
-            cause.IsActive = request.IsActive;
-        }
+        var previousStatus = CampaignLifecycle.Current(cause);
+        if (request.SaveAsDraft && previousStatus != CampaignLifecycle.Draft)
+            return ApiResponse<CauseResponse>.Fail("Không thể đưa chiến dịch đã công bố về bản nháp.");
+        if (request.IsActive == true && previousStatus == CampaignLifecycle.Draft && !CanPublish(cause))
+            return ApiResponse<CauseResponse>.Fail("Chiến dịch chưa được phê duyệt.");
 
         if (!TryValidateImageUrl(request.ImageUrl, out var normalizedImageUrl, out var imageUrlError))
         {
             return ApiResponse<CauseResponse>.Fail(imageUrlError!);
         }
 
+        if (!request.SaveAsDraft && request.IsActive == true && allowPublishFromDraft &&
+            previousStatus == CampaignLifecycle.Draft && CanPublish(cause))
+        {
+            cause.ApprovalStatus = "Approved";
+            CampaignLifecycle.Set(cause, CampaignLifecycle.Active);
+            RecordStatus(cause, previousStatus, CampaignLifecycle.Active, "publish", actorUserId);
+        }
         cause.Name = request.Name.Trim();
         cause.Slug = slug;
         cause.Description = request.Description?.Trim();
+        cause.Category = request.Category?.Trim() ?? cause.Category;
+        cause.ShortDescription = request.ShortDescription?.Trim() ?? cause.ShortDescription;
+        cause.MetaTitle = request.MetaTitle?.Trim() ?? cause.MetaTitle;
+        cause.NotifyEmail = request.NotifyEmail ?? cause.NotifyEmail;
+        cause.NotifyFacebook = request.NotifyFacebook ?? cause.NotifyFacebook;
+
         cause.IconUrl = request.IconUrl?.Trim();
         cause.ImageUrl = normalizedImageUrl;
         cause.FundingGoal = decimal.Round(request.FundingGoal, 2, MidpointRounding.AwayFromZero);
@@ -285,14 +354,15 @@ public class CauseService : ICauseService
 
         await _dbContext.SaveChangesAsync();
 
+        if (transaction != null) await transaction.CommitAsync();
+
         _logger.LogInformation("Đã cập nhật danh mục quyên góp: {Name} (ID: {Id})", cause.Name, cause.Id);
 
-        var totalRaised = await _dbContext.Donations
-            .Where(d => d.CauseId == id && d.Status == "Successful")
-            .SumAsync(d => d.Amount);
-        var donationCount = await _dbContext.Donations
-            .Where(d => d.CauseId == id && d.Status == "Successful")
-            .CountAsync();
+        var gifts = _dbContext.Donations.Where(d => d.CauseId == id && (d.Status == "Successful" || d.Status == "Completed"));
+        var totalRaised = await gifts.SumAsync(d => d.Amount);
+        var donationCount = await gifts.CountAsync();
+        var distinctDonors = await gifts.Select(d => d.UserId.HasValue ? d.UserId.Value.ToString() : d.DonorEmail.Trim().ToLower())
+            .Distinct().CountAsync();
 
         var response = new CauseResponse
         {
@@ -300,10 +370,18 @@ public class CauseService : ICauseService
             Name = cause.Name,
             Slug = cause.Slug,
             Description = cause.Description,
+                Category = cause.Category,
+                ShortDescription = cause.ShortDescription,
+                MetaTitle = cause.MetaTitle,
+                NotifyEmail = cause.NotifyEmail,
+                NotifyFacebook = cause.NotifyFacebook,
+
             IconUrl = cause.IconUrl,
             ImageUrl = cause.ImageUrl,
             IsActive = cause.IsActive,
             IsArchived = cause.IsArchived,
+            Status = CampaignLifecycle.Current(cause),
+            IsVisible = CampaignLifecycle.Visible(cause),
             FundingGoal = cause.FundingGoal,
             StartDate = cause.StartDate,
             EndDate = cause.EndDate,
@@ -312,6 +390,7 @@ public class CauseService : ICauseService
             DisplayOrder = cause.DisplayOrder,
             TotalRaised = totalRaised,
             TotalDonationsCount = donationCount,
+            DistinctDonors = distinctDonors,
             CreatedAt = cause.CreatedAt,
             UpdatedAt = cause.UpdatedAt
         };
@@ -319,123 +398,96 @@ public class CauseService : ICauseService
         return ApiResponse<CauseResponse>.Ok(response, "Cập nhật danh mục quyên góp thành công.");
     }
 
-    public async Task<ApiResponse<bool>> ToggleCauseStatusAsync(int id)
+    public Task<ApiResponse<bool>> ToggleCauseStatusAsync(int id, Guid? actorUserId = null) =>
+        ChangeStatusAsync(id, "toggle", actorUserId);
+    public Task<ApiResponse<bool>> ApproveCampaignAsync(int id, Guid? actorUserId = null) =>
+        ChangeStatusAsync(id, "approve", actorUserId);
+    public Task<ApiResponse<bool>> RejectCampaignAsync(int id, Guid? actorUserId = null) =>
+        ChangeStatusAsync(id, "reject", actorUserId);
+    public Task<ApiResponse<bool>> ArchiveCampaignAsync(int id, Guid? actorUserId = null) =>
+        ChangeStatusAsync(id, "archive", actorUserId);
+    public Task<ApiResponse<bool>> SubmitForApprovalAsync(int id, Guid creatorUserId) =>
+        ChangeStatusAsync(id, "submit", creatorUserId);
+
+    public async Task<ApiResponse<bool>> ChangeStatusAsync(int id, string action, Guid? actorUserId, string? expectedStatus = null)
     {
+        await using var transaction = await CampaignTransaction.BeginAsync(_dbContext, id, exclusive: true);
         var cause = await _dbContext.Causes.FindAsync(id);
         if (cause == null)
-        {
-            return ApiResponse<bool>.Fail("Không tìm thấy danh mục quyên góp.");
-        }
-
-        if (!cause.IsActive && !string.Equals(cause.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
-        {
-            return ApiResponse<bool>.Fail("Không thể kích hoạt chiến dịch khi chưa được Admin phê duyệt.");
-        }
-
-        cause.IsActive = !cause.IsActive;
-        cause.UpdatedAt = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync();
-
-        _logger.LogInformation("Đã đổi trạng thái danh mục {Id} sang {Status}", id, cause.IsActive ? "Hoạt động" : "Tạm ẩn");
-        return ApiResponse<bool>.Ok(cause.IsActive, $"Đã {(cause.IsActive ? "kích hoạt" : "ẩn")} danh mục thành công.");
-    }
-
-    public async Task<ApiResponse<bool>> ApproveCampaignAsync(int id)
-    {
-        var cause = await _dbContext.Causes.FindAsync(id);
-        if (cause == null)
-        {
             return ApiResponse<bool>.Fail("Không tìm thấy chiến dịch.");
-        }
 
-        if (!string.Equals(cause.ApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase))
+        var previous = CampaignLifecycle.Current(cause);
+        if (expectedStatus != null && previous != expectedStatus)
+            return ApiResponse<bool>.Fail("Trạng thái đã thay đổi. Vui lòng tải lại danh sách.");
+        var legacyToggle = action == "toggle";
+        if (legacyToggle)
+            action = previous == CampaignLifecycle.Active ? "pause" : "resume";
+        if (action == "archive" && previous == CampaignLifecycle.Archived)
+            return ApiResponse<bool>.Ok(true, "Chiến dịch đã được lưu trữ.");
+
+        var next = action switch
         {
-            return ApiResponse<bool>.Fail("Chỉ có thể phê duyệt chiến dịch đang ở trạng thái chờ duyệt (PendingApproval).");
+            "publish" when previous == CampaignLifecycle.Draft && CanPublish(cause) => CampaignLifecycle.Active,
+            "approve" when previous == CampaignLifecycle.Draft && cause.ApprovalStatus == "PendingApproval" => CampaignLifecycle.Active,
+            "reject" when previous == CampaignLifecycle.Draft && cause.ApprovalStatus == "PendingApproval" => CampaignLifecycle.Draft,
+            "submit" when previous == CampaignLifecycle.Draft && cause.ApprovalStatus == "Draft" &&
+                actorUserId.HasValue && cause.CreatorUserId == actorUserId => CampaignLifecycle.Draft,
+            "pause" when previous == CampaignLifecycle.Active => CampaignLifecycle.Paused,
+            "resume" when previous == CampaignLifecycle.Paused && cause.ApprovalStatus == "Approved" => CampaignLifecycle.Active,
+            "complete" when previous is CampaignLifecycle.Active or CampaignLifecycle.Paused => CampaignLifecycle.Completed,
+            "archive" when previous == CampaignLifecycle.Completed => CampaignLifecycle.Archived,
+            "restore" when previous == CampaignLifecycle.Archived => await GetRestoreStatusAsync(id),
+            "delete" when previous == CampaignLifecycle.Draft && cause.ApprovalStatus != "PendingApproval" => null,
+            _ => ""
+        };
+        if (next == "")
+            return ApiResponse<bool>.Fail("Thao tác không hợp lệ đối với trạng thái hiện tại của chiến dịch.");
+
+        if (action == "delete")
+        {
+            if (await _dbContext.Donations.AnyAsync(d => d.CauseId == id))
+                return ApiResponse<bool>.Fail("Không thể xóa chiến dịch đã phát sinh giao dịch quyên góp.");
+            _dbContext.Causes.Remove(cause);
         }
-
-        cause.IsActive = true;
-        cause.ApprovalStatus = "Approved";
-        cause.UpdatedAt = DateTime.UtcNow;
+        else
+        {
+            cause.ApprovalStatus = action switch
+            {
+                "publish" or "approve" => "Approved",
+                "reject" => "Rejected",
+                "submit" => "PendingApproval",
+                _ => cause.ApprovalStatus
+            };
+            CampaignLifecycle.Set(cause, next!);
+            if (legacyToggle && next == CampaignLifecycle.Paused) cause.IsVisible = false;
+            cause.UpdatedAt = DateTime.UtcNow;
+        }
+        RecordStatus(cause, previous, next, action, actorUserId);
         await _dbContext.SaveChangesAsync();
-
-        _logger.LogInformation("Admin đã phê duyệt và xuất bản chiến dịch {Id}: {Name}", cause.Id, cause.Name);
-        return ApiResponse<bool>.Ok(true, $"Đã phê duyệt và xuất bản chiến dịch '{cause.Name}' thành công.");
+        if (transaction != null) await transaction.CommitAsync();
+        return ApiResponse<bool>.Ok(true, action == "delete" ? "Đã xóa bản nháp." : "Đã cập nhật trạng thái chiến dịch.");
     }
 
-    public async Task<ApiResponse<bool>> RejectCampaignAsync(int id)
+    public async Task<List<CampaignStatusHistory>> GetStatusHistoryAsync(int id) =>
+        await _dbContext.CampaignStatusHistory.AsNoTracking().Where(h => h.CampaignId == id)
+            .OrderByDescending(h => h.Id).ToListAsync();
+
+    private async Task<string> GetRestoreStatusAsync(int id)
     {
-        var cause = await _dbContext.Causes.FindAsync(id);
-        if (cause == null)
-        {
-            return ApiResponse<bool>.Fail("Không tìm thấy chiến dịch.");
-        }
-
-        if (!string.Equals(cause.ApprovalStatus, "PendingApproval", StringComparison.OrdinalIgnoreCase))
-        {
-            return ApiResponse<bool>.Fail("Chỉ có thể từ chối chiến dịch đang ở trạng thái chờ duyệt (PendingApproval).");
-        }
-
-        cause.IsActive = false;
-        cause.ApprovalStatus = "Rejected";
-        cause.UpdatedAt = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync();
-
-        _logger.LogInformation("Admin đã từ chối chiến dịch {Id}: {Name}", cause.Id, cause.Name);
-        return ApiResponse<bool>.Ok(true, $"Đã từ chối chiến dịch '{cause.Name}'.");
+        var previous = await _dbContext.CampaignStatusHistory
+            .Where(h => h.CampaignId == id && h.Action == "archive").OrderByDescending(h => h.Id)
+            .Select(h => h.PreviousStatus).FirstOrDefaultAsync();
+        return previous == CampaignLifecycle.Completed ? CampaignLifecycle.Completed : CampaignLifecycle.Draft;
     }
 
-    public async Task<ApiResponse<bool>> ArchiveCampaignAsync(int id)
-    {
-        var cause = await _dbContext.Causes.FindAsync(id);
-        if (cause == null)
+    private static bool CanPublish(Cause cause) => cause.ApprovalStatus is "Approved" or "Draft";
+
+    private void RecordStatus(Cause cause, string? previous, string? next, string action, Guid? actorUserId) =>
+        _dbContext.CampaignStatusHistory.Add(new CampaignStatusHistory
         {
-            return ApiResponse<bool>.Fail("Không tìm thấy chiến dịch.");
-        }
-
-        if (cause.IsArchived)
-        {
-            return ApiResponse<bool>.Ok(true, "Chiến dịch đã ở trạng thái lưu trữ.");
-        }
-
-        cause.IsArchived = true;
-        cause.IsActive = false;
-        cause.UpdatedAt = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync();
-
-        _logger.LogInformation("Admin đã lưu trữ (archive) chiến dịch {Id}: {Name}", cause.Id, cause.Name);
-        return ApiResponse<bool>.Ok(true, $"Đã lưu trữ chiến dịch '{cause.Name}' an toàn (giữ nguyên lịch sử quyên góp).");
-    }
-
-    public async Task<ApiResponse<bool>> SubmitForApprovalAsync(int id, Guid creatorUserId)
-    {
-        var cause = await _dbContext.Causes.FindAsync(id);
-        if (cause == null)
-        {
-            return ApiResponse<bool>.Fail("Không tìm thấy chiến dịch.");
-        }
-
-        if (cause.CreatorUserId != creatorUserId)
-        {
-            return ApiResponse<bool>.Fail("Bạn không có quyền gửi duyệt chiến dịch này.");
-        }
-
-        if (cause.IsArchived)
-        {
-            return ApiResponse<bool>.Fail("Chiến dịch đã được lưu trữ, không thể gửi duyệt.");
-        }
-
-        if (!string.Equals(cause.ApprovalStatus, "Draft", StringComparison.OrdinalIgnoreCase))
-        {
-            return ApiResponse<bool>.Fail("Chỉ có thể gửi duyệt chiến dịch đang ở trạng thái Bản nháp (Draft).");
-        }
-
-        cause.ApprovalStatus = "PendingApproval";
-        cause.IsActive = false;
-        cause.UpdatedAt = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync();
-
-        return ApiResponse<bool>.Ok(true, "Đã gửi chiến dịch chờ Admin phê duyệt.");
-    }
+            CampaignId = cause.Id, CampaignName = cause.Name, PreviousStatus = previous,
+            NewStatus = next, Action = action, ActorUserId = actorUserId, ChangedAt = DateTime.UtcNow
+        });
 
     private static string GenerateSlug(string phrase)
     {

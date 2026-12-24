@@ -52,7 +52,7 @@ export const adminService = {
     const response = await apiClient.put<ApiResponse<AdminUserDetail>>(
       `/users/${id}/lock`,
       null,
-      days ? { params: { days } } : undefined
+      days !== undefined ? { params: { days } } : undefined
     )
     return response.data
   },

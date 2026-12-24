@@ -14,6 +14,20 @@ public class CreateCauseRequest
     [MaxLength(1000, ErrorMessage = "Mô tả không vượt quá 1000 ký tự")]
     public string? Description { get; set; }
 
+    [MaxLength(80)]
+    public string? Category { get; set; }
+
+    [MaxLength(160)]
+    public string? ShortDescription { get; set; }
+
+    [MaxLength(200)]
+    public string? MetaTitle { get; set; }
+
+    public bool? NotifyEmail { get; set; }
+
+    public bool? NotifyFacebook { get; set; }
+
+
     [MaxLength(500, ErrorMessage = "Đường dẫn Icon không vượt quá 500 ký tự")]
     public string? IconUrl { get; set; }
 
@@ -46,13 +60,27 @@ public class UpdateCauseRequest
     [MaxLength(1000, ErrorMessage = "Mô tả không vượt quá 1000 ký tự")]
     public string? Description { get; set; }
 
+    [MaxLength(80)]
+    public string? Category { get; set; }
+
+    [MaxLength(160)]
+    public string? ShortDescription { get; set; }
+
+    [MaxLength(200)]
+    public string? MetaTitle { get; set; }
+
+    public bool? NotifyEmail { get; set; }
+
+    public bool? NotifyFacebook { get; set; }
+
+
     [MaxLength(500, ErrorMessage = "Đường dẫn Icon không vượt quá 500 ký tự")]
     public string? IconUrl { get; set; }
 
     [MaxLength(500, ErrorMessage = "Đường dẫn ảnh bìa không vượt quá 500 ký tự")]
     public string? ImageUrl { get; set; }
 
-    public bool IsActive { get; set; } = true;
+    public bool? IsActive { get; set; }
 
     public bool SaveAsDraft { get; set; } = false;
 

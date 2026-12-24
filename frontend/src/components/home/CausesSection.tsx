@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { useAuth } from '@/hooks/useAuth'
-import { Cause } from '@/types/donation'
+import { useAuth } from '@/context/useAuth'
+import { ErrorState } from '@/components/common/ErrorState'
 import { ROUTES } from '@/routes/route-paths'
 import { useDonationModal } from '@/context/DonationModalContext'
 import { CampaignCard, StoryDetailModal } from '@/components/causes'
@@ -14,11 +14,12 @@ import {
 } from 'lucide-react'
 
 interface CausesSectionProps {
-  causes?: Cause[]
+  isError?: boolean
+  onRetry?: () => void
   isLoading?: boolean
 }
 
-export function CausesSection({ isLoading = false }: CausesSectionProps) {
+export function CausesSection({ isLoading = false, isError, onRetry }: CausesSectionProps) {
   const { t, i18n } = useTranslation('home')
   const isVi = i18n.language?.startsWith('vi')
   const navigate = useNavigate()
@@ -71,14 +72,16 @@ export function CausesSection({ isLoading = false }: CausesSectionProps) {
         </div>
 
         {/* Content */}
-        {isLoading ? (
+        {isError ? (
+          <ErrorState message={isVi ? 'Không thể tải chiến dịch.' : 'Unable to load campaigns.'} onRetry={onRetry} />
+        ) : isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 space-y-3">
             <Loader2 className="h-8 w-8 animate-spin text-forest" />
             <p className="text-xs text-ink/60 dark:text-cream/60">{t('causes.loading', { defaultValue: 'Loading active campaigns...' })}</p>
           </div>
         ) : (
           <div className="grid md:grid-cols-3 gap-6">
-            {campaigns.slice(0, 3).map((camp) => (
+            {campaigns.filter(c => c.status === 'active').slice(0, 3).map((camp) => (
               <CampaignCard
                 key={camp.id}
                 campaign={camp}

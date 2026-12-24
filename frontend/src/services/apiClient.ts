@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import i18n from '@/i18n'
-import { tokenStorage } from '@/lib/tokenStorage'
+import { tokenStorage } from '@/services/session/tokenStorage'
+import { persistAndroidSession } from '@/services/session/androidSession'
 import { ApiResponse } from '@/types/api'
 import { AuthResponseData, RefreshTokenRequest } from '@/types/auth'
 
@@ -43,6 +44,7 @@ export async function refreshSessionToken(
     )
 
     if (response.data?.success && response.data.data) {
+      await persistAndroidSession()
       tokenStorage.setAccessToken(response.data.data.accessToken)
       if (response.data.data.csrfToken) {
         tokenStorage.setCsrfToken(response.data.data.csrfToken)

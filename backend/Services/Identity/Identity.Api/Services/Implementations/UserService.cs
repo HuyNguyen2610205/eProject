@@ -102,6 +102,12 @@ public class UserService : IUserService
 
     public async Task<ApiResponse<UserDetailResponse>> LockUserAsync(Guid id, int? days, Guid actorId)
     {
+        var now = DateTimeOffset.UtcNow;
+        if (days is int duration && (duration <= 0 || duration > (DateTimeOffset.MaxValue - now).Days))
+        {
+            return ApiResponse<UserDetailResponse>.Fail("Số ngày khóa phải là số nguyên dương trong phạm vi ngày hợp lệ.");
+        }
+
         if (id == actorId)
         {
             return ApiResponse<UserDetailResponse>.Fail("Bạn không thể tự khóa tài khoản của chính mình.");
@@ -119,7 +125,7 @@ public class UserService : IUserService
         }
 
         // Đặt cả LockoutEnd (chuẩn ASP.NET Identity) và IsActive (cờ đăng nhập của AuthService đang kiểm tra)
-        user.LockoutEnd = days.HasValue ? DateTimeOffset.UtcNow.AddDays(days.Value) : PermanentLockEnd;
+        user.LockoutEnd = days.HasValue ? now.AddDays(days.Value) : PermanentLockEnd;
         user.IsActive = false;
         user.UpdatedAt = DateTime.UtcNow;
 

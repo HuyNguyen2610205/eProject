@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cause } from '@/types/donation'
-import { resolveCauseFromQuery, resolveNumericCauseId } from '../campaignResolution'
+import { resolveCauseFromQuery, resolveNumericCauseId } from '@/donations/campaignResolution'
 
 const sampleCauses: Cause[] = [
   {

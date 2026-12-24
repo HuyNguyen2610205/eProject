@@ -16,6 +16,23 @@ function New-RandomSecret {
     return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
 }
 
+function Start-ProjectProcess {
+    param([hashtable]$ProcessOptions, [hashtable]$ChildEnvironment)
+    # Windows PowerShell lacks Start-Process -Environment.
+    $saved = @{}
+    try {
+        foreach ($key in $ChildEnvironment.Keys) {
+            $saved[$key] = [Environment]::GetEnvironmentVariable($key)
+            [Environment]::SetEnvironmentVariable($key, $ChildEnvironment[$key])
+        }
+        Start-Process @ProcessOptions -WindowStyle Hidden -PassThru
+    } finally {
+        foreach ($key in $saved.Keys) {
+            [Environment]::SetEnvironmentVariable($key, $saved[$key])
+        }
+    }
+}
+
 function Test-LocalPort {
     param([int]$Port)
     $client = New-Object System.Net.Sockets.TcpClient
@@ -384,6 +401,13 @@ $seedDemoSetting = if (-not [string]::IsNullOrWhiteSpace($env:SEED_DEMO_DATA)) {
 }
 $shouldRunDevSeed = ($aspNetEnv -eq "Development" -and $seedDemoSetting -ne "false") -or ($seedDemoSetting -eq "true" -and $aspNetEnv -notin @("Staging", "Production"))
 $devSeedFile = "$RootDir\database\seeds\01_IdentityDb_DevelopmentSeed.sql"
+$quickLogin = $shouldRunDevSeed -and $aspNetEnv -eq "Development" -and $env:DOTNET_ENVIRONMENT -in @($null, "", "Development")
+$demoEnv = @{}
+if ($quickLogin) {
+    foreach ($role in "USER", "PHILANTHROPIST", "ADMIN") {
+        $demoEnv["LOCAL_DEMO_$role"] = "Demo1!$(New-RandomSecret 24)"
+    }
+}
 
 if ($useDockerSql) {
     $saPass = $envMap["MSSQL_SA_PASSWORD"]
@@ -480,7 +504,11 @@ foreach ($svc in $services) {
     } else {
         Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue
     }
-    $proc = Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$($svc.Proj)`" --no-build --launch-profile http" -WorkingDirectory $RootDir -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
+    $childEnv = if ($svc.Name -eq "Identity.Api") { $demoEnv } else { @{} }
+    $proc = Start-ProjectProcess -ChildEnvironment $childEnv -ProcessOptions @{
+        FilePath = "dotnet"; ArgumentList = "run --project `"$($svc.Proj)`" --no-build --launch-profile http"
+        WorkingDirectory = $RootDir; RedirectStandardOutput = $outLog; RedirectStandardError = $errLog
+    }
     $pids += @{ Name = $svc.Name; Pid = $proc.Id }
     Write-Host "   + Started $($svc.Name) (PID: $($proc.Id))" -ForegroundColor Green
 }
@@ -488,7 +516,16 @@ Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContin
 
 $feOutLog = "$logsDir\Frontend.log"
 $feErrLog = "$logsDir\Frontend.err.log"
-$feProc = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm --prefix `"$RootDir\frontend`" run dev" -WorkingDirectory $RootDir -WindowStyle Hidden -RedirectStandardOutput $feOutLog -RedirectStandardError $feErrLog -PassThru
+if ($quickLogin) {
+    $demoEnv.VITE_LOCAL_DEMO = "true"
+    $demoEnv.VITE_API_BASE_URL = "/api"
+    $demoEnv.E2E_GATEWAY_URL = "http://localhost:5169"
+    Write-Host "   + Đăng nhập nhanh tại http://localhost:5173/login (chỉ dùng trên máy cá nhân)." -ForegroundColor Green
+}
+$feProc = Start-ProjectProcess -ChildEnvironment $demoEnv -ProcessOptions @{
+    FilePath = "cmd.exe"; ArgumentList = "/c npm --prefix `"$RootDir\frontend`" run dev -- --host localhost --strictPort"
+    WorkingDirectory = $RootDir; RedirectStandardOutput = $feOutLog; RedirectStandardError = $feErrLog
+}
 $pids += @{ Name = "Frontend"; Pid = $feProc.Id }
 Write-Host "   + Started Frontend (PID: $($feProc.Id))" -ForegroundColor Green
 

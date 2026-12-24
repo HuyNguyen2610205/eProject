@@ -31,10 +31,12 @@ public class Query
 
     [Required]
     [MaxLength(50)]
+    [ConcurrencyCheck]
     public string Status { get; set; } = "Open"; // Open, InProgress, Resolved
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    [ConcurrencyCheck]
     public DateTime? ResolvedAt { get; set; }
 
     public virtual ICollection<QueryReply> Replies { get; set; } = new List<QueryReply>();

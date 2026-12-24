@@ -442,7 +442,7 @@ public class AuthService : IAuthService
             Occupation = user.Occupation,
             Roles = roles.ToList(),
             Permissions = permissions,
-            CreatedAt = user.CreatedAt,
+            CreatedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
             UpdatedAt = user.UpdatedAt
         };
 
@@ -464,7 +464,8 @@ public class AuthService : IAuthService
 
         user.FullName = request.FullName.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
-        user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
+        if (request.AvatarUrlProvided)
+            user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
         user.Occupation = string.IsNullOrWhiteSpace(request.Occupation) ? null : request.Occupation.Trim();
         user.UpdatedAt = DateTime.UtcNow;
 
@@ -492,7 +493,7 @@ public class AuthService : IAuthService
             Occupation = user.Occupation,
             Roles = roles.ToList(),
             Permissions = permissions,
-            CreatedAt = user.CreatedAt,
+            CreatedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
             UpdatedAt = user.UpdatedAt
         };
 

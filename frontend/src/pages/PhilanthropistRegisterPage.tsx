@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -17,7 +18,9 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/context/useAuth'
+import { ErrorState } from '@/components/common/ErrorState'
+import { queryKeys } from '@/constants/queryKeys'
 import { adminService } from '@/services/adminService'
 import { ROUTES } from '@/routes/route-paths'
 
@@ -33,29 +36,26 @@ export function PhilanthropistRegisterPage() {
   const [websiteOrSocialUrl, setWebsiteOrSocialUrl] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [existingRequest, setExistingRequest] = useState<any>(null)
-  const [isLoadingStatus, setIsLoadingStatus] = useState(true)
-
   const isAlreadyPhilanthropist = (user?.roles ?? []).some(
     (r) => r.toLowerCase() === 'philanthropist'
   )
 
-  useEffect(() => {
-    async function loadStatus() {
-      setIsLoadingStatus(true)
-      try {
-        const res = await adminService.getMyPhilanthropistRequestStatus()
-        if (res.success && res.data) {
-          setExistingRequest(res.data)
-        }
-      } catch (err) {
-        console.error('Failed to check application status:', err)
-      } finally {
-        setIsLoadingStatus(false)
-      }
-    }
-    loadStatus()
-  }, [])
+  const queryClient = useQueryClient()
+  const applicationKey = queryKeys.philanthropist.application(user?.userId)
+  const application = useQuery({
+    queryKey: applicationKey,
+    meta: { accountScoped: true },
+    queryFn: async () => {
+      const res = await adminService.getMyPhilanthropistRequestStatus()
+      if (!res.success) throw new Error(res.message)
+      return res.data
+    },
+    enabled: !isAlreadyPhilanthropist,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+  const existingRequest = application.data
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -73,9 +73,11 @@ export function PhilanthropistRegisterPage() {
         websiteOrSocialUrl: websiteOrSocialUrl.trim() || undefined,
       })
 
-      if (res.success) {
+      if (res.success && res.data) {
         toast.success(res.message || t('philanthropistRegister.toastSuccess'))
-        setExistingRequest(res.data)
+        queryClient.setQueryData(applicationKey, res.data)
+      } else {
+        toast.error(res.message || t('philanthropistRegister.toastError'))
       }
     } catch (err: any) {
       const msg = err.response?.data?.message || t('philanthropistRegister.toastError')
@@ -234,7 +236,7 @@ export function PhilanthropistRegisterPage() {
 
           {/* Right Main Column (7 cols): Runtime States & Application Form */}
           <section className="lg:col-span-7">
-            {isLoadingStatus ? (
+            {application.isLoading ? (
               <div className="bg-white dark:bg-[#1A231E] rounded-3xl p-12 text-center border border-sage dark:border-white/10 shadow-sm">
                 <Loader2 className="w-8 h-8 animate-spin mx-auto text-forest mb-3" />
                 <p className="text-xs text-ink/60 dark:text-cream/60">
@@ -263,6 +265,11 @@ export function PhilanthropistRegisterPage() {
                   </button>
                 </div>
               </div>
+            ) : application.isError ? (
+              <ErrorState
+                message={t('philanthropistRegister.statusError')}
+                onRetry={() => void application.refetch()}
+              />
             ) : existingRequest?.status === 'Pending' ? (
               <div className="bg-white dark:bg-[#1A231E] rounded-3xl p-8 sm:p-12 border border-amber-200 dark:border-amber-800 shadow-sm text-center">
                 <div className="w-16 h-16 rounded-3xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 grid place-items-center mx-auto mb-4">
@@ -293,6 +300,18 @@ export function PhilanthropistRegisterPage() {
               </div>
             ) : (
               <div className="bg-white dark:bg-[#1A231E] rounded-3xl p-7 sm:p-10 border border-sage dark:border-white/10 shadow-sm">
+                {existingRequest?.status === 'Rejected' && (
+                  <div
+                    role="status"
+                    className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-100"
+                  >
+                    <h2 className="font-bold">{t('philanthropistRegister.rejectedTitle')}</h2>
+                    <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {existingRequest.adminNotes?.trim() || t('philanthropistRegister.noReason')}
+                    </p>
+                    <p className="mt-2">{t('philanthropistRegister.reapply')}</p>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-sage dark:border-white/10">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-widest text-forest dark:text-leaf">

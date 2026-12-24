@@ -1,4 +1,16 @@
 {
+  "campaignLink": {
+    "loading": { "title": "Checking campaign…" },
+    "unavailable": {
+      "title": "This donation link is unavailable",
+      "description": "The campaign in this link is no longer accepting donations. It may have been archived or ended."
+    },
+    "loadError": {
+      "title": "Couldn’t check this campaign",
+      "description": "Try reloading the page or return to the campaign list."
+    },
+    "backToCampaigns": "Back to campaigns"
+  },
   "causes": {
     "badge": "RELIEF TARGETS & COMMUNITY DEVELOPMENT",
     "title": "Philanthropic Causes & Relief Campaigns",

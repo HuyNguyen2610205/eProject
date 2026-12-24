@@ -1,4 +1,31 @@
 {
+  "programmeStatus": {
+    "Upcoming": "Upcoming",
+    "Ongoing": "Ongoing",
+    "Completed": "Completed",
+    "Cancelled": "Cancelled",
+    "Archived": "Archived",
+    "unknown": "Unknown status"
+  },
+  "donationStatus": {
+    "all": "All statuses",
+    "Successful": "Successful",
+    "Completed": "Completed",
+    "Pending": "Pending",
+    "Failed": "Failed",
+    "Refunded": "Refunded",
+    "Cancelled": "Cancelled",
+    "noReceipt": "No receipt available",
+    "unknown": "Unknown status"
+  },
+  "registrationStatus": {
+    "Pending": "Pending",
+    "Approved": "Approved",
+    "Rejected": "Rejected",
+    "Cancelled": "Cancelled",
+    "Completed": "Completed",
+    "unknown": "Unknown status"
+  },
   "brand": {
     "name": "Rooted Together",
     "subtitle": "ANNO MMXXVI • TOGETHER, WE MAKE A DIFFERENCE",

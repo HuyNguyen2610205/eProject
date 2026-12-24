@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Donation.Api.Data;
 using Donation.Api.DTOs.Responses;
@@ -16,7 +17,7 @@ public class PhilanthropistImpactSummaryResponse
     public string CertificateCode { get; set; } = string.Empty;
     public string DonorName { get; set; } = string.Empty;
     public string DonorEmail { get; set; } = string.Empty;
-    public DateTime VerifiedAt { get; set; }
+    public DateTime? VerifiedAt { get; set; }
     public int SponsoredCampaignsCount { get; set; }
 }
 
@@ -58,7 +59,7 @@ public class PhilanthropyMetricsController : ControllerBase
         // Đối soát trực tiếp từ bảng Donations (chỉ lấy giao dịch Thành công)
         var userDonations = await _dbContext.Donations
             .AsNoTracking()
-            .Where(d => d.UserId == userId && d.Status == "Successful")
+            .Where(d => d.UserId == userId && (d.Status == "Successful" || d.Status == "Completed"))
             .ToListAsync();
 
         var totalAmount = userDonations.Sum(d => d.Amount);
@@ -70,12 +71,17 @@ public class PhilanthropyMetricsController : ControllerBase
         var meals = (int)Math.Floor(totalAmount / 2.5m);
         var children = (int)Math.Floor(totalAmount / 25.0m);
 
-        // Đếm số chiến dịch do nhà từ thiện đề xuất/bảo trợ
+        // Chỉ tính chiến dịch của nhà từ thiện đã được duyệt và chưa lưu trữ.
         var sponsoredCampaignsCount = await _dbContext.Causes
             .AsNoTracking()
-            .CountAsync(c => c.CreatorUserId == userId);
+            .CountAsync(c => c.CreatorUserId == userId && c.ApprovalStatus == "Approved" && !c.IsArchived);
 
-        var certCode = $"RT-PLT-{DateTime.UtcNow.Year}-{userId.ToString()[..8].ToUpper()}";
+        DateTime? verifiedAt = DateTime.TryParseExact(
+            User.FindFirst(GiveAidClaimTypes.PhilanthropistVerifiedAt)?.Value,
+            "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var approvedAt)
+            ? approvedAt
+            : null;
+        var certCode = $"RT-PLT-{verifiedAt?.Year ?? DateTime.UtcNow.Year}-{userId.ToString()[..8].ToUpperInvariant()}";
 
         var response = new PhilanthropistImpactSummaryResponse
         {
@@ -86,7 +92,7 @@ public class PhilanthropyMetricsController : ControllerBase
             CertificateCode = certCode,
             DonorName = donorName,
             DonorEmail = donorEmail,
-            VerifiedAt = DateTime.UtcNow,
+            VerifiedAt = verifiedAt,
             SponsoredCampaignsCount = sponsoredCampaignsCount
         };
 

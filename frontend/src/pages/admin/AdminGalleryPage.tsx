@@ -13,12 +13,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import axios from 'axios'
-import {
-  useGalleriesQuery,
-  useProgrammesQuery,
-  useCreateGalleryMutation,
-  useDeleteGalleryMutation,
-} from '@/hooks/queries'
+import { useGalleriesQuery, useCreateGalleryMutation, useDeleteGalleryMutation } from '@/pages/content/useContentQuery'
+import { useProgrammesQuery } from '@/pages/programmes/useProgrammesQuery'
 import { GalleryItem, GalleryRequest } from '@/types/content'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -454,7 +450,7 @@ export function AdminGalleryPage() {
               {t('campaigns.actions.delete')}
             </h3>
             <p className="mt-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              {t('campaigns.actions.confirmDelete')}
+              {t('gallery.confirmDelete')}
             </p>
 
             <div className="mt-6 flex justify-end gap-2.5">

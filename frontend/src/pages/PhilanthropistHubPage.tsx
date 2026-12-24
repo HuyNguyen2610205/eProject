@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -15,61 +16,52 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { donationService, PhilanthropistImpactSummary } from '@/services/donationService'
-import { useMyCampaignsQuery, useSubmitCampaignForApprovalMutation } from '@/hooks/queries/useCausesQuery'
-import { useAuth } from '@/hooks/useAuth'
+import { donationService } from '@/services/donationService'
+import { ErrorState } from '@/components/common/ErrorState'
+import { usePhilanthropistImpactQuery } from '@/donations/useDonationsQuery'
+import { useModalDismiss } from '@/hooks/useModalDismiss'
+import { useModalFocus } from '@/hooks/useModalFocus'
+import { useMyCampaignsQuery, useSubmitCampaignForApprovalMutation } from '@/pages/campaigns/useCampaignEditor'
+import { useAuth } from '@/context/useAuth'
 import { ROUTES } from '@/routes/route-paths'
+import '@/styles/philanthropist-certificate.css'
 
 export function PhilanthropistHubPage() {
   const { t, i18n } = useTranslation('pages')
   const dateLocale = i18n.language.startsWith('en') ? 'en-US' : 'vi-VN'
   const { user } = useAuth()
-  const [impact, setImpact] = useState<PhilanthropistImpactSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const report = usePhilanthropistImpactQuery(user?.userId)
+  const impact = report.isSuccess && !report.isFetching ? report.data : undefined
   const {
     data: myCampaigns = [],
     isLoading: isMyCampaignsLoading,
     isError: isMyCampaignsError,
     refetch: refetchMyCampaigns,
-  } = useMyCampaignsQuery()
+  } = useMyCampaignsQuery(user?.userId)
   const submitApprovalMutation = useSubmitCampaignForApprovalMutation()
 
   // Certificate Modal State
   const [showCertModal, setShowCertModal] = useState(false)
+  useModalDismiss(showCertModal && !!impact, () => setShowCertModal(false))
+  const certificateRef = useModalFocus(showCertModal && !!impact)
 
   // Propose Campaign Modal State
   const [showProposeModal, setShowProposeModal] = useState(false)
   const [campaignName, setCampaignName] = useState('')
   const [campaignDesc, setCampaignDesc] = useState('')
   const [campaignImage, setCampaignImage] = useState('')
+  const proposalInFlight = useRef(false)
   const [isSubmittingCampaign, setIsSubmittingCampaign] = useState(false)
-
-  const fetchImpactSummary = async () => {
-    setIsLoading(true)
-    try {
-      const res = await donationService.getPhilanthropistImpactSummary()
-      if (res.success) {
-        setImpact(res.data)
-      }
-    } catch (err) {
-      console.error('Failed to load impact report:', err)
-      toast.error(t('philanthropistHub.toastLoadError'))
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchImpactSummary()
-  }, [])
 
   const handleProposeCampaign = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (proposalInFlight.current) return
     if (!campaignName.trim() || !campaignDesc.trim()) {
       toast.error(t('philanthropistHub.toastProposeRequired'))
       return
     }
 
+    proposalInFlight.current = true
     setIsSubmittingCampaign(true)
     try {
       const res = await donationService.proposeCampaign({
@@ -84,13 +76,14 @@ export function PhilanthropistHubPage() {
         setCampaignName('')
         setCampaignDesc('')
         setCampaignImage('')
-        fetchImpactSummary()
+        void report.refetch()
         void refetchMyCampaigns()
       }
     } catch (err: any) {
       const msg = err.response?.data?.message || t('philanthropistHub.toastProposeError')
       toast.error(msg)
     } finally {
+      proposalInFlight.current = false
       setIsSubmittingCampaign(false)
     }
   }
@@ -134,7 +127,8 @@ export function PhilanthropistHubPage() {
               <button
                 type="button"
                 onClick={() => setShowCertModal(true)}
-                className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
+                disabled={!impact}
+                className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Award className="w-4 h-4 text-amber-100" />
                 <span>{t('philanthropistHub.certBtn')}</span>
@@ -171,13 +165,18 @@ export function PhilanthropistHubPage() {
             )}
           </div>
 
-          {isLoading ? (
+          {report.isFetching ? (
             <div className="py-16 text-center bg-white dark:bg-[#1A231E] rounded-3xl border border-ink/5 dark:border-white/10">
               <Loader2 className="w-8 h-8 animate-spin mx-auto text-forest mb-3" />
               <p className="text-xs text-ink/60 dark:text-cream/60">
                 {t('philanthropistHub.loadingImpact')}
               </p>
             </div>
+          ) : !impact ? (
+            <ErrorState
+              message={t('philanthropistHub.loadError')}
+              onRetry={() => void report.refetch()}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Card 1: Total Contributed */}
@@ -189,13 +188,13 @@ export function PhilanthropistHubPage() {
                   {t('philanthropistHub.card1Label')}
                 </span>
                 <p className="font-serif text-3xl font-bold text-ink dark:text-cream mt-1">
-                  ${(impact?.totalDonatedAmount ?? 0).toLocaleString()}
+                  ${impact.totalDonatedAmount.toLocaleString()}
                 </p>
                 <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-2 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
                     {t('philanthropistHub.card1Count', {
-                      count: impact?.successfulDonationsCount ?? 0,
+                      count: impact.successfulDonationsCount,
                     })}
                   </span>
                 </p>
@@ -210,7 +209,7 @@ export function PhilanthropistHubPage() {
                   {t('philanthropistHub.card2Label')}
                 </span>
                 <p className="font-serif text-3xl font-bold text-ink dark:text-cream mt-1">
-                  {(impact?.estimatedMealsDelivered ?? 0).toLocaleString()}
+                  {impact.estimatedMealsDelivered.toLocaleString()}
                 </p>
                 <p className="text-[11px] text-ink/50 dark:text-cream/50 mt-2">
                   {t('philanthropistHub.card2Desc')}
@@ -226,7 +225,7 @@ export function PhilanthropistHubPage() {
                   {t('philanthropistHub.card3Label')}
                 </span>
                 <p className="font-serif text-3xl font-bold text-ink dark:text-cream mt-1">
-                  {(impact?.estimatedChildrenSupported ?? 0).toLocaleString()}
+                  {impact.estimatedChildrenSupported.toLocaleString()}
                 </p>
                 <p className="text-[11px] text-ink/50 dark:text-cream/50 mt-2">
                   {t('philanthropistHub.card3Desc')}
@@ -242,7 +241,7 @@ export function PhilanthropistHubPage() {
                   {t('philanthropistHub.card4Label')}
                 </span>
                 <p className="font-serif text-3xl font-bold text-ink dark:text-cream mt-1">
-                  {impact?.sponsoredCampaignsCount ?? 0}
+                  {impact.sponsoredCampaignsCount}
                 </p>
                 <p className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold mt-2">
                   {t('philanthropistHub.card4Desc')}
@@ -293,7 +292,7 @@ export function PhilanthropistHubPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {myCampaigns.map((c) => {
-                const statusLabel = c.isArchived
+                const status = c.isArchived
                   ? 'Archived'
                   : c.approvalStatus || (c.isActive ? 'Approved' : 'Draft')
                 return (
@@ -307,7 +306,7 @@ export function PhilanthropistHubPage() {
                           {c.name}
                         </h3>
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sage/60 dark:bg-forest/20 text-forest dark:text-leaf shrink-0">
-                          {statusLabel}
+                          {t([`philanthropistHub.campaignStatus.${status}`, 'philanthropistHub.campaignStatus.Unknown'])}
                         </span>
                       </div>
                       {c.description && (
@@ -367,13 +366,20 @@ export function PhilanthropistHubPage() {
         </section>
 
         {/* Certificate Modal */}
-        {showCertModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-            <div className="relative w-full max-w-2xl bg-[#FCFAF7] dark:bg-[#18201A] rounded-3xl p-8 sm:p-12 border-4 border-amber-300/80 dark:border-amber-700 shadow-2xl text-center text-ink dark:text-cream">
+        {showCertModal && impact && createPortal(
+          <div className="philanthropist-certificate fixed inset-0 z-50 flex overflow-y-auto p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
+            <div
+              ref={certificateRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="certificate-title"
+              className="relative m-auto w-full max-w-2xl bg-[#FCFAF7] dark:bg-[#18201A] rounded-3xl p-8 sm:p-12 border-4 border-amber-300/80 dark:border-amber-700 shadow-2xl text-center text-ink dark:text-cream"
+            >
               <button
                 type="button"
+                aria-label={t('common:actions.close')}
                 onClick={() => setShowCertModal(false)}
-                className="absolute top-6 right-6 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+                className="absolute top-6 right-6 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition print:hidden"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -386,7 +392,7 @@ export function PhilanthropistHubPage() {
                 {t('philanthropistHub.certEyebrow')}
               </span>
 
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-cream">
+              <h2 id="certificate-title" className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-cream">
                 {t('philanthropistHub.certTitle')}
               </h2>
 
@@ -398,15 +404,15 @@ export function PhilanthropistHubPage() {
                 <p className="text-xs uppercase text-ink/50 dark:text-cream/50 tracking-widest font-bold">
                   {t('philanthropistHub.certHonoring')}
                 </p>
-                <p className="font-serif text-3xl font-bold text-forest dark:text-leaf">
-                  {impact?.donorName ||
+                <p className="font-serif text-3xl font-bold text-forest dark:text-leaf [overflow-wrap:anywhere]">
+                  {impact.donorName ||
                     user?.fullName ||
                     t('philanthropistHub.honoraryDonorFallback')}
                 </p>
                 <p className="text-xs text-ink/70 dark:text-cream/70">
                   {t('philanthropistHub.certTotalLabel')}{' '}
                   <span className="font-bold text-amber-700 dark:text-amber-400 text-base">
-                    ${(impact?.totalDonatedAmount ?? 0).toLocaleString()}
+                    ${impact.totalDonatedAmount.toLocaleString()}
                   </span>
                 </p>
               </div>
@@ -417,7 +423,7 @@ export function PhilanthropistHubPage() {
                     {t('philanthropistHub.certCodeLabel')}
                   </span>
                   <span className="font-bold text-forest dark:text-leaf">
-                    {impact?.certificateCode}
+                    {impact.certificateCode}
                   </span>
                 </div>
                 <div>
@@ -425,14 +431,14 @@ export function PhilanthropistHubPage() {
                     {t('philanthropistHub.certVerifiedAtLabel')}
                   </span>
                   <span>
-                    {impact?.verifiedAt
+                    {impact.verifiedAt && Number.isFinite(Date.parse(impact.verifiedAt))
                       ? new Date(impact.verifiedAt).toLocaleDateString(dateLocale)
-                      : t('philanthropistHub.certToday')}
+                      : t('philanthropistHub.certDateUnknown')}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-center gap-4">
+              <div className="mt-8 flex justify-center gap-4 print:hidden">
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -443,7 +449,8 @@ export function PhilanthropistHubPage() {
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Propose Campaign Modal */}
@@ -474,11 +481,12 @@ export function PhilanthropistHubPage() {
 
               <form onSubmit={handleProposeCampaign} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
+                  <label htmlFor="philanthropist-hub-campaign-name" className="block text-xs font-bold uppercase tracking-wider mb-1.5">
                     {t('philanthropistHub.campaignNameLabel')}{' '}
                     <span className="text-rose-500">*</span>
                   </label>
                   <input
+                    id="philanthropist-hub-campaign-name"
                     type="text"
                     required
                     placeholder={t('philanthropistHub.campaignNamePlaceholder')}
@@ -489,11 +497,12 @@ export function PhilanthropistHubPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
+                  <label htmlFor="philanthropist-hub-campaign-desc" className="block text-xs font-bold uppercase tracking-wider mb-1.5">
                     {t('philanthropistHub.campaignDescLabel')}{' '}
                     <span className="text-rose-500">*</span>
                   </label>
                   <textarea
+                    id="philanthropist-hub-campaign-desc"
                     required
                     rows={4}
                     placeholder={t('philanthropistHub.campaignDescPlaceholder')}
@@ -504,10 +513,11 @@ export function PhilanthropistHubPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">
+                  <label htmlFor="philanthropist-hub-campaign-image" className="block text-xs font-bold uppercase tracking-wider mb-1.5">
                     {t('philanthropistHub.campaignImgLabel')}
                   </label>
                   <input
+                    id="philanthropist-hub-campaign-image"
                     type="url"
                     placeholder="https://example.com/cover.jpg"
                     value={campaignImage}

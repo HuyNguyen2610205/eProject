@@ -1,15 +1,20 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/hooks/useAuth'
-import { useMyDonationHistoryQuery, useMyRegistrationsQuery } from '@/hooks/queries'
+import { useAuth } from '@/context/useAuth'
+import { HISTORY_PAGE_SIZE, useMyDonationHistoryQuery } from '@/donations/useDonationsQuery'
+import { useMyRegistrationsQuery } from '@/pages/programmes/useProgrammesQuery'
+import { hasReceipt } from '@/donations/donationReceipt'
+import { donationStatusLabel, registrationStatusLabel } from '@/i18n/statusTranslation'
+import { DonationReceipt } from '@/components/donation/DonationReceipt'
+import { ErrorState } from '@/components/common/ErrorState'
 import { authService } from '@/services/authService'
 import { ROUTES } from '@/routes/route-paths'
 import { toast } from 'sonner'
 import axios from 'axios'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { cn } from '@/utils/cn'
-import { validatePasswordPolicy } from '@/utils/passwordPolicy'
+import { validatePasswordPolicy } from '@/pages/auth/passwordPolicy'
 import {
   RefreshCw,
   LogOut,
@@ -40,26 +45,6 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PasswordInput } from '@/components/ui/password-input'
 
-/** Rút gọn thông báo lỗi từ Axios về một dòng hiển thị được */
-function getApiErrorMessage(err: unknown, fallback: string): string {
-  if (axios.isAxiosError(err)) {
-    if (err.code === 'ERR_NETWORK') {
-      return 'Không thể kết nối đến máy chủ. Vui lòng thử lại sau.'
-    }
-    if (err.response?.status && err.response.status >= 500) {
-      return 'Máy chủ hệ thống đang gặp sự cố. Vui lòng thử lại sau.'
-    }
-    const resData = err.response?.data as { message?: string; errors?: string[] } | undefined
-    if (resData?.errors && resData.errors.length > 0) {
-      return resData.errors.join(' | ')
-    }
-    if (resData?.message) {
-      return resData.message
-    }
-  }
-  return fallback
-}
-
 /** Lấy chữ cái đầu của tối đa 2 từ đầu tiên để hiển thị avatar định danh */
 function getInitials(fullName?: string | null): string {
   if (!fullName) return 'RT'
@@ -81,15 +66,33 @@ const DONATION_STATUS_STYLES: Record<string, string> = {
 }
 
 export function ProfilePage() {
-  const { t } = useTranslation(['profile', 'common'])
+  const { t, i18n } = useTranslation(['profile', 'common'])
+
+  function getApiErrorMessage(err: unknown, fallback: string) {
+    if (!axios.isAxiosError(err)) return fallback
+    if (!err.response || err.response.status >= 500) return t('serviceUnavailable')
+    // The API currently returns profile validation messages in Vietnamese.
+    if (!i18n.language.startsWith('vi')) return fallback
+    const { message, errors } = err.response.data ?? {}
+    return (Array.isArray(errors) && errors.join(' | ')) || message || fallback
+  }
+
   const { user, refreshProfile, updateUser, logout } = useAuth()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const navigate = useNavigate()
 
   // Queries cho lịch sử quyên góp & sự kiện
-  const { data: donations = [], isLoading: isLoadingDonations, error: donationsError } = useMyDonationHistoryQuery()
-  const { data: registrations = [], isLoading: isLoadingRegistrations, error: registrationsError } = useMyRegistrationsQuery()
+  const [page, setPage] = useState(1)
+  const [receiptId, setReceiptId] = useState<string | null>(null)
+  const history = useMyDonationHistoryQuery(user?.userId, page)
+  const { isLoading: isLoadingDonations, error: donationsError } = history
+  const donations = history.isSuccess ? history.data.items : []
+  const stats = history.isSuccess ? history.data.summary : undefined
+  const pages = stats ? Math.ceil(stats.totalCount / HISTORY_PAGE_SIZE) : 0
+  const receipt = donations.find(d => d.id === receiptId && hasReceipt(d))
+  const events = useMyRegistrationsQuery(user?.userId)
+  const { data: registrations = [], isLoading: isLoadingRegistrations, error: registrationsError } = events
 
   // Tab hiện hành: 'account' | 'donations' | 'events'
   const [activeTab, setActiveTab] = useState<'account' | 'donations' | 'events'>('account')
@@ -117,23 +120,25 @@ export function ProfilePage() {
     setPhoneNumber(user?.phoneNumber ?? '')
   }, [user?.fullName, user?.occupation, user?.phoneNumber])
 
-  // Tính toán số liệu thống kê tổng hợp từ lịch sử quyên góp
-  const stats = useMemo(() => {
-    const totalAmount = donations.reduce((sum, d) => sum + (d.status === 'Successful' || d.status === 'COMPLETED' ? d.amount : 0), 0)
-    const uniqueCauses = new Set(donations.map((d) => d.causeName)).size
-    return {
-      totalAmount,
-      totalCount: donations.length,
-      uniqueCauses: uniqueCauses || donations.length,
-      badgesCount: totalAmount > 500 ? 3 : totalAmount > 0 ? 2 : 1,
-    }
-  }, [donations])
+  const joinedAt = user?.createdAt ? new Date(user.createdAt) : null
+  const memberSince = joinedAt && Number.isFinite(joinedAt.getTime())
+    ? t('memberSinceFormat', {
+        month: String(joinedAt.getMonth() + 1).padStart(2, '0'),
+        year: joinedAt.getFullYear(),
+      })
+    : t('notUpdated')
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
     try {
-      await refreshProfile()
-      toast.success(t('actions.refresh', { ns: 'common', defaultValue: 'Đã làm mới thông tin hồ sơ.' }))
+      await Promise.all([
+        refreshProfile(),
+        history.refetch({ throwOnError: true }),
+        events.refetch({ throwOnError: true }),
+      ])
+      toast.success(t('refreshed'))
+    } catch {
+      toast.error(t('refreshError'))
     } finally {
       setIsRefreshing(false)
     }
@@ -159,7 +164,7 @@ export function ProfilePage() {
       return
     }
     const phone = phoneNumber.trim()
-    if (phone && !/^[0-9+\-\s]{8,15}$/.test(phone)) {
+    if (phone && (!/^\+?[0-9][0-9\s-]*$/.test(phone) || !/^[0-9]{8,15}$/.test(phone.replace(/\D/g, '')) || phone.length > 20)) {
       setProfileError(t('personalInfo.invalidPhone', { defaultValue: 'Số điện thoại không hợp lệ (8–15 chữ số).' }))
       return
     }
@@ -181,16 +186,16 @@ export function ProfilePage() {
             avatarUrl: response.data.avatarUrl ?? null,
           })
         }
-        void refreshProfile()
+        void refreshProfile().catch(() => toast.error(t('refreshError')))
         if (!profileSuccessToastShown.current) {
           profileSuccessToastShown.current = true
-          toast.success(response.message || t('personalInfo.success', { defaultValue: 'Đã lưu thông tin cá nhân.' }))
+          toast.success(t('personalInfo.success'))
         }
       } else {
-        setProfileError(response.message || 'Không thể lưu thông tin cá nhân.')
+        setProfileError(t('personalInfo.failed'))
       }
     } catch (err: unknown) {
-      setProfileError(getApiErrorMessage(err, 'Đã xảy ra lỗi khi lưu thông tin cá nhân.'))
+      setProfileError(getApiErrorMessage(err, t('personalInfo.failed')))
     } finally {
       setIsSubmittingProfile(false)
     }
@@ -244,26 +249,21 @@ export function ProfilePage() {
       })
 
       if (response.success) {
-        const msg =
-          response.message ||
-          t('changePassword.successMessage', {
-            defaultValue: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.',
-          })
+        const msg = t('changePassword.successMessage')
         setPasswordSuccess(msg)
-        toast.success(msg)
-
         setCurrentPassword('')
         setNewPassword('')
         setConfirmNewPassword('')
 
         // BIZ-21: Xóa Access Token trong memory và điều hướng về Login yêu cầu đăng nhập lại
         await logout()
+        toast.success(msg)
         navigate(ROUTES.LOGIN, { replace: true })
       } else {
-        setPasswordError(response.message || 'Đổi mật khẩu không thành công.')
+        setPasswordError(t('changePassword.failed'))
       }
     } catch (err: unknown) {
-      setPasswordError(getApiErrorMessage(err, 'Mật khẩu hiện tại không chính xác hoặc dữ liệu không hợp lệ.'))
+      setPasswordError(getApiErrorMessage(err, t('changePassword.failed')))
     } finally {
       setIsSubmittingPassword(false)
     }
@@ -304,6 +304,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={handleRefresh}
+            aria-label={t('actions.refresh', { ns: 'common' })}
             disabled={isRefreshing}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E3EEE7] dark:border-[#2C3830] hover:border-[#2D7B56]/50 bg-white dark:bg-[#1A221C] text-xs font-semibold text-[#18352A] dark:text-[#ECF2EA] transition-all shadow-xs cursor-pointer"
           >
@@ -331,8 +332,8 @@ export function ProfilePage() {
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#D4A574]/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-[#3D8E67]/20 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[#E2BD96] text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5 text-[#D4A574]" />
               <span>{t('hero.badge')}</span>
@@ -346,25 +347,25 @@ export function ProfilePage() {
           </div>
 
           {/* Quick Stat Group */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+          <div className="grid grid-cols-2 gap-3 text-center [overflow-wrap:anywhere] sm:grid-cols-3 lg:w-[45%] lg:shrink-0">
+            <div className="col-span-2 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md sm:col-span-1">
               <span className="text-xs text-[#E3EEE7]/75 block font-medium">{t('hero.totalDonated')}</span>
               <span className="font-serif text-2xl font-bold text-[#E2BD96] block mt-0.5">
-                {formatCurrency(stats.totalAmount)}
+                {stats ? formatCurrency(stats.totalAmount) : '—'}
               </span>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
               <span className="text-xs text-[#E3EEE7]/75 block font-medium">{t('hero.campaignsCount')}</span>
               <span className="font-serif text-2xl font-bold text-white block mt-0.5">
-                {stats.uniqueCauses}
+                {stats?.campaignCount ?? '—'}
               </span>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-center min-w-[110px]">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
               <span className="text-xs text-[#E3EEE7]/75 block font-medium">{t('hero.badgesCount')}</span>
-              <span className="font-serif text-2xl font-bold text-[#4A9B6F] block mt-0.5">
-                {stats.badgesCount}
+              <span className="font-serif text-2xl font-bold text-emerald-200 block mt-0.5">
+                {stats ? (stats.totalAmount > 500 ? 3 : stats.totalAmount > 0 ? 2 : 1) : '—'}
               </span>
             </div>
           </div>
@@ -428,19 +429,19 @@ export function ProfilePage() {
               {isUserAdmin ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3EEE7] dark:bg-[#202A24] text-[#2D7B56] dark:text-[#E3EEE7] text-xs font-bold uppercase tracking-wider">
                   <Shield className="w-3.5 h-3.5 text-[#2D7B56]" />
-                  <span>Quản Trị Viên</span>
+                  <span>{t('identity.admin')}</span>
                 </span>
               ) : isUserPhilanthropist ? (
                 <div className="flex flex-col items-center gap-1.5">
                   <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-100 to-amber-200 dark:from-amber-950/60 dark:to-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-bold uppercase tracking-wider border border-amber-300 dark:border-amber-700 shadow-xs">
                     <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    <span>Nhà Từ Thiện Đồng Hành</span>
+                    <span>{t('identity.philanthropist')}</span>
                   </span>
                   <Link
                     to={ROUTES.PHILANTHROPIST_HUB}
                     className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
                   >
-                    <span>Mở Bảng Tác Động & Chứng Nhận</span>
+                    <span>{t('identity.openHub')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
@@ -454,7 +455,7 @@ export function ProfilePage() {
                     to={ROUTES.PHILANTHROPIST_REGISTER}
                     className="text-[11px] font-semibold text-[#D4A574] hover:text-[#2D7B56] dark:hover:text-[#4A9B6F] hover:underline flex items-center gap-1 transition-colors"
                   >
-                    <span>Đăng ký trở thành Nhà từ thiện</span>
+                    <span>{t('identity.apply')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
@@ -489,7 +490,7 @@ export function ProfilePage() {
                   <span>{t('identity.joinDate')}:</span>
                 </dt>
                 <dd className="font-semibold text-[#18352A] dark:text-[#ECF2EA]">
-                  {t('memberSinceFormat', { month: '03', year: '2023' })}
+                  {memberSince}
                 </dd>
               </div>
             </dl>
@@ -562,9 +563,9 @@ export function ProfilePage() {
             >
               <Wallet className="w-4 h-4" />
               <span>{t('tabs.donations')}</span>
-              {donations.length > 0 && (
+              {stats && stats.totalCount > 0 && (
                 <span className="ml-1 px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">
-                  {donations.length}
+                  {stats.totalCount}
                 </span>
               )}
             </button>
@@ -870,7 +871,7 @@ export function ProfilePage() {
                     {t('donations.totalAmount')}
                   </span>
                   <span className="font-serif text-3xl font-bold text-[#2D7B56] dark:text-[#4A9B6F] block mt-1">
-                    {formatCurrency(stats.totalAmount)}
+                    {stats ? formatCurrency(stats.totalAmount) : '—'}
                   </span>
                   <span className="text-[11px] text-[#4A9B6F] font-medium mt-1 flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -883,7 +884,7 @@ export function ProfilePage() {
                     {t('donations.count')}
                   </span>
                   <span className="font-serif text-3xl font-bold text-[#18352A] dark:text-[#ECF2EA] block mt-1">
-                    {donations.length}
+                    {stats?.totalCount ?? '—'}
                   </span>
                   <span className="text-[11px] text-[#18352A]/60 dark:text-[#A1B0A4] mt-1 block">
                     {t('donations.countSubtitle')}
@@ -895,7 +896,7 @@ export function ProfilePage() {
                     {t('donations.receipts')}
                   </span>
                   <span className="font-serif text-3xl font-bold text-[#D4A574] block mt-1">
-                    {donations.length}
+                    {stats?.receiptCount ?? '—'}
                   </span>
                   <button
                     type="button"
@@ -920,12 +921,10 @@ export function ProfilePage() {
               {isLoadingDonations ? (
                 <div className="py-16 text-center text-sm text-[#18352A]/60 dark:text-[#A1B0A4]">
                   <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#2D7B56] mb-2" />
-                  <span>Đang tải lịch sử quyên góp...</span>
+                  <span>{t('donations.loading')}</span>
                 </div>
               ) : donationsError ? (
-                <Alert variant="destructive" className="rounded-2xl">
-                  <AlertDescription className="text-xs">{getApiErrorMessage(donationsError, 'Không tải được lịch sử quyên góp.')}</AlertDescription>
-                </Alert>
+                <ErrorState message={t('donations.loadError')} onRetry={() => void history.refetch()} />
               ) : donations.length === 0 ? (
                 <div className="bg-white dark:bg-[#1A221C] rounded-3xl p-10 text-center border border-[#E3EEE7] dark:border-[#2C3830] shadow-warm">
                   <div className="w-14 h-14 mx-auto rounded-2xl bg-[#2D7B56]/10 text-[#2D7B56] flex items-center justify-center mb-4">
@@ -979,7 +978,7 @@ export function ProfilePage() {
                               <span className="font-bold block text-sm">{d.causeName}</span>
                               {d.frequency === 'MonthlyPledge' && (
                                 <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                                  Cam kết hằng tháng · Monthly Pledge
+                                  {t('donations.pledge')}
                                 </span>
                               )}
                             </td>
@@ -987,28 +986,31 @@ export function ProfilePage() {
                               <span>{formatCurrency(d.totalCharged ?? d.amount)}</span>
                               {d.processingFee != null && d.processingFee > 0 && (
                                 <span className="block text-[10px] font-sans font-normal text-[#18352A]/60 dark:text-[#A1B0A4]">
-                                  ({formatCurrency(d.amount)} + {formatCurrency(d.processingFee)} fee)
+                                  ({formatCurrency(d.amount)} + {formatCurrency(d.processingFee)} {t('donations.fee')})
                                 </span>
                               )}
                             </td>
                             <td className="px-4 py-4">
                               <span className={cn('inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border', DONATION_STATUS_STYLES[d.status] || 'bg-slate-100 text-slate-700')}>
                                 <CheckCircle2 className="w-3 h-3" />
-                                <span>{d.status}</span>
+                                <span>{donationStatusLabel(d.status, t)}</span>
                               </span>
                             </td>
                             <td className="px-4 py-4 text-[#18352A]/65 dark:text-[#A1B0A4]">
                               {formatDate(d.completedAt ?? d.createdAt)}
                             </td>
                             <td className="px-4 py-4 text-right">
-                              <button
-                                type="button"
-                                onClick={() => toast.success(t('donations.receiptDownloaded', { code: d.transactionCode }))}
-                                className="p-2 rounded-lg bg-[#E3EEE7] dark:bg-[#202A24] hover:bg-[#2D7B56] hover:text-white text-[#2D7B56] dark:text-[#4A9B6F] transition-colors inline-block cursor-pointer"
-                                title={t('donations.viewReceipt')}
-                              >
-                                <FileText className="w-4 h-4" />
-                              </button>
+                              {hasReceipt(d) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setReceiptId(d.id)}
+                                  aria-label={t('donations.viewReceipt')}
+                                  className="p-2 rounded-lg bg-[#E3EEE7] dark:bg-[#202A24] hover:bg-[#2D7B56] hover:text-white text-[#2D7B56] dark:text-[#4A9B6F] transition-colors inline-block cursor-pointer"
+                                  title={t('donations.viewReceipt')}
+                                >
+                                  <FileText className="w-4 h-4" />
+                                </button>
+                              ) : <span aria-label={t('donations.noReceipt')}>—</span>}
                             </td>
                           </tr>
                         ))}
@@ -1016,10 +1018,24 @@ export function ProfilePage() {
                     </table>
                   </div>
 
+                  {pages > 1 && (
+                    <nav aria-label={t('donations.pagination')} className="mt-5 flex flex-wrap items-center justify-center gap-4 text-sm">
+                      <button type="button" className="rounded-xl border px-3 py-2 disabled:opacity-40"
+                        onClick={() => setPage(page - 1)} disabled={page <= 1}>
+                        {t('donations.previous')}
+                      </button>
+                      <span aria-live="polite">{t('donations.page', { page, pages })}</span>
+                      <button type="button" className="rounded-xl border px-3 py-2 disabled:opacity-40"
+                        onClick={() => setPage(page + 1)} disabled={page >= pages}>
+                        {t('donations.next')}
+                      </button>
+                    </nav>
+                  )}
+
                   {/* Bottom Action */}
                   <div className="mt-6 pt-4 border-t border-[#E3EEE7] dark:border-[#2C3830] flex items-center justify-between text-xs">
                     <span className="text-[#18352A]/60 dark:text-[#A1B0A4]">
-                      Tổng số: {donations.length} giao dịch
+                      {t('donations.totalRecords', { count: stats?.totalCount })}
                     </span>
                     <Link
                       to={ROUTES.DONATE}
@@ -1044,12 +1060,10 @@ export function ProfilePage() {
               {isLoadingRegistrations ? (
                 <div className="py-16 text-center text-sm text-[#18352A]/60 dark:text-[#A1B0A4]">
                   <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#2D7B56] mb-2" />
-                  <span>Đang tải danh sách sự kiện...</span>
+                  <span>{t('events.loading')}</span>
                 </div>
               ) : registrationsError ? (
-                <Alert variant="destructive" className="rounded-2xl">
-                  <AlertDescription className="text-xs">{getApiErrorMessage(registrationsError, 'Không tải được danh sách sự kiện.')}</AlertDescription>
-                </Alert>
+                <ErrorState message={t('events.loadError')} onRetry={() => void events.refetch()} />
               ) : registrations.length === 0 ? (
                 <div className="bg-white dark:bg-[#1A221C] rounded-3xl p-10 text-center border border-[#E3EEE7] dark:border-[#2C3830] shadow-warm">
                   <div className="w-14 h-14 mx-auto rounded-2xl bg-[#2D7B56]/10 text-[#2D7B56] flex items-center justify-center mb-4">
@@ -1088,7 +1102,7 @@ export function ProfilePage() {
                                 REGISTRATION_STATUS_STYLES.Pending
                               }`}
                             >
-                              {r.status || 'Pending'}
+                              {registrationStatusLabel(r.status, t)}
                             </span>
                             <h3 className="font-serif text-lg font-bold text-[#18352A] dark:text-[#ECF2EA]">
                               {r.programmeTitle}
@@ -1108,7 +1122,7 @@ export function ProfilePage() {
                         </div>
 
                         <Link
-                          to={ROUTES.PROGRAMMES}
+                          to={ROUTES.PROGRAMMES + '?programmeId=' + r.programmeId}
                           className="py-2 px-4 rounded-xl border border-[#E3EEE7] dark:border-[#2C3830] hover:border-[#2D7B56] text-xs font-bold text-[#2D7B56] dark:text-[#4A9B6F] hover:bg-[#2D7B56] hover:text-white transition-all text-center shrink-0"
                         >
                           {t('events.viewDetails')}
@@ -1118,7 +1132,7 @@ export function ProfilePage() {
                       {r.status === 'Rejected' && r.rejectionReason && (
                         <div className="mt-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
                           <span className="font-bold uppercase tracking-wider text-[10px] block mb-0.5">
-                            Lý do từ chối / Rejection Reason
+                            {t('events.reason')}
                           </span>
                           <p>{r.rejectionReason}</p>
                         </div>
@@ -1155,6 +1169,7 @@ export function ProfilePage() {
         </div>
 
       </div>
+      {receipt && <DonationReceipt donation={receipt} onClose={() => setReceiptId(null)} />}
     </div>
   )
 }

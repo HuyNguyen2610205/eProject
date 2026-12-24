@@ -5,6 +5,9 @@ namespace Donation.Api.DTOs.Requests;
 
 public class DonateRequest : IValidatableObject
 {
+    public const int MaxIdempotencyKeyLength = 100;
+    public const string IdempotencyKeyLengthError = "IdempotencyKey không vượt quá 100 ký tự";
+
     private int _causeId;
 
     [Required(ErrorMessage = "Vui lòng chọn danh mục quyên góp")]
@@ -33,7 +36,8 @@ public class DonateRequest : IValidatableObject
     [Range(1.00, 100000.00, ErrorMessage = "Số tiền quyên góp phải từ $1 đến $100.000 USD")]
     public decimal Amount { get; set; }
 
-    public bool CoverProcessingFee { get; set; } = false;
+    // Legacy fingerprint input for retries sent by older clients.
+    public bool CoverProcessingFee { get; set; }
 
     public bool IsAnonymous { get; set; } = false;
 
@@ -46,7 +50,7 @@ public class DonateRequest : IValidatableObject
     [MaxLength(500, ErrorMessage = "Lời nhắn không vượt quá 500 ký tự")]
     public string? Notes { get; set; }
 
-    [MaxLength(100, ErrorMessage = "IdempotencyKey không vượt quá 100 ký tự")]
+    [MaxLength(MaxIdempotencyKeyLength, ErrorMessage = IdempotencyKeyLengthError)]
     public string? IdempotencyKey { get; set; }
 
     // Mock payment information (không lưu PAN đầy đủ hoặc CVV)

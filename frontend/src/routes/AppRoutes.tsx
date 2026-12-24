@@ -1,27 +1,29 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/context/useAuth'
 import { ROUTES } from './route-paths'
-import { PublicLayout, AuthLayout, AppLayout, AdminLayout } from '@/layouts'
+import { PublicLayout, AuthLayout, AppLayout, AdminLayout } from '@/app/layouts'
 import { ProtectedRoute, GuestRoute, AdminRoute, LoadingState, ScrollToTop } from '@/components/common'
 
 // Lazy loading cho tất cả các trang
 const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })))
-const CampaignsPage = lazy(() => import('@/pages/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
-const CampaignDetailsPage = lazy(() => import('@/pages/CampaignDetailsPage').then((m) => ({ default: m.CampaignDetailsPage })))
+const CampaignsPage = lazy(() => import('@/pages/campaigns/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
+const CampaignDetailsPage = lazy(() => import('@/pages/campaigns/CampaignDetailsPage').then((m) => ({ default: m.CampaignDetailsPage })))
 const DonatePage = lazy(() => import('@/pages/DonatePage').then((m) => ({ default: m.DonatePage })))
-const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })))
-const AboutCmsPage = lazy(() => import('@/pages/AboutCmsPage').then((m) => ({ default: m.AboutCmsPage })))
-const TransparencyPage = lazy(() => import('@/pages/TransparencyPage').then((m) => ({ default: m.TransparencyPage })))
+const PolicyPage = lazy(() => import('@/pages/content/PolicyPage'))
+const AboutPage = lazy(() => import('@/pages/content/AboutPage').then((m) => ({ default: m.AboutPage })))
+const AboutCmsPage = lazy(() => import('@/pages/content/AboutCmsPage').then((m) => ({ default: m.AboutCmsPage })))
+const TransparencyPage = lazy(() => import('@/pages/content/TransparencyPage').then((m) => ({ default: m.TransparencyPage })))
 const DonationTrackPage = lazy(() => import('@/pages/DonationTrackPage').then((m) => ({ default: m.DonationTrackPage })))
-const ProgrammesPage = lazy(() => import('@/pages/ProgrammesPage').then((m) => ({ default: m.ProgrammesPage })))
-const PartnersPage = lazy(() => import('@/pages/PartnersPage').then((m) => ({ default: m.PartnersPage })))
-const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })))
-const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })))
-const RegisterPage = lazy(() => import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })))
-const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
-const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
-const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })))
+const ProgrammesPage = lazy(() => import('@/pages/programmes/ProgrammesPage').then((m) => ({ default: m.ProgrammesPage })))
+const PartnersPage = lazy(() => import('@/pages/content/PartnersPage').then((m) => ({ default: m.PartnersPage })))
+const ContactPage = lazy(() => import('@/pages/content/ContactPage').then((m) => ({ default: m.ContactPage })))
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })))
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
+const VerifyEmailPage = lazy(() => import('@/pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const PhilanthropistHubPage = lazy(() => import('@/pages/PhilanthropistHubPage').then((m) => ({ default: m.PhilanthropistHubPage })))
 const PhilanthropistRegisterPage = lazy(() => import('@/pages/PhilanthropistRegisterPage').then((m) => ({ default: m.PhilanthropistRegisterPage })))
@@ -33,13 +35,13 @@ const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage')
 const AdminPhilanthropistRequestsPage = lazy(() => import('@/pages/admin/AdminPhilanthropistRequestsPage').then((m) => ({ default: m.AdminPhilanthropistRequestsPage })))
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })))
 const AdminDonationsPage = lazy(() => import('@/pages/admin/AdminDonationsPage').then((m) => ({ default: m.AdminDonationsPage })))
-const AdminCausesPage = lazy(() => import('@/pages/admin/AdminCausesPage').then((m) => ({ default: m.AdminCausesPage })))
-const AdminCampaignEditorPage = lazy(() => import('@/pages/admin/AdminCampaignEditorPage').then((m) => ({ default: m.AdminCampaignEditorPage })))
-const AdminProgrammesPage = lazy(() => import('@/pages/admin/AdminProgrammesPage').then((m) => ({ default: m.AdminProgrammesPage })))
-const AdminNgosPage = lazy(() => import('@/pages/admin/AdminNgosPage').then((m) => ({ default: m.AdminNgosPage })))
-const AdminAboutCmsPage = lazy(() => import('@/pages/admin/AdminAboutCmsPage').then((m) => ({ default: m.AdminAboutCmsPage })))
+const AdminCausesPage = lazy(() => import('@/pages/campaigns/AdminCausesPage').then((m) => ({ default: m.AdminCausesPage })))
+const AdminCampaignEditorPage = lazy(() => import('@/pages/campaigns/AdminCampaignEditorPage').then((m) => ({ default: m.AdminCampaignEditorPage })))
+const AdminProgrammesPage = lazy(() => import('@/pages/programmes/AdminProgrammesPage').then((m) => ({ default: m.AdminProgrammesPage })))
+const AdminNgosPage = lazy(() => import('@/pages/content/AdminNgosPage').then((m) => ({ default: m.AdminNgosPage })))
+const AdminAboutCmsPage = lazy(() => import('@/pages/content/AdminAboutCmsPage').then((m) => ({ default: m.AdminAboutCmsPage })))
 const AdminGalleryPage = lazy(() => import('@/pages/admin/AdminGalleryPage').then((m) => ({ default: m.AdminGalleryPage })))
-const AdminPartnersPage = lazy(() => import('@/pages/admin/AdminPartnersPage').then((m) => ({ default: m.AdminPartnersPage })))
+const AdminPartnersPage = lazy(() => import('@/pages/content/AdminPartnersPage').then((m) => ({ default: m.AdminPartnersPage })))
 const AdminQueriesPage = lazy(() => import('@/pages/admin/AdminQueriesPage').then((m) => ({ default: m.AdminQueriesPage })))
 
 const BASE_TITLE = 'Rooted Together'
@@ -55,6 +57,14 @@ function Titled({ titleKey, children }: { titleKey: string; children: ReactNode 
     }
   }, [resolvedTitle, i18n.language])
   return <>{children}</>
+}
+
+function PhilanthropistRoute() {
+  const { user } = useAuth()
+  const allowed = user?.roles?.some(role => ['admin', 'philanthropist'].includes(role.toLowerCase()))
+  return allowed
+    ? <Titled titleKey="philanthropistHub"><PhilanthropistHubPage /></Titled>
+    : <Navigate to={ROUTES.PHILANTHROPIST_REGISTER} replace />
 }
 
 export function AppRoutes() {
@@ -79,6 +89,8 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route path={ROUTES.TERMS} element={<Titled titleKey="terms"><PolicyPage kind="terms" /></Titled>} />
+          <Route path={ROUTES.PRIVACY} element={<Titled titleKey="privacy"><PolicyPage kind="privacy" /></Titled>} />
           <Route path={ROUTES.ABOUT} element={<Titled titleKey="about"><AboutPage /></Titled>} />
           <Route path={`${ROUTES.ABOUT}/:slug`} element={<Titled titleKey="aboutCms"><AboutCmsPage /></Titled>} />
           <Route path={ROUTES.TRANSPARENCY} element={<Titled titleKey="transparency"><TransparencyPage /></Titled>} />
@@ -127,7 +139,7 @@ export function AppRoutes() {
             path={ROUTES.PHILANTHROPIST_HUB}
             element={
               <ProtectedRoute>
-                <Titled titleKey="philanthropistHub"><PhilanthropistHubPage /></Titled>
+                <PhilanthropistRoute />
               </ProtectedRoute>
             }
           />
