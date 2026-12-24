@@ -174,7 +174,7 @@ async function ticket(request: APIRequestContext, subject: string) {
   const response = await request.post('/api/content/queries', {
     data: { fullName: 'Support Fixture', email: 'fixture@example.test', subject, message: 'Private message ' + subject },
   })
-  expect(response.ok()).toBeTruthy()
+  expect(response.ok(), `Ticket setup returned HTTP ${response.status()}`).toBeTruthy()
   return (await response.json()).data.id
 }
 async function inbox(page: Page, subject: string) {

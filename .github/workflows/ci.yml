@@ -292,6 +292,8 @@ jobs:
               "RateLimiting": {
                   "EmailActionPermitLimit": 50,
                   "EmailActionWindowMinutes": 1,
+                  # Browser fixtures share a single IP, as in the isolated E2E runner.
+                  "QuerySubmitPermitLimit": 100,
                   "TrackingPermitLimit": 100,
                   "TrackingWindowMinutes": 1,
                   "AuthPermitLimit": 300,
