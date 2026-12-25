@@ -611,7 +611,11 @@ $pending = [System.Collections.ArrayList]::new($healthUrls)
 while ($pending.Count -gt 0 -and (Get-Date) -lt $deadline) {
     for ($i = $pending.Count - 1; $i -ge 0; $i--) {
         try {
-            $resp = Invoke-WebRequest -Uri $pending[$i].Url -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
+            # Cold starts may spend several seconds opening the first database connection.
+            $remaining = [math]::Ceiling(($deadline - (Get-Date)).TotalSeconds)
+            if ($remaining -le 0) { break }
+            $probeTimeout = [math]::Min(10, [int]$remaining)
+            $resp = Invoke-WebRequest -Uri $pending[$i].Url -UseBasicParsing -TimeoutSec $probeTimeout -ErrorAction Stop
             if ($resp.StatusCode -eq 200) {
                 Write-Host "     [OK] $($pending[$i].Name) -> Healthy" -ForegroundColor Green
                 $pending.RemoveAt($i)
