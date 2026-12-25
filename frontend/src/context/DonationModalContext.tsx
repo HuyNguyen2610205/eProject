@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/context/useAuth'
@@ -26,6 +27,7 @@ interface DonationModalContextType {
 export const DonationModalContext = createContext<DonationModalContextType | undefined>(undefined)
 
 export function DonationModalProvider({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation()
   const queryClient = useQueryClient()
   const { data: causesData, distinctDonors, isLoading: isLoadingCampaigns, isError: isCampaignsError } = useCausesQuery(false)
 
@@ -47,13 +49,13 @@ export function DonationModalProvider({ children }: { children: React.ReactNode 
   // BIZ-F01: Nguồn dữ liệu chính duy nhất từ Backend API (/api/donations/campaigns)
   const campaigns = useMemo(() => {
     return (causesData ?? []).map((cause) => {
-      const mapped = mapCauseToCampaignViewModel(cause)
+      const mapped = mapCauseToCampaignViewModel(cause, i18n.language)
       if (localOverrides[mapped.id]) {
         return { ...mapped, ...localOverrides[mapped.id] }
       }
       return mapped
     })
-  }, [causesData, localOverrides])
+  }, [causesData, localOverrides, i18n.language])
 
   const refreshCampaigns = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.causes.all })

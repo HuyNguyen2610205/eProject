@@ -53,7 +53,7 @@ export function CampaignDetailsPage() {
       onRetry={() => void detail.refetch()}
     />
   }
-  const campaign = detail.isSuccess && detail.data ? mapCauseToCampaignViewModel(detail.data) : null
+  const campaign = detail.isSuccess && detail.data ? mapCauseToCampaignViewModel(detail.data, i18n.language) : null
 
   if (!campaign) {
     return (

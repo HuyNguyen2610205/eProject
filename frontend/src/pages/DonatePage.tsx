@@ -305,11 +305,11 @@ export function DonatePage() {
 
   const activeCampaign = useMemo<Campaign | null>(() => {
     if (activeCause) {
-      return mapCauseToCampaignViewModel(activeCause)
+      return mapCauseToCampaignViewModel(activeCause, i18n.language)
     }
     if (requestedCause) return null
     return contextCampaigns.find((c) => c.id === selectedCampaignId) ?? contextCampaigns[0] ?? null
-  }, [selectedCampaignId, activeCause, contextCampaigns, requestedCause])
+  }, [selectedCampaignId, activeCause, contextCampaigns, requestedCause, i18n.language])
 
   const campaignTitle = activeCause?.name || activeCampaign?.title || ''
   const goalAmount = activeCause?.fundingGoal || activeCampaign?.goalAmount || 50000

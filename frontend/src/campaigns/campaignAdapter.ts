@@ -1,3 +1,4 @@
+import { campaignCopy } from './campaignCopy'
 import { Campaign, CampaignCategory } from '@/types/charity'
 import { Cause } from '@/types/donation'
 
@@ -51,7 +52,8 @@ export function calculateDaysLeft(endDate?: string | null): number {
   return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)))
 }
 
-export function mapCauseToCampaignViewModel(cause: Cause): Campaign {
+export function mapCauseToCampaignViewModel(cause: Cause, language = ''): Campaign {
+  const copy = campaignCopy(cause.slug, cause.description ?? '', cause.shortDescription ?? '', language)
   const goal = Number(cause.fundingGoal) > 0 ? Number(cause.fundingGoal) : 0
   const raised = Number(cause.totalRaised) || 0
   const donors = Number(cause.distinctDonors) || 0
@@ -65,9 +67,9 @@ export function mapCauseToCampaignViewModel(cause: Cause): Campaign {
     createdAt: cause.createdAt,
     slug: cause.slug,
     title: cause.name,
-    subtitle: cause.shortDescription ?? cause.description ?? '',
+    subtitle: copy?.subtitle ?? cause.shortDescription ?? cause.description ?? '',
     category: publicCategory(cause),
-    story: cause.description || cause.shortDescription || '',
+    story: copy?.story || cause.description || cause.shortDescription || '',
     location: 'Global',
     country: 'Global',
     countryCode: 'GL',
